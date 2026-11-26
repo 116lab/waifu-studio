@@ -1,0 +1,7 @@
+version: 1
+inputs:
+  image:
+    node: "1"
+    field: image
+    type: string
+    default: ""

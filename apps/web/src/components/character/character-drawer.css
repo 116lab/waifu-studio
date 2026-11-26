@@ -1,0 +1,17 @@
+.character-drawer__toggle.mantine-Button-root {
+  text-align: left;
+}
+
+.character-drawer__toggle.mantine-Button-root .mantine-Button-inner {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.character-drawer__toggle.mantine-Button-root .mantine-Button-label {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.character-drawer__toggle.mantine-Button-root:hover {
+  background-color: transparent;
+}

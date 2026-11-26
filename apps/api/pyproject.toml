@@ -1,0 +1,22 @@
+[project]
+name = "waifu-api"
+version = "0.1.0"
+description = "Waifu Studio API"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "onnxruntime>=1.31.1",
+    "pillow>=12.3.0,<13",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "uvicorn>=0.30",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/waifu_api"]

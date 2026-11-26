@@ -1,0 +1,509 @@
+.generate-panel {
+  /* The form's two heading levels and its spacings: a section heading is 15 px / 700 in the brighter text colour, a field
+     label 14 px / 600; 6 px stand inside a field, 12 px between fields and 20 px (12 plus the section's 8) between sections. */
+  --generate-panel-heading-color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+  --generate-panel-field-gap: 0.375rem;
+  --generate-panel-row-gap: 0.75rem;
+  --generate-panel-section-extra: 0.5rem;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.generate-panel__heading.mantine-Text-root,
+.generate-panel__fields .generate-panel__prompt .mantine-InputWrapper-label {
+  color: var(--generate-panel-heading-color);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.generate-panel__fields .mantine-InputWrapper-label {
+  font-weight: 600;
+}
+
+/* A section stands 20 px under what precedes it: the fields' 12 px gap and these 8 px. */
+.generate-panel__section {
+  margin-top: var(--generate-panel-section-extra);
+}
+
+.generate-panel__output + * {
+  margin-top: var(--generate-panel-section-extra);
+}
+
+.generate-panel__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.generate-panel__fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--generate-panel-row-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.25rem 0.5rem 0;
+}
+
+.generate-panel__fields > *,
+.generate-panel__model,
+.generate-panel__tag-helpers {
+  min-width: 0;
+}
+
+.generate-panel__mode-model {
+  display: flex;
+  flex-direction: column;
+  gap: var(--generate-panel-row-gap);
+  min-width: 0;
+}
+
+.generate-panel__mode-model > * {
+  min-width: 0;
+}
+
+/* The switch keeps its own width and the reason it is unavailable sits beside it, wrapping below when there is no room. */
+.generate-panel__mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+.generate-panel__mode > .mantine-SegmentedControl-root {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.generate-panel__mode > p {
+  flex: 1 1 11rem;
+  margin: 0;
+  min-width: 0;
+}
+
+/* The Preset label sits beside its input so the Model row is one input tall and the name has the row's width. */
+.generate-panel__preset-select.mantine-Select-root {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--mantine-spacing-xs);
+}
+
+.generate-panel__preset-select > .mantine-Select-label {
+  margin: 0;
+}
+
+.generate-panel__negative > button,
+.generate-panel__fields > div > button {
+  max-width: 100%;
+}
+
+.generate-panel__footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-body);
+}
+
+/* The padding keeps a focused control's outline inside the collapse, which clips it. */
+.generate-panel__settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--generate-panel-row-gap);
+  padding: 0.25rem;
+}
+
+.generate-panel__settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--generate-panel-row-gap);
+}
+
+/* Add, Swap A and B and Remove share one secondary style, 28 px tall and 36 px where fingers are the pointer. */
+.generate-panel__secondary-button.mantine-Button-root {
+  min-width: 1.75rem;
+  height: auto;
+  min-height: 1.75rem;
+}
+
+@media (max-width: 47.999em) {
+  .generate-panel__secondary-button.mantine-Button-root {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+}
+
+/* An empty slot is a row like a filled one, so the two places are seen before a character is chosen. */
+.generate-panel__character-slot--empty.mantine-Paper-root {
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding-inline: 0.625rem 0.25rem;
+}
+
+.generate-panel__character-slot--empty > .mantine-Group-root {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.generate-panel__character-draft-edit {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 36px;
+  padding-inline: 4px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.generate-panel__character-draft-edit:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+@media (max-width: 28em) {
+  .generate-panel__tag-helpers {
+    align-items: stretch;
+  }
+
+  .generate-panel__tag-helpers > .mantine-Group-root {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+
+  .generate-panel__touch-targets .mantine-Group-root {
+    min-width: 0;
+  }
+
+  .generate-panel__size-chips.mantine-Group-root {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .generate-panel__touch-targets .mantine-Tabs-root .mantine-Tabs-list {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 28em), (hover: none), (pointer: coarse) {
+  .generate-panel__touch-targets .mantine-Group-root {
+    min-width: 0;
+  }
+
+  .generate-panel__touch-targets .mantine-Button-root {
+    max-width: 100%;
+    height: auto;
+    min-height: 36px;
+  }
+
+  .generate-panel__touch-targets .mantine-Button-root .mantine-Button-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .generate-panel__touch-targets [data-testid^="character-add-draft"].mantine-Button-root .mantine-Button-label {
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .generate-panel__touch-targets .generate-panel__toggle.mantine-Button-root .mantine-Button-label > :first-child {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  .generate-panel__touch-targets .mantine-Select-root {
+    min-width: 0;
+  }
+
+  .generate-panel__touch-targets .character-drawer__toggle.mantine-Button-root {
+    min-width: 0;
+  }
+
+  .generate-panel__touch-targets .character-drawer__toggle.mantine-Button-root .mantine-Group-root > .mantine-Text-root {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .generate-panel__touch-targets .mantine-SegmentedControl-root label {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+  }
+
+  .generate-panel__touch-targets .mantine-Tabs-root .mantine-Tabs-tab {
+    min-height: 36px;
+  }
+
+  .generate-panel__touch-targets .mantine-Pill-root {
+    min-height: 36px;
+  }
+
+  .generate-panel__touch-targets .mantine-Pill-root .mantine-Pill-label {
+    align-self: center;
+    line-height: 36px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .generate-panel__character-chip-name.mantine-Text-root {
+    max-width: 12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .generate-panel__touch-targets .mantine-Pill-root .mantine-Pill-remove {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .generate-panel__character-chip.mantine-Paper-root {
+    min-height: 36px;
+  }
+}
+
+/* Collapsible rows: chevron, label on the left, one-line summary on the right. The component's own root class is
+   part of each selector because Mantine's stylesheet loads after ours and ties on specificity. */
+.generate-panel__toggle.mantine-Button-root {
+  width: 100%;
+  height: auto;
+  min-height: 2.25rem;
+  padding-block: 0.4rem;
+  border: 1px solid var(--mantine-color-dark-4);
+  font-weight: 600;
+}
+
+.generate-panel__toggle .mantine-Button-inner {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.generate-panel__toggle .mantine-Button-label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+}
+
+.generate-panel__toggle .mantine-Button-label > :first-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.generate-panel__toggle .mantine-Button-label > :not(:first-child) {
+  min-width: 0;
+  max-width: 70%;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.generate-panel__toggle .mantine-Button-section {
+  margin-inline-end: var(--mantine-spacing-xs);
+}
+
+.generate-panel__tag-helpers {
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.generate-panel__tag-segment.mantine-Group-root {
+  min-width: 0;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-default);
+}
+
+.generate-panel__tag-helpers > .mantine-Group-root {
+  flex: 0 0 auto;
+}
+
+.generate-panel__output {
+  display: flex;
+  flex-direction: column;
+  gap: var(--generate-panel-field-gap);
+  min-width: 0;
+}
+
+/* Size and Content stand one over the other at every width, each as wide as the form, so neither is cut. */
+.generate-panel__output-stack.mantine-Stack-root {
+  min-width: 0;
+}
+
+.generate-panel__style-tags {
+  min-width: 0;
+}
+
+/* Tag toolbar: two full-width rows that read like the collapsible rows (label on the left, count on the right). */
+.generate-panel__tag-helpers.mantine-Group-root {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--mantine-spacing-xs);
+}
+
+.generate-panel__tag-helpers > .generate-panel__tag-segment.mantine-Group-root {
+  width: 100%;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+/* The row reads like the collapsible rows: chevron and label on the left, the count as plain text on the right. */
+.generate-panel__tag-segment > .mantine-Button-root:first-child {
+  flex: 1 1 auto;
+  align-self: stretch;
+  justify-content: flex-start;
+  /* The button is the row's whole height, over the row's own border, so the target is 36 px as the other rows are. */
+  height: auto;
+  min-height: 2.25rem;
+  margin-block: -1px;
+  margin-inline-start: -1px;
+  border: 0;
+  border-radius: calc(var(--mantine-radius-default) - 1px);
+  background-color: transparent;
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.generate-panel__tag-count.mantine-Text-root {
+  flex: 0 0 auto;
+  margin-inline-end: 1.125rem;
+}
+
+.generate-panel__tag-segment > .mantine-Button-root:first-child:hover {
+  background-color: var(--mantine-color-dark-5);
+}
+
+.generate-panel__tag-segment > .mantine-Button-root:first-child .mantine-Button-inner {
+  justify-content: flex-start;
+}
+
+/* Style tags: the row title names the field, so the field's own label stays for assistive technology only. */
+.generate-panel__style-tags .mantine-InputWrapper-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Image input: the native file button follows the rest of the form. */
+.generate-panel__fields input[type="file"] {
+  max-width: 100%;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.generate-panel__fields input[type="file"]::file-selector-button {
+  margin-inline-end: var(--mantine-spacing-sm);
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+  color: var(--mantine-color-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* Retouch's Source & mask section: its heading 6 px over the block, as Output's is. */
+.generate-panel__source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--generate-panel-field-gap);
+  min-width: 0;
+}
+
+/* A field's hint is behind the (?) beside its label: the text stays in the page, out of sight, as the field's and the
+   control's description. The doubled class outranks Mantine's description style, which loads after ours. */
+.generate-panel__hint-text.generate-panel__hint-text {
+  display: none;
+}
+
+.generate-panel__hint.mantine-ActionIcon-root {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+  color: var(--mantine-color-dimmed);
+}
+
+/* Below 48em and where fingers are the pointer the target is 36 px, as the phone's other buttons are, reaching into the
+   row's spacing so the label row stays as tall. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
+  .generate-panel__hint.mantine-ActionIcon-root {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    margin-block: -0.375rem;
+  }
+}
+
+/* A Mantine field with a (?): its wrapper gives its parts to this row, so the (?) sits beside the label, outside it, and
+   the description, input and error run below at full width. */
+.generate-panel__hinted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25rem;
+  min-width: 0;
+}
+
+.generate-panel__hinted > .mantine-InputWrapper-root {
+  display: contents;
+}
+
+.generate-panel__hinted > .mantine-InputWrapper-root > * {
+  flex: 1 0 100%;
+  order: 2;
+  min-width: 0;
+}
+
+.generate-panel__hinted > .mantine-InputWrapper-root > .mantine-InputWrapper-label {
+  flex: 0 1 auto;
+  order: 0;
+}
+
+.generate-panel__hinted > .generate-panel__hint {
+  order: 1;
+}
+
+.generate-panel__label-row.mantine-Group-root {
+  min-height: 1.5rem;
+}

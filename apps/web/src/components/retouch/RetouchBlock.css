@@ -1,0 +1,14 @@
+/* Out of sight but in the page, for Choose image to click. No negative margin: the block has no padding of its own, and
+   the 1 px box would stand 1 px outside it. */
+.retouch-block__file-input {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

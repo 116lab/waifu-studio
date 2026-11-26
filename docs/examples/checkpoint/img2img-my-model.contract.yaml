@@ -1,0 +1,56 @@
+version: 2
+lora_chain:
+  model_source: ["1", 0]
+  clip_source: ["1", 1]
+  model_targets:
+    - node: "5"
+      field: model
+  clip_targets:
+    - node: "2"
+      field: clip
+    - node: "3"
+      field: clip
+inputs:
+  prompt:
+    node: "2"
+    field: text
+    type: string
+    default: ""
+  negative_prompt:
+    node: "3"
+    field: text
+    type: string
+    default: ""
+  seed:
+    node: "5"
+    field: seed
+    type: integer
+    default: 0
+    min: 0
+    max: 18446744073709551615
+  steps:
+    node: "5"
+    field: steps
+    type: integer
+    default: 25
+    min: 1
+    max: 100
+  cfg:
+    node: "5"
+    field: cfg
+    type: number
+    default: 7.0
+    min: 1.0
+    max: 30.0
+  denoise:
+    node: "5"
+    field: denoise
+    type: number
+    default: 0.6
+    min: 0.05
+    max: 1.0
+  source_image:
+    node: "9"
+    field: image
+    type: image
+    default: null

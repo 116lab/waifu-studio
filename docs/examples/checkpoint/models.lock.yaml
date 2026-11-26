@@ -1,0 +1,12 @@
+# One row per file you use. `size` and `sha256` come from the file itself
+# (`wc -c < FILE` and `sha256sum FILE`); the other fields are what you record.
+models:
+  - filename: my-model.safetensors
+    kind: checkpoint
+    size: 1
+    sha256: null
+    source_url: https://models.example.test/my-model
+    license: "The licence you read and accepted"
+    min_vram: 8192
+    tested_on: []
+    required_by: [txt2img-my-model, img2img-my-model]

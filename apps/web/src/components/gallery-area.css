@@ -1,0 +1,956 @@
+/* The gallery has no frame of its own; it sits on the page surface beside the form. */
+.gallery-area {
+  /* Used until the bar has been measured; the gallery then sets it from the bar's height. */
+  --gallery-selection-bar-space: 6rem;
+  /* The bar keeps 16 px above the device's bottom safe area and above any fixed control the page
+     layout puts at the bottom (the Create button in the gallery-first layout), so neither covers
+     the other. */
+  --gallery-selection-bar-bottom: calc(
+    var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px) + var(--studio-bottom-controls-space, 0px)
+  );
+  min-width: 0;
+  /* The selection bar sizes itself against the gallery's width (cqw), not the viewport's. */
+  container-type: inline-size;
+}
+
+.gallery-toolbar-title.mantine-Title-root {
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.2;
+  /* As tall as the controls and on the first row, when they wrap onto a second. */
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 2.25rem;
+}
+
+.gallery-toolbar-size {
+  width: 18rem;
+  max-width: 100%;
+}
+
+/* The controls take the width beside the heading, so the heading never wraps away from them. They
+   break into lines at the search box's and the slider's smallest widths, and then grow up to 20rem
+   and 18rem, so the toolbar stays one line wherever the controls fit at those widths. */
+.gallery-toolbar-controls.mantine-Group-root {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gallery-toolbar-search {
+  flex: 1 1 9rem;
+  max-width: 20rem;
+}
+
+.gallery-toolbar-size.mantine-Group-root {
+  flex: 1 1 11rem;
+  max-width: 18rem;
+}
+
+/* Where the gallery is under 54rem wide and the screen is 64em or wider, which is the column beside an open Create panel,
+   the controls at their smallest widths and the heading do not fit one line. The heading stays for a screen reader but
+   is not drawn, the slider's caption likewise (the slider keeps its name), the gaps are 8 px, and the search box and
+   the slider shrink to 7rem and 9rem, so the toolbar is one line down to about 36rem for the English labels. */
+@media (min-width: 64em) {
+  @container (max-width: 54rem) {
+    .gallery-toolbar-title.mantine-Title-root,
+    .gallery-toolbar-size__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      min-height: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .gallery-toolbar-controls.mantine-Group-root {
+      --group-gap: var(--mantine-spacing-xs);
+    }
+
+    .gallery-toolbar-search {
+      flex-basis: 7rem;
+      min-width: 0;
+    }
+
+    .gallery-toolbar-size.mantine-Group-root {
+      flex-basis: 9rem;
+      min-width: 0;
+    }
+  }
+}
+
+/* The count badge draws its number from data-count, so the number is not part of the button's text. */
+.gallery-filters-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.3rem;
+  border-radius: 1000rem;
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.gallery-filters-count::before {
+  content: attr(data-count);
+}
+
+.gallery-toolbar-filters.mantine-ActionIcon-root {
+  position: relative;
+  overflow: visible;
+}
+
+.gallery-toolbar-filters.mantine-ActionIcon-root .gallery-filters-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* The panel scrolls inside the viewport when its fields do not fit. */
+.gallery-filters-panel {
+  max-height: calc(100dvh - 8rem);
+  overflow-y: auto;
+}
+
+/* The control needs a parent container so its layout can respond to the width it actually gets. */
+.gallery-filters-kind-container {
+  container-type: inline-size;
+}
+
+/* Where five options do not fit, use a centered 3 + 2 grid instead of a label-driven wrap. */
+.gallery-filters-kind.mantine-SegmentedControl-root {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 0.25rem;
+  row-gap: 0.25rem;
+}
+
+.gallery-filters-kind .mantine-SegmentedControl-control:nth-of-type(-n + 3) {
+  grid-column: span 2;
+}
+
+.gallery-filters-kind .mantine-SegmentedControl-control:nth-of-type(4) {
+  grid-column: 2 / span 2;
+}
+
+.gallery-filters-kind .mantine-SegmentedControl-control:nth-of-type(5) {
+  grid-column: 4 / span 2;
+}
+
+/* 22rem (352px here) lets five English labels fit without clipping in one row. */
+@container (min-width: 22rem) {
+  .gallery-filters-kind.mantine-SegmentedControl-root {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0;
+    padding: 0;
+  }
+
+  .gallery-filters-kind .mantine-SegmentedControl-control:nth-of-type(n) {
+    grid-column: auto;
+  }
+
+  .gallery-filters-kind .mantine-SegmentedControl-label {
+    padding-inline: 0.125rem;
+  }
+}
+
+/* On a phone the panel is a bottom sheet as tall as its fields, clear of the bottom safe area. */
+.gallery-filters-sheet .mantine-Drawer-content {
+  height: auto;
+  max-height: 90dvh;
+}
+
+.gallery-filters-sheet .mantine-Drawer-body {
+  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px));
+}
+
+.gallery-workspace {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The views and the notices share a band at the top of whatever scrolls the gallery: the gallery column
+   from 64em, the window below it, where the band keeps clear of a notch. Tiles scroll under it, as they
+   do under a date heading, and it is the one place the notices show in, so they lie over no tile, no
+   album card and not the selection bar, and come and go without moving the grid. Where it is wide the
+   notices stand beside the tabs, where it is not they have a row under them, and on a phone they are fixed
+   at the foot of the screen; they never cover the tabs. It wraps, for that row. */
+.gallery-views {
+  --gallery-views-top: env(safe-area-inset-top, 0px);
+  position: sticky;
+  z-index: 5;
+  top: var(--gallery-views-top);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--mantine-spacing-sm);
+  min-height: 2.75rem;
+  background: var(--ws-surface-page);
+  /* The band never anchors in a tile's place, whatever it grows to. */
+  overflow-anchor: none;
+}
+
+@media (min-width: 64em) {
+  .gallery-views {
+    --gallery-views-top: 0px;
+  }
+}
+
+/* The tabs scroll sideways inside their own row where they do not fit, and the menu beside them stays. */
+.gallery-view-tabs {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.gallery-view-tabs__scroller {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 0.25rem;
+  min-width: 0;
+  /* Room for a focus ring that scrolling would clip. */
+  padding: 0.25rem;
+  margin: -0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gallery-view-tabs__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.gallery-nav-item {
+  text-align: left;
+  padding-inline: var(--mantine-spacing-sm);
+}
+
+.gallery-view-tab,
+.gallery-view-more {
+  flex: none;
+}
+
+.gallery-view-more.mantine-Button-root {
+  padding-inline: var(--mantine-spacing-xs);
+}
+
+/* The album cards: cover, name and count, as many to a row as fit, two on a phone. */
+.gallery-album-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+
+@media (max-width: 47.999em) {
+  .gallery-album-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--mantine-spacing-sm);
+  }
+}
+
+.gallery-album-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--ws-surface-raised);
+}
+
+/* These name the card as well, to win over Mantine's button reset, which loads after this sheet and would take the
+   padding and the New album card's border away. */
+.gallery-album-card.gallery-album-card--new {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: var(--mantine-spacing-xs);
+  border: 1px dashed var(--mantine-color-default-border);
+  background: var(--ws-surface-raised);
+  text-align: left;
+}
+
+.gallery-album-card > .gallery-album-card__open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+  padding: var(--mantine-spacing-xs);
+  text-align: left;
+}
+
+/* A card or the open album's name that takes focus by script is scrolled to clear of the views band. */
+.gallery-album-card__open,
+.gallery-album-card--new,
+.gallery-breadcrumb__name {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--gallery-band-height, 0px) + 0.5rem);
+}
+
+.gallery-album-card__cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+}
+
+.gallery-album-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery-album-card__name,
+.gallery-album-card__count {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gallery-album-card__count {
+  min-height: 1.25em;
+}
+
+.gallery-album-card__open:focus-visible,
+.gallery-album-card--new:focus-visible {
+  outline: 2px solid var(--mantine-color-violet-5);
+  outline-offset: 2px;
+  border-radius: var(--mantine-radius-md);
+}
+
+/* The options button lies over the cover's corner, a sibling of the card's own button, on a dark disc
+   that shows on any cover. */
+.gallery-album-card__options {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mantine-spacing-xs) + 0.25rem);
+  right: calc(var(--mantine-spacing-xs) + 0.25rem);
+}
+
+.gallery-album-card__options .gallery-album-options.mantine-Button-root {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0;
+  background: rgb(0 0 0 / 55%);
+  color: var(--mantine-color-white);
+}
+
+/* Above an open album's grid: Albums › name, the name cut with an ellipsis, and the album's menu. */
+.gallery-album-header {
+  min-width: 0;
+}
+
+.gallery-breadcrumb {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.gallery-breadcrumb__root.mantine-Button-root,
+.gallery-breadcrumb__separator {
+  flex: none;
+}
+
+.gallery-breadcrumb__name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.gallery-album-options {
+  flex: none;
+}
+
+.gallery-trash-back.mantine-Button-root {
+  align-self: flex-start;
+}
+
+.gallery-recent-title.mantine-Title-root {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.gallery-picker-menu {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 12rem;
+  padding: var(--mantine-spacing-xs);
+  background: var(--mantine-color-body);
+}
+
+/* The picker opens above the selection bar and takes the bar, not its button, as its containing
+   block: the bar is never wider than the gallery, so the picker stays inside the viewport. Long
+   album names end in an ellipsis, with the full name in the item's title. */
+.gallery-picker-menu {
+  bottom: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+.gallery-picker-menu .mantine-Button-root {
+  flex: none;
+}
+
+.gallery-picker-menu .mantine-Button-inner,
+.gallery-picker-menu .mantine-Button-label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gallery-picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery-menu-divider {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--mantine-color-dark-4);
+}
+
+.gallery-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+/* The end-of-grid marker is the grid's last pixel row: its negative margin takes back the column's
+   gap and its own 1 px, so Load more sits where it did and the layout does not move. */
+.gallery-load-sentinel {
+  flex: none;
+  height: 1px;
+  margin-top: calc(-1px - var(--mantine-spacing-md));
+  pointer-events: none;
+}
+
+.gallery-grid:focus-visible {
+  outline: 2px solid var(--mantine-color-violet-5);
+  outline-offset: 4px;
+}
+
+/* A day's section spans the grid and takes the grid's own columns and gaps, so its tiles line up
+   with every other section's. A browser without subgrid repeats the grid's template, which at the
+   same width gives the same columns. */
+.gallery-section {
+  --gallery-section-title-height: 2.25rem;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: inherit;
+  grid-template-columns: subgrid;
+  gap: inherit;
+  min-width: 0;
+}
+
+/* The heading sticks to the top of whatever scrolls the gallery while its section is in view: the
+   gallery column at desktop widths, the window below 64em, where it keeps clear of a notch. The
+   gallery's toolbar does not stick, so it has scrolled away by then. The heading lies over the
+   tiles' controls and is opaque, so a tile scrolling under it does not show through. */
+.gallery-section-title.mantine-Title-root {
+  --gallery-section-top: env(safe-area-inset-top, 0px);
+  grid-column: 1 / -1;
+  position: sticky;
+  z-index: 4;
+  /* Under the views band, which sticks at the same edge. */
+  top: calc(var(--gallery-section-top) + var(--gallery-band-height, 0px));
+  display: flex;
+  align-items: center;
+  height: var(--gallery-section-title-height);
+  margin: 0;
+  background: var(--ws-surface-page);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (min-width: 64em) {
+  .gallery-section-title.mantine-Title-root {
+    --gallery-section-top: 0px;
+  }
+}
+
+/* Keyboard focus that scrolls a tile's control into view leaves it below the sticky heading, with
+   the control's own inset from the tile's top and a small gap. */
+.gallery-section > .gallery-tile > * {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--gallery-band-height, 0px) + var(--gallery-section-title-height) + 0.75rem + 0.5rem);
+}
+
+/* The Generating row above the grid: one line of tiles as wide as the grid's, which scrolls sideways
+   inside itself when it overflows, so the page never does. */
+.gallery-generating {
+  min-width: 0;
+}
+
+.gallery-generating-title.mantine-Title-root {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.gallery-generating-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--gallery-generating-tile);
+  gap: var(--gallery-generating-gap);
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.gallery-generating-row:not([data-columns]) .gallery-tile-image {
+  height: 100cqw;
+}
+
+.gallery-generating-row[data-columns] .gallery-tile-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.gallery-generating-row[data-columns] .gallery-tile-caption.mantine-Group-root {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.gallery-generating-row[data-columns] .gallery-tile-caption > * {
+  max-width: 100%;
+}
+
+/* The running job's placeholder breathes, so it stands apart from the queued ones; without motion
+   it keeps a violet edge alone. */
+.gallery-tile-image[data-state="running"] {
+  box-shadow: inset 0 0 0 2px var(--mantine-color-violet-5);
+  animation: gallery-generating-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gallery-generating-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-tile-image[data-state="running"] {
+    animation: none;
+  }
+}
+
+/* A tile holds siblings: its checkbox, the button that opens it, its Add to album button and its
+   More actions button. It is the container its image is sized against. */
+.gallery-tile {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.gallery-tile-action {
+  display: block;
+  height: 100%;
+  text-align: left;
+}
+
+/* The slider's columns stretch to share the row, and an image keeps the shape it had when a tile
+   was the slider's size: as tall as the tile is wide. */
+.gallery-grid:not([data-columns]) .gallery-tile-image {
+  height: 100cqw;
+}
+
+/* A placeholder's label is drawn from data-label, so it is not part of the open button's text. */
+.gallery-tile-drawn::before {
+  content: attr(data-label);
+}
+
+@media (max-width: 22em) {
+  .gallery-generating .gallery-tile-drawn::before {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .gallery-generating .mantine-Badge-root {
+    padding-inline: 2px;
+  }
+}
+
+/* With a column count, a tile fills its column and its image is square. */
+.gallery-grid[data-columns] .gallery-tile-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* A column is too narrow for the job id and its state side by side, so they stack. */
+.gallery-grid[data-columns] .gallery-tile-caption.mantine-Group-root {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.gallery-grid[data-columns] .gallery-tile-caption > * {
+  max-width: 100%;
+}
+
+/* A job tile's prompt line is one line cut with an ellipsis. A tile narrower than 100 px, as with
+   4 columns on a phone, would show only a few letters of it, so there it is left out. */
+@container (max-width: 99.98px) {
+  .gallery-tile .gallery-tile-prompt {
+    display: none;
+  }
+}
+
+/* The checkbox, More actions and Add to album are boxes of one size whether checked or not, 24 px from
+   48em and 36 px below it or for a coarse pointer, with a border that shows on any thumbnail. The
+   rules name the tile as well, to win over Mantine's button reset, which loads after this sheet. */
+.gallery-tile > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album) {
+  --gallery-tile-control: 24px;
+  position: absolute;
+  z-index: 3;
+  top: 0.75rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gallery-tile-control);
+  height: var(--gallery-tile-control);
+  border: 2px solid var(--mantine-color-white);
+  border-radius: var(--mantine-radius-sm);
+  background: rgb(0 0 0 / 55%);
+  color: var(--mantine-color-white);
+  opacity: 0;
+  /* A control that is not shown takes no taps or clicks, which reach the open button beneath it.
+     Keyboard focus in the tile shows it; the focus a tap or a click gives the open button does not,
+     since it would turn the checkbox on between the press and the release and take the click. */
+  pointer-events: none;
+  transition: opacity 100ms ease;
+}
+
+.gallery-tile > .gallery-tile-checkbox {
+  left: 0.75rem;
+}
+
+.gallery-tile > .gallery-tile-menu {
+  right: 0.75rem;
+}
+
+/* Add to album stands under More actions, the two actions in one column, 5 px apart, clear of the
+   checkbox at the top left and the heart at the bottom left. */
+.gallery-tile > .gallery-tile-album {
+  top: calc(0.75rem + var(--gallery-tile-control) + 5px);
+  right: 0.75rem;
+}
+
+/* The heart of a recent image in the empty Favorites is its one action, so it shows always, at the
+   bottom right, 32 px, and 36 px below 48em or for a coarse pointer. */
+.gallery-tile > .gallery-tile-heart {
+  position: absolute;
+  z-index: 3;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--mantine-color-white);
+  border-radius: var(--mantine-radius-xl);
+  background: rgb(0 0 0 / 55%);
+  color: var(--mantine-color-white);
+}
+
+@media (max-width: 47.999em), (pointer: coarse) {
+  .gallery-tile > .gallery-tile-heart {
+    right: 4px;
+    bottom: 4px;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.gallery-tile > .gallery-tile-heart:focus-visible {
+  outline: 2px solid var(--mantine-color-violet-5);
+  outline-offset: 2px;
+}
+
+.gallery-tile > .gallery-tile-checkbox[aria-checked="true"] {
+  background: var(--mantine-color-violet-6);
+}
+
+.gallery-tile:has(:focus-visible) > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album),
+.gallery-workspace[data-select-mode="true"] .gallery-tile > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album),
+.gallery-tile[data-selected="true"] > .gallery-tile-checkbox,
+.gallery-tile > .gallery-tile-menu[aria-expanded="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Hover shows the controls only where the pointer can hover; a touch screen keeps the hover of the
+   last tap, which would show a checkbox the next tap on that tile's corner then hits. */
+@media (hover: hover) {
+  .gallery-tile:hover > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Without hover the More actions and Add to album buttons are how a touch user reaches the tile's
+   actions. */
+@media (hover: none), (pointer: coarse) {
+  .gallery-tile > :is(.gallery-tile-menu, .gallery-tile-album) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Below 48em and for a coarse pointer the boxes are 36 px. A tile too narrow for two of them, their
+   4 px insets and a 5 px gap between them, as with 4 columns on a phone, shrinks both, to no less
+   than 24 px; the tile is the container 100cqw measures. */
+@media (max-width: 47.999em), (pointer: coarse) {
+  .gallery-tile > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album) {
+    --gallery-tile-control: clamp(24px, (100cqw - 13px) / 2, 36px);
+    top: 4px;
+  }
+
+  .gallery-tile > .gallery-tile-checkbox {
+    left: 4px;
+  }
+
+  .gallery-tile > .gallery-tile-menu {
+    right: 4px;
+  }
+
+  .gallery-tile > .gallery-tile-album {
+    top: calc(4px + var(--gallery-tile-control) + 5px);
+    right: 4px;
+  }
+}
+
+.gallery-tile > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album):focus-visible {
+  outline: 2px solid var(--mantine-color-violet-5);
+  outline-offset: 2px;
+}
+
+/* While images are selected, the gallery keeps room below its last row and Load more, so the
+   fixed selection bar never covers them once scrolled to the end. */
+.gallery-area[data-selection-bar="true"] {
+  padding-bottom: var(--gallery-selection-bar-space);
+}
+
+/* The bar is fixed to the bottom of the viewport. Its left and right stay auto, so it keeps
+   its static horizontal position, which align-self centres over the gallery, and it is never
+   wider than the gallery, so it stays off the form beside it; longer content wraps. */
+.gallery-selection-bar {
+  position: fixed;
+  z-index: 10;
+  bottom: var(--gallery-selection-bar-bottom);
+  align-self: center;
+  max-width: 100cqw;
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-7);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+}
+
+/* The Undo toast, in the gallery and in the viewer: what was done, then Undo and Close, which wrap
+   below the words when the toast is too narrow for one line. */
+.undo-toast,
+.brief-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--mantine-spacing-xs);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding-left: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--ws-surface-raised);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 30%);
+}
+
+.undo-toast__text.mantine-Text-root {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.undo-toast__actions {
+  flex: none;
+}
+
+/* The progress of an action and the Undo toast stand in the views band (see it above), right of the tabs, where the
+   band is at least 52rem wide; the gallery measures that and sets data-place. In the band they are at most as tall
+   as it, so no tile or card lies under them and nothing moves as they come and go; the text is set small enough for
+   two lines beside its buttons. Only they take pointer events, not the space around them. */
+.gallery-notices:is([data-place="band"], [data-place="row"]) {
+  display: grid;
+  /* The one cell is as wide as the lane, never wider, so a toast stays inside it for the frames between a column that
+     narrows and the band measuring that it must move to its row. */
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 0;
+  align-items: center;
+  justify-items: end;
+  min-width: 0;
+  pointer-events: none;
+}
+
+/* Everything in the lane shares its one cell, so a progress line, a toast and a brief line never stack and
+   make the band taller. While a progress line shows it has the place, and what waits under it, the toast,
+   stays in the cell, hidden, until the line has gone. */
+.gallery-notices:is([data-place="band"], [data-place="row"]) > * {
+  grid-area: 1 / 1;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.gallery-notices:is([data-place="band"], [data-place="row"]):has(> .gallery-notice) > :not(.gallery-notice) {
+  visibility: hidden;
+}
+
+.gallery-notices:is([data-place="band"], [data-place="row"]) .undo-toast,
+.gallery-notices:is([data-place="band"], [data-place="row"]) .brief-notice {
+  flex-wrap: nowrap;
+  padding-block: 0.125rem;
+}
+
+.gallery-notices:is([data-place="band"], [data-place="row"]) :is(.undo-toast__text, .gallery-notice).mantine-Text-root {
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.3;
+}
+
+/* Under 52rem and 48em or wider the notices have a row of their own under the tabs, as high as the toast's two lines of
+   small text, kept for them whether or not one shows, so the grid never moves as a notice comes or goes and none covers
+   a tile. */
+.gallery-notices[data-place="row"] {
+  flex: 1 0 100%;
+  min-height: 2.5rem;
+  justify-items: start;
+}
+
+/* On a phone the notices are fixed at the foot of the screen, above the Create button and the selection bar,
+   never over the tabs or their menu, which stay in reach: as wide as the screen. A notice covers a tile for
+   the seconds it shows, as no place on a phone is clear of every tile. The band is no container and has no
+   transform, so a fixed element in it stands in the screen. */
+.gallery-notices[data-place="foot"] {
+  position: fixed;
+  z-index: 10;
+  right: calc(var(--mantine-spacing-md) + env(safe-area-inset-right, 0px));
+  bottom: var(--gallery-selection-bar-bottom);
+  left: calc(var(--mantine-spacing-md) + env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--mantine-spacing-xs);
+  pointer-events: none;
+}
+
+.gallery-area[data-selection-bar="true"] .gallery-notices[data-place="foot"] {
+  bottom: var(--gallery-selection-bar-space);
+}
+
+.gallery-notices[data-place="foot"] > * {
+  pointer-events: auto;
+}
+
+.gallery-notices > .gallery-notice {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--ws-surface-raised);
+}
+
+/* Below 48em the gallery's controls wrap to the phone's width. */
+@media (max-width: 47.999em) {
+  .gallery-main {
+    width: 100%;
+  }
+
+  /* The toolbar's controls wrap as items of the toolbar itself, so the heading, the column control
+     and Refresh share the first row and Select or Leave select mode takes the second, never a third. */
+  .gallery-toolbar.mantine-Group-root {
+    justify-content: flex-start;
+    gap: var(--mantine-spacing-xs);
+  }
+
+  .gallery-toolbar-controls.mantine-Group-root {
+    display: contents;
+  }
+
+  .gallery-toolbar-title.mantine-Title-root {
+    margin-right: auto;
+  }
+
+  /* The heading, the column control and Refresh share the first row; the search box, Filters and
+     Select or Leave select mode are a second row of their own, where the search box shrinks to
+     leave the other two their room, so the toolbar never takes a third. */
+  .gallery-toolbar-row.mantine-Group-root {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .gallery-toolbar-row .gallery-toolbar-search {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .gallery-toolbar-row > :not(.gallery-toolbar-search) {
+    flex: none;
+  }
+}
+
+/* A favorite's heart, drawn in pink on every thumbnail and in the viewer. */
+.gallery-favorite-mark {
+  color: var(--mantine-color-pink-5);
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 80%));
+}
+
+/* On a tile the heart sits in the bottom-left corner, clear of the checkbox and More actions at the top
+   at any column count. It is decorative: the open button's name says the image is a favorite, and the
+   heart takes no taps or clicks, which reach the open button beneath it. */
+.gallery-tile .gallery-tile-favorite {
+  position: absolute;
+  z-index: 2;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  pointer-events: none;
+}
+
+@media (max-width: 47.999em), (pointer: coarse) {
+  .gallery-tile .gallery-tile-favorite {
+    left: 4px;
+    bottom: 4px;
+  }
+}
+
+/* A brief notice has no buttons, so it keeps its own padding on both sides. */
+.brief-notice {
+  padding-block: var(--mantine-spacing-xs);
+  padding-right: var(--mantine-spacing-sm);
+}

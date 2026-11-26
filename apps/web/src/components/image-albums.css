@@ -1,0 +1,8 @@
+/* An unavailable chip looks like Mantine's disabled chip; it keeps aria-disabled instead of the
+   disabled attribute so that it keeps keyboard focus (see ImageAlbums). */
+.image-albums__chip input[aria-disabled="true"] + label {
+  cursor: not-allowed;
+  background-color: var(--mantine-color-disabled);
+  border-color: var(--mantine-color-disabled-border);
+  color: var(--mantine-color-disabled-color);
+}

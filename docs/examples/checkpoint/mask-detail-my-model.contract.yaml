@@ -1,0 +1,85 @@
+version: 2
+lora_chain:
+  model_source: ["1", 0]
+  clip_source: ["1", 1]
+  model_targets:
+    - node: "6"
+      field: model
+  clip_targets:
+    - node: "2"
+      field: clip
+    - node: "3"
+      field: clip
+    - node: "6"
+      field: clip
+inputs:
+  prompt:
+    node: "2"
+    field: text
+    type: string
+    default: ""
+  negative_prompt:
+    node: "3"
+    field: text
+    type: string
+    default: ""
+  seed:
+    node: "6"
+    field: seed
+    type: integer
+    default: 0
+    min: 0
+    max: 18446744073709551615
+  steps:
+    node: "6"
+    field: steps
+    type: integer
+    default: 20
+    min: 1
+    max: 100
+  cfg:
+    node: "6"
+    field: cfg
+    type: number
+    default: 7.0
+    min: 1.0
+    max: 30.0
+  denoise:
+    node: "6"
+    field: denoise
+    type: number
+    default: 0.5
+    min: 0.05
+    max: 1.0
+  source_image:
+    node: "9"
+    field: image
+    type: image
+    default: null
+  # The painted mask: white is the area to enlarge and redraw, as for Retouch.
+  mask:
+    node: "11"
+    field: image
+    type: mask
+    default: null
+  crop_factor:
+    node: "5"
+    field: crop_factor
+    type: number
+    default: 3.0
+    min: 1.0
+    max: 10.0
+  guide_size:
+    node: "6"
+    field: guide_size
+    type: integer
+    default: 512
+    min: 64
+    max: 2048
+  feather:
+    node: "6"
+    field: feather
+    type: integer
+    default: 5
+    min: 0
+    max: 100
