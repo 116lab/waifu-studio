@@ -1,0 +1,527 @@
+/* index.html sets viewport-fit=cover, so the page reaches under a notch, rounded corners and the
+   home indicator; the shell keeps its content inside the left and right safe areas, the top bar
+   below the top one, and each fixed control at the bottom above the bottom one. */
+.studio-shell {
+  --studio-create-button-height: 2.625rem;
+  width: 100%;
+  min-height: 100vh;
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+/* Keep the page notice below gallery controls; the alert itself owns every pointer event. */
+.lazy-surface-notice {
+  position: fixed;
+  z-index: 1000;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  width: min(38rem, calc(100vw - 1.5rem));
+  transform: translateX(-50%);
+}
+
+.lazy-surface-notice[data-host="modal"] {
+  bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* In the drawer from the right the notice stands in the drawer, which is its containing block, as wide as it less its margins. */
+.studio-create-drawer[data-tier="tablet"] .lazy-surface-notice[data-host="modal"] {
+  width: calc(100% - 1.5rem);
+}
+
+.lazy-surface-notice[data-host="viewer"] {
+  --lazy-surface-viewer-safe-top: env(safe-area-inset-top, 0px);
+  --lazy-surface-viewer-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --lazy-surface-viewer-safe-left: env(safe-area-inset-left, 0px);
+  --lazy-surface-viewer-safe-right: env(safe-area-inset-right, 0px);
+  /* While shown, the notice measures a free band between the viewer's visible controls. */
+  bottom: calc(var(--lazy-surface-viewer-bottom, 1.5rem) + var(--lazy-surface-viewer-safe-bottom));
+  left: var(--lazy-surface-viewer-left, 50%);
+  width: var(--lazy-surface-viewer-width, min(38rem, calc(100vw - 1.5rem)));
+  transform: translateX(var(--lazy-surface-viewer-translate, -50%));
+}
+
+.lazy-surface-notice[data-host="page"] {
+  bottom: var(--lazy-surface-page-bottom, calc(1.5rem + env(safe-area-inset-bottom, 0px)));
+}
+
+@media (max-width: 63.999em) {
+  .lazy-surface-notice[data-host="page"] {
+    /* The gallery toast lane and fixed Create button occupy the next row down. */
+    bottom: var(--lazy-surface-page-bottom, calc(8rem + env(safe-area-inset-bottom, 0px)));
+  }
+
+}
+
+/* An open desktop Create panel narrows the gallery column; center the page notice over that column. */
+:root:has(.studio-grid[data-open="true"]) .lazy-surface-notice[data-host="page"] {
+  left: calc(50% - var(--studio-create-width) / 2);
+}
+
+/* A compact bar instead of a page header leaves the gallery and form more height. */
+.studio-topbar.mantine-Group-root {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-content: initial;
+  column-gap: var(--mantine-spacing-sm);
+  height: calc(48px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--ws-surface);
+}
+
+.studio-topbar__brand {
+  grid-column: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.studio-topbar__title.mantine-Title-root {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-topbar__notice-slot {
+  grid-column: 2;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.studio-topbar__actions {
+  grid-column: 3;
+  flex: 0 0 auto;
+}
+
+/* The live region stays in the bar empty; the visible card has no live role and never intercepts content below it. */
+.studio-topbar__announcer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.studio-job-failure-notice {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  overflow: visible;
+  padding: 0 0.25rem;
+  border: 1px solid var(--mantine-color-default-border);
+  background: var(--ws-surface);
+}
+
+.studio-job-failure-notice__message {
+  flex: 0 0 auto;
+  min-width: max-content;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.studio-job-failure-notice__actions {
+  flex: 0 0 auto;
+}
+
+.studio-topbar[data-compact="true"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.studio-topbar[data-compact="true"] .studio-topbar__actions {
+  grid-column: 2;
+}
+
+.studio-topbar[data-compact="true"] .studio-topbar__notice-slot {
+  display: none;
+}
+
+/* The free middle is too narrow for the full notice below 60em, and from 64em to 68em, where the bar also holds the
+   Create button; use the title slot instead. */
+@media (max-width: 59.999em), (min-width: 64em) and (max-width: 67.999em) {
+  .studio-topbar[data-notice-visible="true"].mantine-Group-root {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0;
+    padding-inline: 0.75rem;
+  }
+
+  .studio-topbar[data-notice-visible="true"] .studio-topbar__brand {
+    display: none;
+  }
+
+  .studio-topbar[data-notice-visible="true"] .studio-topbar__notice-slot {
+    grid-column: 1;
+    display: flex;
+  }
+
+  .studio-topbar[data-notice-visible="true"] .studio-topbar__actions {
+    grid-column: 2;
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 47.999em) {
+  .studio-topbar[data-compact="true"][data-notice-visible="true"] .studio-topbar__brand {
+    display: none;
+  }
+
+  .studio-topbar[data-compact="true"][data-notice-visible="true"] .studio-topbar__notice-slot {
+    grid-column: 1;
+    display: flex;
+  }
+}
+
+@media (max-width: 48em), (pointer: coarse) {
+  .studio-job-failure-notice__actions .mantine-Button-root {
+    min-width: 36px;
+    min-height: 36px;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .studio-job-failure-notice__actions .mantine-CloseButton-root {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 22em) {
+  .studio-topbar[data-notice-visible="true"].mantine-Group-root {
+    column-gap: 0.25rem;
+    padding-inline: 10px;
+  }
+
+  .studio-topbar[data-notice-visible="true"] .studio-topbar__actions {
+    gap: 0.25rem;
+  }
+}
+
+/* The popover lists every active job. It ends above the bottom of the viewport, below the bar it
+   opens from, and only its list scrolls, so the heading, the batch controls and the result line stay
+   in view; the page does not scroll at desktop widths, so it could not reach a longer popover. */
+.studio-queue-popover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 4.5rem - env(safe-area-inset-top, 0px));
+}
+
+.studio-queue-popover__head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* The result line stays mounted to be announced; while empty it is out of the flow, so it adds no gap. */
+.studio-queue-popover__notice:empty {
+  position: absolute;
+}
+
+.studio-queue-popover__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.studio-queue-popover__title:focus {
+  outline: none;
+}
+
+.studio-queue-popover__title:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.studio-queue-popover__row {
+  display: grid;
+  /* The checkbox column keeps its width on the running row, which has none, so prompts align. */
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.studio-queue-popover__row + .studio-queue-popover__row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.studio-queue-popover__select {
+  display: flex;
+  align-items: center;
+  width: 24px;
+}
+
+.studio-queue-popover__body {
+  min-width: 0;
+}
+
+.studio-queue-popover__prompt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 48em) {
+  .studio-topbar.mantine-Group-root {
+    height: calc(52px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* The Create panel is a column on the right of the page from 64em, 360 px wide at 1024 and 440 px from 1184, between
+   them growing by half a pixel for each pixel of the window; closed, it is gone and the gallery has the whole width,
+   open, the gallery has what is left. */
+:root {
+  --studio-create-width: clamp(360px, calc(50vw - 152px), 440px);
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--mantine-spacing-lg);
+  min-width: 0;
+}
+
+.studio-grid[data-open="true"] {
+  grid-template-columns: minmax(0, 1fr) var(--studio-create-width);
+}
+
+.studio-form-column,
+.studio-gallery-column {
+  min-width: 0;
+}
+
+.studio-form-column {
+  position: sticky;
+  top: var(--mantine-spacing-md);
+  height: calc(100vh - 2 * var(--mantine-spacing-md));
+  max-height: calc(100vh - 2 * var(--mantine-spacing-md));
+  min-height: 0;
+  overflow: hidden;
+}
+
+.studio-form-paper.mantine-Paper-root {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--mantine-spacing-lg);
+}
+
+/* The column is a size container, so the form can lay out against the panel's width: where the panel is narrower than its
+   440 px it gives up 8 px of padding on each side (see also the Output block in generate-panel.css). */
+.studio-form-column {
+  container-type: inline-size;
+}
+
+@container (max-width: 439.9px) {
+  .studio-form-paper.mantine-Paper-root {
+    padding: var(--mantine-spacing-md);
+  }
+}
+
+/* The gallery's selection bar sits above the fixed Create button rather than beside it: the bar is
+   centred and as wide as its actions, so below 64em, where the button is fixed over the gallery, it would reach under
+   the button. This is the button's height and a gap, which the bar adds to its bottom offset. The gallery's column
+   is the one element at every width (see Layout.tsx); the window scrolls it below 64em, with room under it for the
+   button, and from 64em the column scrolls itself, beside the panel. */
+@media (max-width: 63.999em) {
+  .studio-gallery-column {
+    --studio-bottom-controls-space: calc(var(--studio-create-button-height) + var(--mantine-spacing-xs));
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.studio-create-button.mantine-Button-root {
+  position: fixed;
+  z-index: 100;
+  right: calc(var(--mantine-spacing-md) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px));
+  height: var(--studio-create-button-height);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+}
+
+.studio-create-drawer .mantine-Drawer-content {
+  overflow: hidden;
+}
+
+/* The bottom drawer is 92% of the window's height; the one from the right is as tall as the window, over the top bar. */
+.studio-create-drawer[data-tier="phone"] .mantine-Drawer-content {
+  height: 92dvh;
+}
+
+.studio-create-drawer[data-tier="tablet"] .mantine-Drawer-content {
+  height: 100dvh;
+  max-width: 100vw;
+}
+
+/* The drawer body is a flex column so the form's fields scroll and the Generate footer stays on screen. */
+.studio-create-drawer .mantine-Drawer-body {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 4rem);
+  overflow: hidden;
+  /* The drawer meets the bottom edge, so the Generate footer stays above the home indicator. */
+  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px));
+}
+
+/* The header holds the title, on one line, and Close. Less vertical padding keeps it at its 60 px
+   minimum, so the body below, sized as the drawer less 4rem, is not cut off. */
+.studio-create-drawer .mantine-Drawer-header {
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.studio-create-drawer .mantine-Drawer-title {
+  flex-shrink: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+}
+
+/* The panel's column holds its own header, which says "Create image" and holds Close, and a slot for the form; the
+   drawer's body holds the slot alone. The form is one element that moves between the slots. */
+.studio-create-column,
+.studio-create-slot,
+.studio-create-host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.studio-create-panel__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding-bottom: var(--mantine-spacing-sm);
+}
+
+.studio-create-panel__title.mantine-Title-root {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-lg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 64em) {
+  .studio-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .studio-topbar.mantine-Group-root {
+    flex: 0 0 auto;
+  }
+
+  /* The container's auto inline margins would otherwise shrink it to its content inside the
+     column flex shell, so the gallery's width would follow its tiles and jump with Select mode. */
+  .studio-layout.mantine-Container-root {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .studio-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .studio-form-column {
+    position: static;
+    height: 100%;
+    max-height: none;
+  }
+
+  /* A size container, so what the gallery sizes against it, such as the selection bar's width cap (100cqw),
+     reads this scrolling box. */
+  .studio-gallery-column {
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+    container-type: size;
+  }
+}
+
+@media (max-width: 28em), (hover: none), (pointer: coarse) {
+  .mantine-Drawer-close.mantine-CloseButton-root,
+  .mantine-Modal-close.mantine-CloseButton-root {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .studio-queue-popover__row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .studio-queue-popover__select {
+    width: 36px;
+  }
+
+  .studio-queue-popover .mantine-Checkbox-root,
+  .studio-queue-popover .mantine-Checkbox-inner,
+  .studio-queue-popover .mantine-Checkbox-input {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .studio-queue-popover .mantine-Button-root {
+    height: auto;
+    min-height: 36px;
+  }
+}
+
+/* Reverse tags: plain lists of tag rows, with scores lined up. */
+.studio-reverse-tags__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-reverse-tags__score {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-reverse-tags__drop[data-dragging] {
+  border-color: var(--mantine-primary-color-filled);
+  border-style: dashed;
+}

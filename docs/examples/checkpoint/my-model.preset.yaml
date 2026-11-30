@@ -1,0 +1,25 @@
+# Fill the four fields from whatever the model's own page recommends.
+# Write an empty list (or leave `rating` out) for a field the model does not have.
+workflow: txt2img-my-model
+img2img_workflow: img2img-my-model
+# Optional: enables Retouch mode when the paired workflow and contract are installed.
+# inpaint_workflow: inpaint-my-model
+# Optional: enables Detail when the paired workflow and contract are installed.
+# detail_workflow: detail-my-model
+# Optional: enables "Enlarge and redraw the masked area" in Retouch when the paired workflow and
+# contract are installed.
+# mask_detail_workflow: mask-detail-my-model
+style_tags: []      # quality tags
+negative_tags: []   # negative tags
+params:             # suggested parameters
+  steps: 25
+  cfg: 7.0
+  width: 1024
+  height: 1024
+# rating:           # rating tags, only if the model documents them
+#   safe:
+#     style: []
+#     negative: []
+#   sensitive:
+#     style: []
+#     negative: []

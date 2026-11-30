@@ -1,0 +1,126 @@
+services:
+  comfyui:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/comfyui:${WAIFU_TAG:-dev}"
+    volumes:
+      - type: bind
+        source: "${WAIFU_MODELS_DIR:?set WAIFU_MODELS_DIR to an absolute path that exists on the node}"
+        target: /opt/comfyui/models
+        read_only: true
+      - type: bind
+        source: "${WAIFU_MODELS_DIR:?set WAIFU_MODELS_DIR to an absolute path that exists on the node}/impact-subpack"
+        target: /opt/comfyui/user/default/ComfyUI-Impact-Subpack
+        read_only: true
+    networks:
+      - waifu-overlay
+    deploy:
+      resources:
+        limits:
+          memory: "${WAIFU_COMFYUI_MEM_LIMIT:-10g}"
+        reservations:
+          generic_resources:
+            - discrete_resource_spec:
+                kind: NVIDIA-GPU
+                value: 1
+      placement:
+        constraints:
+          - node.labels.waifu.gpu == true
+
+  api:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/api:${WAIFU_TAG:-dev}"
+    environment:
+      WAIFU_API_DB_PATH: /data/api.sqlite
+      WAIFU_API_IMAGES_DIR: /data/images
+      WAIFU_API_INGEST_INTERVAL_SECONDS: "3"
+      COMFYUI_URL: http://comfyui:8188
+      WAIFU_PRESETS_DIR: /app/presets
+      WAIFU_MODELS_LOCK: /app/models.lock.yaml
+      WAIFU_LOCAL_DIR: /app/local
+      WAIFU_DEPLOY_CONFIG: "${WAIFU_DEPLOY_CONFIG:+/app/presets/deploy.yaml}"
+      WAIFU_ADMIN_TOKEN: "${WAIFU_ADMIN_TOKEN:-}"
+      WAIFU_ADMIN_ALLOWED_HOSTS: "${WAIFU_ADMIN_ALLOWED_HOSTS:-}"
+      WAIFU_MODELS_HELPER_URL: http://models-helper:8001
+      WAIFU_MODELS_DIR: /models
+    volumes:
+      - api-data:/data
+      - "${WAIFU_LOCAL_DIR:-./local}:/app/local:ro"
+    configs:
+      - source: deploy-config
+        target: /app/presets/deploy.yaml
+    networks:
+      - waifu-overlay
+    healthcheck:
+      test:
+        - CMD
+        - uv
+        - run
+        - --no-sync
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    deploy:
+      replicas: 1
+      update_config:
+        order: stop-first
+      placement:
+        constraints:
+          - node.labels.waifu.data == true
+
+  models-helper:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/models-helper:${WAIFU_TAG:-dev}"
+    command: ["/app/.venv/bin/python", "-m", "waifu_api.models_helper"]
+    stop_grace_period: 30s
+    user: "${WAIFU_UID:-1000}:${WAIFU_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - type: bind
+        source: "${WAIFU_MODELS_DIR:?set WAIFU_MODELS_DIR to an absolute path that exists on the node}"
+        target: /models
+      - "${WAIFU_LOCAL_DIR:-./local}:/app/local:ro"
+    environment:
+      WAIFU_MODELS_DIR: /models
+      WAIFU_MODELS_LOCK: /app/models.lock.yaml
+      WAIFU_LOCAL_DIR: /app/local
+      WAIFU_MODELS_DOWNLOAD_TOKEN: "${WAIFU_MODELS_DOWNLOAD_TOKEN:-}"
+      WAIFU_ADMIN_TOKEN: "${WAIFU_ADMIN_TOKEN:-}"
+      WAIFU_HELPER_IDLE_MINUTES: "${WAIFU_HELPER_IDLE_MINUTES:-30}"
+    networks:
+      - waifu-overlay
+    deploy:
+      replicas: 0
+      restart_policy:
+        condition: none
+      placement:
+        constraints:
+          - node.labels.waifu.gpu == true
+      resources:
+        limits:
+          memory: "${WAIFU_HELPER_MEM_LIMIT:-1g}"
+
+  web:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/web:${WAIFU_TAG:-dev}"
+    networks:
+      - waifu-overlay
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  waifu-overlay:
+    driver: overlay
+    driver_opts:
+      encrypted: "true"
+
+volumes:
+  api-data:
+
+configs:
+  deploy-config:
+    file: "${WAIFU_DEPLOY_CONFIG:-./presets/deploy.yaml}"

@@ -1,0 +1,427 @@
+[
+  {
+    "name": "explicit-url-ignores-configured-token",
+    "row": {
+      "filename": "neutral-explicit.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://cards.example.test/example/neutral-explicit",
+      "download_url": "https://files.example.test/neutral-explicit.safetensors",
+      "download_auth": null
+    },
+    "token_set": true,
+    "script": {
+      "result": "download",
+      "url": "https://files.example.test/neutral-explicit.safetensors",
+      "credential": "none"
+    },
+    "engine": {
+      "result": "download",
+      "url": "https://files.example.test/neutral-explicit.safetensors",
+      "credential": "none"
+    }
+  },
+  {
+    "name": "declared-token-is-sent-on-the-origin-hop",
+    "row": {
+      "filename": "gated-checkpoint.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/123/example",
+      "download_url": "https://gated.example.test/api/download/models/123",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "engine_redirects": [
+      "https://cdn.example.test/final"
+    ],
+    "script": {
+      "result": "download",
+      "url": "https://gated.example.test/api/download/models/123",
+      "credential": "sent"
+    },
+    "engine": {
+      "result": "download",
+      "url": "https://gated.example.test/api/download/models/123",
+      "credential": "sent",
+      "request_count": 2
+    }
+  },
+  {
+    "name": "declared-token-without-secret-is-refused-before-request",
+    "row": {
+      "filename": "needs-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/456/example",
+      "download_url": "https://gated.example.test/api/download/models/456",
+      "download_auth": "token"
+    },
+    "token_set": false,
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/456",
+      "credential": "refused"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/456",
+      "credential": "refused"
+    }
+  },
+  {
+    "name": "undeclared-token-is-never-sent",
+    "row": {
+      "filename": "plain.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://cards.example.test/example/plain",
+      "download_url": "https://files.example.test/plain.safetensors",
+      "download_auth": null
+    },
+    "token_set": true,
+    "script": {
+      "result": "download",
+      "url": "https://files.example.test/plain.safetensors",
+      "credential": "none"
+    },
+    "engine": {
+      "result": "download",
+      "url": "https://files.example.test/plain.safetensors",
+      "credential": "none"
+    }
+  },
+  {
+    "name": "checkpoint-without-download-url-is-not-downloadable",
+    "row": {
+      "filename": "card-source.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://models.example.test/cards/model",
+      "download_url": null,
+      "download_auth": null
+    },
+    "token_set": false,
+    "script": {
+      "result": "fail",
+      "url": null,
+      "credential": "none",
+      "failure_message": "card-source.safetensors: no download_url; put the file at "
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "none",
+      "reason": "no_download_url"
+    }
+  },
+  {
+    "name": "local-only-lora-is-script-path-only",
+    "row": {
+      "filename": "local-style.safetensors",
+      "kind": "lora",
+      "source_url": "https://gated.example.test/models/789/local-style",
+      "download_url": null,
+      "download_auth": null
+    },
+    "token_set": false,
+    "script": {
+      "result": "fail",
+      "url": "models/loras/local-style.safetensors",
+      "credential": "none"
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "none"
+    }
+  },
+  {
+    "name": "declared-token-blank-is-refused",
+    "row": {
+      "filename": "blank-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/900/blank-token",
+      "download_url": "https://gated.example.test/api/download/models/900",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": "   ",
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/900",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN has leading or trailing whitespace or is blank"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/900",
+      "credential": "refused",
+      "reason": "unsupported_token"
+    }
+  },
+  {
+    "name": "declared-token-leading-space-is-refused",
+    "row": {
+      "filename": "leading-space-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/901/leading-space-token",
+      "download_url": "https://gated.example.test/api/download/models/901",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": " token",
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/901",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN has leading or trailing whitespace or is blank"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/901",
+      "credential": "refused",
+      "reason": "unsupported_token"
+    }
+  },
+  {
+    "name": "declared-token-trailing-space-is-refused",
+    "row": {
+      "filename": "trailing-space-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/902/trailing-space-token",
+      "download_url": "https://gated.example.test/api/download/models/902",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": "token ",
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/902",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN has leading or trailing whitespace or is blank"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/902",
+      "credential": "refused",
+      "reason": "unsupported_token"
+    }
+  },
+  {
+    "name": "declared-token-trailing-tab-is-refused",
+    "row": {
+      "filename": "trailing-tab-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/903/trailing-tab-token",
+      "download_url": "https://gated.example.test/api/download/models/903",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": "token\t",
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/903",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN has leading or trailing whitespace or is blank"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/903",
+      "credential": "refused",
+      "reason": "unsupported_token"
+    }
+  },
+  {
+    "name": "declared-token-empty-is-refused",
+    "row": {
+      "filename": "empty-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/904/empty-token",
+      "download_url": "https://gated.example.test/api/download/models/904",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": "",
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/904",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN has leading or trailing whitespace or is blank"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/904",
+      "credential": "refused",
+      "reason": "needs_token"
+    }
+  },
+  {
+    "name": "download-url-userinfo-undeclared-is-refused",
+    "row": {
+      "filename": "userinfo-undeclared.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://cards.example.test/example/model",
+      "download_url": "https://tokenvalue@evil.example.test/model",
+      "download_auth": null
+    },
+    "token_set": true,
+    "script": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "failure_message": "download_url must not contain credentials; fix: check models.lock.yaml",
+      "forbidden_output": ["tokenvalue@evil.example.test", "tokenvalue"]
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "reason": "invalid_download_url"
+    }
+  },
+  {
+    "name": "download-url-userinfo-declared-is-refused",
+    "row": {
+      "filename": "userinfo-declared.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/905/userinfo",
+      "download_url": "https://user:pw@gated.example.test/api/download/models/905",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "script": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "failure_message": "download_url must not contain credentials; fix: check models.lock.yaml",
+      "forbidden_output": ["user:pw@gated.example.test", "user:pw"]
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "reason": "invalid_download_url"
+    }
+  },
+  {
+    "name": "declared-token-plain-http-is-refused",
+    "row": {
+      "filename": "plain-http.safetensors",
+      "kind": "checkpoint",
+      "source_url": "http://gated.example.test/models/906/plain-http",
+      "download_url": "http://gated.example.test/api/download/models/906",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "script": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "failure_message": "plain-http.safetensors: download_auth: token requires an https:// download_url with a host"
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "reason": "invalid_download_url"
+    }
+  },
+  {
+    "name": "declared-token-401-rejected-message-is-script-only",
+    "row": {
+      "filename": "rejected-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/907/rejected-token",
+      "download_url": "https://gated.example.test/api/download/models/907",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "http_status": "401",
+    "script": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/907",
+      "credential": "sent",
+      "request": true,
+      "failure_message": "rejected-token.safetensors: token rejected by gated.example.test; fix: check WAIFU_MODELS_DOWNLOAD_TOKEN"
+    },
+    "engine": {
+      "result": "fail",
+      "url": "https://gated.example.test/api/download/models/907",
+      "credential": "sent",
+      "reason": "login_required",
+      "not_applicable": true,
+      "not_applicable_reason": "engine exposes only the closed login_required reason"
+    }
+  },
+  {
+    "name": "declared-token-is-dropped-on-a-different-port-and-restored-on-return",
+    "row": {
+      "filename": "port-scoped-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://gated.example.test/models/908/port-scope",
+      "download_url": "https://FILES.example.test:8443/start",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "engine_redirects": [
+      "https://files.example.test:9443/middle",
+      "https://files.example.test:8443/final"
+    ],
+    "script": {
+      "result": "download",
+      "url": "https://FILES.example.test:8443/start",
+      "credential": "sent",
+      "not_applicable": true,
+      "not_applicable_reason": "a redirect between ports cannot be simulated with the curl stub; curl's own rule, checked by hand with curl 8.18.0"
+    },
+    "engine": {
+      "result": "download",
+      "url": "https://FILES.example.test:8443/start",
+      "credential": "sent"
+    }
+  },
+  {
+    "name": "declared-token-non-ascii-is-refused",
+    "row": {
+      "filename": "non-ascii-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://models.example.test/model",
+      "download_url": "https://models.example.test/download/model",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": "token-é",
+    "script": {
+      "result": "fail",
+      "url": "https://models.example.test/download/model",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN contains unsupported characters"
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "reason": "unsupported_token"
+    }
+  },
+  {
+    "name": "declared-token-non-printable-is-refused",
+    "row": {
+      "filename": "non-printable-token.safetensors",
+      "kind": "checkpoint",
+      "source_url": "https://models.example.test/model",
+      "download_url": "https://models.example.test/download/model",
+      "download_auth": "token"
+    },
+    "token_set": true,
+    "token": "token\u007f",
+    "script": {
+      "result": "fail",
+      "url": "https://models.example.test/download/model",
+      "credential": "refused",
+      "failure_message": "WAIFU_MODELS_DOWNLOAD_TOKEN contains unsupported characters"
+    },
+    "engine": {
+      "result": "fail",
+      "url": null,
+      "credential": "refused",
+      "reason": "unsupported_token"
+    }
+  }
+]

@@ -1,0 +1,127 @@
+name: waifu-studio
+
+# Each long-running service keeps at most 30 MB of logs.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  comfyui:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/comfyui:${WAIFU_TAG:-dev}"
+    build: infra/comfyui
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8188/system_stats', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # Loading the custom nodes takes a while on the first start.
+      start_period: 300s
+    deploy:
+      resources:
+        limits:
+          memory: "${WAIFU_COMFYUI_MEM_LIMIT:-10g}"
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      - "${WAIFU_MODELS_DIR:-./models}:/opt/comfyui/models:ro"
+      # Impact Subpack's model whitelist, which `make up` writes from the detector rows of the lock.
+      - "${WAIFU_MODELS_DIR:-./models}/impact-subpack:/opt/comfyui/user/default/ComfyUI-Impact-Subpack:ro"
+
+  api:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/api:${WAIFU_TAG:-dev}"
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test:
+        - CMD
+        # The image's own environment, as `make up` runs the helper, without starting uv every 30 s.
+        - /app/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    environment:
+      WAIFU_API_DB_PATH: /data/api.sqlite
+      WAIFU_API_IMAGES_DIR: /data/images
+      WAIFU_API_INGEST_INTERVAL_SECONDS: "3"
+      COMFYUI_URL: http://comfyui:8188
+      WAIFU_PRESETS_DIR: /app/presets
+      WAIFU_MODELS_LOCK: /app/models.lock.yaml
+      WAIFU_LOCAL_DIR: /app/local
+      WAIFU_DEPLOY_CONFIG: "${WAIFU_DEPLOY_CONFIG:+/app/presets/deploy.yaml}"
+      WAIFU_ADMIN_TOKEN: "${WAIFU_ADMIN_TOKEN:-}"
+      WAIFU_ADMIN_ALLOWED_HOSTS: "${WAIFU_ADMIN_ALLOWED_HOSTS:-}"
+      WAIFU_MODELS_HELPER_URL: http://models-helper:8001
+      WAIFU_MODELS_DIR: /models
+    volumes:
+      - api-data:/data
+      - "${WAIFU_LOCAL_DIR:-./local}:/app/local:ro"
+      - "${WAIFU_DEPLOY_CONFIG:-./presets/deploy.yaml}:/app/presets/deploy.yaml:ro"
+      - "${WAIFU_MODELS_DIR:-./models}:/models:ro"
+    depends_on:
+      - comfyui
+
+  models-helper:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/models-helper:${WAIFU_TAG:-dev}"
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    profiles: [models]
+    restart: "no"
+    stop_grace_period: 30s
+    command: ["/app/.venv/bin/python", "-m", "waifu_api.models_helper"]
+    user: "${WAIFU_UID:-1000}:${WAIFU_GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          memory: "${WAIFU_HELPER_MEM_LIMIT:-1g}"
+    volumes:
+      - "${WAIFU_MODELS_DIR:-./models}:/models"
+      - "${WAIFU_LOCAL_DIR:-./local}:/app/local:ro"
+    environment:
+      WAIFU_MODELS_DIR: /models
+      WAIFU_MODELS_LOCK: /app/models.lock.yaml
+      WAIFU_LOCAL_DIR: /app/local
+      WAIFU_MODELS_DOWNLOAD_TOKEN: "${WAIFU_MODELS_DOWNLOAD_TOKEN:-}"
+      WAIFU_ADMIN_TOKEN: "${WAIFU_ADMIN_TOKEN:-}"
+      WAIFU_HELPER_IDLE_MINUTES: "${WAIFU_HELPER_IDLE_MINUTES:-30}"
+
+  web:
+    image: "${WAIFU_IMAGE_PREFIX:-waifu-studio}/web:${WAIFU_TAG:-dev}"
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:8000:8080"
+
+volumes:
+  api-data:

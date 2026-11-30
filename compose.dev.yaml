@@ -1,0 +1,4 @@
+services:
+  comfyui:
+    ports:
+      - "127.0.0.1:8188:8188"

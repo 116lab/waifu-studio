@@ -1,0 +1,9 @@
+[evidence.pytest]
+preset = "pytest"
+runner = ["uv", "run", "pytest"]
+prepare = [["uv", "sync", "--frozen"]]
+
+[evidence.vitest]
+preset = "vitest"
+runner = ["npm", "--silent", "--prefix", "apps/web", "run", "vitest", "--"]
+prepare = [["npm", "--prefix", "apps/web", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]]

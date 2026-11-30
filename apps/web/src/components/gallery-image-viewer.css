@@ -1,0 +1,318 @@
+/* The full-screen viewer keeps its header below the top safe area and its sides inside the left
+   and right ones; index.html lets the page reach under them. */
+.gallery-viewer .mantine-Modal-content {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+/* The viewport less the modal's 60 px header and its 16 px bottom padding. */
+.gallery-viewer__content {
+  height: calc(100dvh - 76px - env(safe-area-inset-top, 0px));
+  outline: none;
+}
+
+/* From 48em the image and the details sit side by side in the space under the header, each
+   column as tall as that space, so the details scroll inside their panel. */
+.gallery-viewer__grid {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.gallery-viewer__grid > .mantine-Grid-inner,
+.gallery-viewer__grid > .mantine-Grid-inner > .mantine-Grid-col {
+  height: 100%;
+}
+
+/* The header's rows: the counter and the job on the first, shrinking first and cutting the job's id
+   short; the buttons whole, never squeezed by the job's text, on a second row of their own when the first
+   has no room. */
+.gallery-viewer__header {
+  row-gap: 6px;
+}
+
+.gallery-viewer__position {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gallery-viewer__actions {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The canvas is as tall as the space the image has and clips the image, which the viewer places
+   inside its bounds by a transform. It takes every touch gesture itself, so the browser neither
+   scrolls nor zooms the page with a finger on it. */
+.gallery-viewer__canvas {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gallery-viewer__canvas[data-zoomed="true"] {
+  cursor: grab;
+}
+
+.gallery-viewer__picture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  -webkit-user-drag: none;
+}
+
+/* Below 48em the image fills the space above a bottom sheet that holds the details. */
+.gallery-viewer__stage {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-height: 0;
+}
+
+.gallery-viewer__image {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Collapsed, the sheet is only its handle strip; expanded, it takes 60% of the stage and the image
+   shrinks to fit the rest, so it stays in view above the sheet. A drag sets its height inline. */
+.gallery-viewer__sheet {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 85%;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--ws-surface-raised, var(--mantine-color-body));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.gallery-viewer__sheet[data-expanded="true"] {
+  height: 60%;
+}
+
+/* The strip is the collapsed sheet: the handle and, beside it, Retouch, which stays in reach without
+   expanding the details. It is as tall as the handle, so the image keeps its space. The grip is
+   centred on the whole strip. */
+.gallery-viewer__strip {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.gallery-viewer__strip > .gallery-viewer__retouch {
+  flex: none;
+  margin-right: var(--mantine-spacing-sm);
+}
+
+/* The handle is the sheet's only drag target; touch-action keeps a finger drag from scrolling the page. */
+.gallery-viewer__handle {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-xs);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.gallery-viewer__handle:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+  border-radius: var(--mantine-radius-lg);
+}
+
+.gallery-viewer__grip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mantine-color-dimmed);
+  transform: translateX(-50%);
+}
+
+.gallery-viewer__sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Below 48em the counter and the job always take a row of their own, so the header keeps two rows
+   whichever label the zoom button shows, and zooming never moves the canvas. The buttons then take
+   the second row at the width their words need, tighter below 380 px, where the five of them in
+   English only just fit a 320 px screen; the zoom button keeps one width for both its labels, that of
+   「符合視窗」 in a font that draws each glyph 1em wide: 4 × 12 px + 2 × 6 px of padding + 2 px of border
+   is 62 px below 380 px, and 48 + 20 + 2 = 70 px, under its 72 px, from there. A row
+   that still has no room, from a wider font, wraps into a third instead of leaving the screen. */
+@media (max-width: 47.999em) {
+  .gallery-viewer__position {
+    flex-basis: 100%;
+  }
+
+  .gallery-viewer__actions.mantine-Group-root {
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .gallery-viewer__actions .mantine-Button-root {
+    min-width: 36px;
+    padding-inline: 10px;
+  }
+
+  .gallery-viewer__actions .gallery-viewer__zoom.mantine-Button-root {
+    min-width: 4.5rem;
+  }
+}
+
+@media (max-width: 23.749em) {
+  .gallery-viewer__actions.mantine-Group-root {
+    gap: 4px;
+  }
+
+  .gallery-viewer__actions .mantine-Button-root {
+    padding-inline: 6px;
+  }
+
+  .gallery-viewer__actions .gallery-viewer__zoom.mantine-Button-root {
+    min-width: 3.875rem;
+  }
+}
+
+/* The shortcuts panel: each key beside what it does, the keys taking up to 40% and wrapping. */
+.gallery-viewer__shortcuts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gallery-viewer__shortcut {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.gallery-viewer__shortcut dt {
+  flex: 0 0 40%;
+  min-width: 0;
+}
+
+.gallery-viewer__shortcut dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* The Undo toast's slot between Previous and Next, above the canvas. It is as tall as those buttons
+   (Mantine's xs, 30 px) also while empty, and the toast in it keeps to one line of that height, so the
+   row never grows and the canvas keeps its size as the toast comes and goes. */
+.gallery-viewer__undo {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  height: 1.875rem;
+}
+
+.gallery-viewer__undo .undo-toast,
+.gallery-viewer__undo .brief-notice {
+  flex-wrap: nowrap;
+  gap: 4px;
+  height: 100%;
+  padding-block: 0;
+  padding-left: var(--mantine-spacing-xs);
+}
+
+/* The words are a size smaller than in the gallery. Beside Previous and Next the row is one line;
+   where the image column is narrower than 46rem the slot has a row of its own, as wide as the column and two lines tall, reserved also
+   while empty, so what the toast says, even a move and a removal together with a three-digit count,
+   wraps to a second line and is read whole, and the canvas below still never changes size. */
+.gallery-viewer__undo .undo-toast__text.mantine-Text-root {
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .gallery-viewer__actions .mantine-Button-root,
+  .gallery-viewer__nav .mantine-Button-root {
+    height: auto;
+    min-height: 36px;
+  }
+}
+
+/* The row is wrapped by a size container, so the choice follows the width the image column has, which
+   the viewport only sets roughly: from 48em the details sit beside the image and take a third or more
+   of it. The longest text the toast says, a move from Unfiled with all its images beside a removal, with
+   counts of three digits, needs about 46rem beside Previous, Next and the buttons. */
+.gallery-viewer__navbox {
+  container-type: inline-size;
+}
+
+@container (max-width: 46rem) {
+  .gallery-viewer__nav.mantine-Group-root {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .gallery-viewer__undo {
+    order: 3;
+    flex: 1 0 100%;
+    height: 2.75rem;
+  }
+
+  .gallery-viewer__undo .undo-toast,
+  .gallery-viewer__undo .brief-notice {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .gallery-viewer__undo .undo-toast__text.mantine-Text-root {
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+/* A favorite's heart in the filmstrip sits in the thumbnail's corner; it is decorative and takes no taps. */
+.gallery-viewer__filmstrip-item {
+  position: relative;
+}
+
+.gallery-viewer__filmstrip-favorite {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  pointer-events: none;
+}
