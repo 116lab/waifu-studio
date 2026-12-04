@@ -19,11 +19,12 @@ from waifu_api.tag_groups import TagGroupStore
 
 JobState = Literal["queued", "running", "succeeded", "failed", "lost"]
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 """The PRAGMA user_version this code upgrades the api database to.
 
 Version 3 adds the albums' nullable cover columns, which `AlbumStore` creates;
-version 4 adds the `favorites` table.
+version 4 adds the `favorites` table; version 5 adds the jobs' nullable `album_ids`
+column.
 """
 
 
@@ -216,6 +217,9 @@ class JobRecord:
     image_sizes: tuple[ImageSize, ...] = ()
     favorite_indexes: frozenset[int] = frozenset()
     unfiled_indexes: tuple[int, ...] | None = None
+    # The albums the job's images are filed to when it succeeds, and once it has, the ones
+    # they were filed to: a target deleted before then is dropped.
+    album_ids: tuple[str, ...] = ()
 
 
 class JobStore(Protocol):
@@ -277,6 +281,7 @@ class SqliteJobStore:
         "preset",
         "trashed_at",
         "settings",
+        "album_ids",
     )
     _UPDATABLE_FIELDS = (set(_FIELDS) - {"id", "updated_at"}) | {"image_sizes"}
 
@@ -429,7 +434,8 @@ class SqliteJobStore:
                     image_count INTEGER NOT NULL DEFAULT 0,
                     preset TEXT,
                     trashed_at TEXT,
-                    settings TEXT
+                    settings TEXT,
+                    album_ids TEXT
                 )
                 """
             )
@@ -447,6 +453,9 @@ class SqliteJobStore:
                 connection.execute("ALTER TABLE jobs ADD COLUMN trashed_at TEXT")
             if "settings" not in columns:
                 connection.execute("ALTER TABLE jobs ADD COLUMN settings TEXT")
+            # Schema version 5: the albums a job's images are filed to when it succeeds.
+            if "album_ids" not in columns:
+                connection.execute("ALTER TABLE jobs ADD COLUMN album_ids TEXT")
             connection.execute(
                 """
                 CREATE UNIQUE INDEX IF NOT EXISTS jobs_principal_idempotency_key
@@ -582,6 +591,9 @@ class SqliteJobStore:
             values[self._FIELDS.index("settings")] = json.dumps(
                 record.settings, sort_keys=True, separators=(",", ":")
             )
+        values[self._FIELDS.index("album_ids")] = self._db_value(
+            "album_ids", record.album_ids
+        )
 
         try:
             with self._connection() as connection:
@@ -789,10 +801,52 @@ class SqliteJobStore:
                     "VALUES (?, ?, ?, ?)",
                     [(id, size.index, size.width, size.height) for size in image_sizes],
                 )
+            if fields.get("state") == "succeeded":
+                self._file_into_albums(connection, id)
             updated_row = connection.execute(
                 "SELECT * FROM jobs WHERE id = ?", (id,)
             ).fetchone()
             return self._records(connection, [updated_row])[0]
+
+    @staticmethod
+    def _file_into_albums(connection: sqlite3.Connection, id: str) -> None:
+        """File every image of a job that has just succeeded into its target albums.
+
+        Runs inside the transaction that records the success, which only one writer wins, so
+        a job is filed once however many reads or restarts follow. A target album that no
+        longer exists, or is not the job owner's, is skipped, and the job's `album_ids` then
+        holds the albums it was filed to.
+        """
+        row = connection.execute(
+            "SELECT principal, image_count, album_ids FROM jobs WHERE id = ?", (id,)
+        ).fetchone()
+        targets: list[str] = json.loads(row["album_ids"] or "[]")
+        if not targets:
+            return
+        existing = {
+            found["id"]
+            for found in connection.execute(
+                "SELECT id FROM albums WHERE principal = ? AND id IN "
+                f"({', '.join('?' for _ in targets)})",
+                [row["principal"], *targets],
+            )
+        }
+        filed = [album_id for album_id in targets if album_id in existing]
+        now = datetime.now(UTC).isoformat()
+        for album_id in filed:
+            added = connection.executemany(
+                "INSERT OR IGNORE INTO album_items VALUES (?, ?, ?, ?)",
+                [(album_id, id, index, now) for index in range(row["image_count"])],
+            ).rowcount
+            if added > 0:
+                connection.execute(
+                    "UPDATE albums SET items_changed_at = ? WHERE id = ?",
+                    (now, album_id),
+                )
+        connection.execute(
+            "UPDATE jobs SET album_ids = ? WHERE id = ?",
+            (SqliteJobStore._db_value("album_ids", filed), id),
+        )
 
     def open_jobs(self) -> list[JobRecord]:
         with self._connection() as connection:
@@ -849,6 +903,8 @@ class SqliteJobStore:
     def _db_value(field: str, value: Any) -> Any:
         if field in {"inputs", "outputs", "settings"} and value is not None:
             return json.dumps(value, sort_keys=True, separators=(",", ":"))
+        if field == "album_ids":
+            return json.dumps(list(value)) if value else None
         return value
 
     @staticmethod
@@ -873,6 +929,7 @@ class SqliteJobStore:
             settings=json.loads(row["settings"])
             if row["settings"] is not None
             else None,
+            album_ids=tuple(json.loads(row["album_ids"] or "[]")),
         )
 
     @staticmethod

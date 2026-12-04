@@ -684,6 +684,11 @@ export interface components {
         /** CreateJobRequest */
         CreateJobRequest: {
             /**
+             * Album Ids
+             * @description Albums of the caller that every image of the job is filed to by the api when the job succeeds, whether or not a client is connected. An unknown album, or another caller's, is album_not_found and creates no job; an album deleted before the job succeeds is skipped. Empty when omitted.
+             */
+            album_ids?: string[];
+            /**
              * Detail
              * @description Detail steps, run in order, each on the image the one before it made: at generate time, on the generated image; in a detail job, on its source. One object is one step; an empty list is no detail.
              */
@@ -911,6 +916,11 @@ export interface components {
         };
         /** Job */
         Job: {
+            /**
+             * Album Ids
+             * @description The albums the api files this job's images to when it succeeds; once it has, the albums it filed them to, so a target deleted before then is not listed. Empty for a job without targets.
+             */
+            album_ids?: string[];
             /** Contract Version */
             contract_version: number;
             /** Created At */

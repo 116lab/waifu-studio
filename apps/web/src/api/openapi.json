@@ -399,6 +399,17 @@
       },
       "CreateJobRequest": {
         "properties": {
+          "album_ids": {
+            "description": "Albums of the caller that every image of the job is filed to by the api when the job succeeds, whether or not a client is connected. An unknown album, or another caller's, is album_not_found and creates no job; an album deleted before the job succeeds is skipped. Empty when omitted.",
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Album Ids",
+            "type": "array"
+          },
           "detail": {
             "anyOf": [
               {
@@ -1073,6 +1084,14 @@
       },
       "Job": {
         "properties": {
+          "album_ids": {
+            "description": "The albums the api files this job's images to when it succeeds; once it has, the albums it filed them to, so a target deleted before then is not listed. Empty for a job without targets.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Album Ids",
+            "type": "array"
+          },
           "contract_version": {
             "title": "Contract Version",
             "type": "integer"

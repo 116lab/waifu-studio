@@ -207,6 +207,10 @@ class JobDetailRequest(BaseModel):
     guide_size: StrictInt | None = None
 
 
+# A job's characters are at most 8 and each binds one album.
+MAX_ALBUM_IDS = 8
+
+
 class CreateJobRequest(BaseModel):
     workflow: str
     inputs: dict[str, Any] = Field(default_factory=dict)
@@ -225,6 +229,17 @@ class CreateJobRequest(BaseModel):
             "Detail steps, run in order, each on the image the one before it made: at "
             "generate time, on the generated image; in a detail job, on its source. One "
             "object is one step; an empty list is no detail."
+        ),
+    )
+
+    album_ids: list[Annotated[StrictStr, Field(min_length=1, max_length=128)]] = Field(
+        default_factory=list,
+        max_length=MAX_ALBUM_IDS,
+        description=(
+            "Albums of the caller that every image of the job is filed to by the api when "
+            "the job succeeds, whether or not a client is connected. An unknown album, or "
+            "another caller's, is album_not_found and creates no job; an album deleted "
+            "before the job succeeds is skipped. Empty when omitted."
         ),
     )
 

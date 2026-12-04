@@ -194,6 +194,11 @@ subject: apps/web/src/components/Albums.test.tsx
   - pytest: `apps/api/tests/test_albums.py::test_job_delete_during_tagging_cannot_leave_dangling_item`
   - pytest: `apps/api/tests/test_albums.py::test_tagging_during_job_delete_cannot_leave_dangling_item`
 
+- Images the api files to a job's target albums when it succeeds are ordinary memberships: they count in the albums' item counts, leave the job out of Unfiled, and can be removed like any other, after which the api does not add them again. This is the api side of a card bound to an album, and the gallery's per-album auto-add switch stays client-side and not persisted, as the owner decided.
+  This is a coordinator call, not an owner decision.
+  Filing by the api must behave as the user's own tagging does, or an album would show one kind of image the user could not take out again.
+  - pytest: `apps/api/tests/test_albums.py::test_a_succeeded_job_is_filed_to_every_album_once_with_no_browser`
+
 - Albums remain flat folders with image counts and image-level memberships, answering the owner’s 「web ui是否應該重新設計？queue的位置還有album管理，是否應該做得像目錄操作一般」 and adopting 「照建議繼續」. There is no nesting or drag and drop; the Albums tab lists the albums as cards, apart from the views. Album images can be selected independently, and the selection bar can remove their memberships without removing jobs from All jobs or move each whole job to Trash. A per-album switch can add all images from newly succeeded jobs to the viewed album; it is off by default, resets when leaving, and is not persisted. This supersedes the earlier owner choice 「Job gallery only (Recommended)」 for album views.
   - vitest: `apps/web/src/components/Albums.test.tsx > Albums > the tabs name the views, with Trash in the menu, and the Albums page lists a card for each album with its cover, name and count; a card opens the album, whose breadcrumb leads back, and All jobs restores the jobs`
   - vitest: `apps/web/src/components/GalleryBatch.test.tsx > Gallery batch > album selection is per image and offers non-destructive removal plus whole-job trash`

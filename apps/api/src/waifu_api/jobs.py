@@ -13,6 +13,7 @@ from time import sleep
 from typing import Any, Literal
 from uuid import uuid4
 
+from waifu_api.albums import AlbumNotFound
 from waifu_api.backend import (
     Backend,
     BackendRejected,
@@ -147,8 +148,13 @@ class JobService:
         regions: dict[str, Any] | None = None,
         detail: dict[str, Any] | None = None,
         mask_detail: bool = False,
+        album_ids: Sequence[str] = (),
     ) -> tuple[JobRecord, bool]:
         """Create a job and submit its prompt.
+
+        `album_ids` are albums of the principal that every image of the job is filed to when
+        it succeeds, by the store at that transition; an unknown or another principal's album
+        raises AlbumNotFound before anything is recorded or sent.
 
         `detail` runs detail steps in order: its `workflow` is the preset's detail workflow and
         its `steps` each step's own settings, as `STEP_INPUTS` names them. When the job runs
@@ -285,10 +291,12 @@ class JobService:
                 mask_image = self._resolve_mask_reference(
                     principal, mask_reference, source_image.data
                 )
+        album_ids = tuple(dict.fromkeys(album_ids))
         request_hash = self._request_hash(
             workflow,
             inputs,
             preset,
+            album_ids=album_ids,
             settings=settings,
             source_sha256=source_image.sha256 if source_image is not None else None,
             source_reference=source_reference,
@@ -303,6 +311,9 @@ class JobService:
                 if existing.request_hash == request_hash:
                     return existing, False
                 raise IdempotencyConflict(idempotency_key)
+
+        # After a replay has had its job back, so a replay survives a deleted album.
+        self._check_albums(principal, album_ids)
 
         # Every detector the prompt will name, checked after a replay has had its job back and
         # before anything is recorded or sent: each detail step's, and any detector input of
@@ -477,6 +488,7 @@ class JobService:
             error=None,
             created_at=now,
             updated_at=now,
+            album_ids=album_ids,
         )
         try:
             self.store.create(record)
@@ -1291,12 +1303,28 @@ class JobService:
         except ValueError as exc:
             raise InvalidInputs([str(exc)]) from exc
 
+    def _check_albums(self, principal: str, album_ids: Sequence[str]) -> None:
+        if not album_ids:
+            return
+        with self.store.albums.connection() as db:
+            found = {
+                row["id"]
+                for row in db.execute(
+                    "SELECT id FROM albums WHERE principal = ? AND id IN "
+                    f"({', '.join('?' for _ in album_ids)})",
+                    [principal, *album_ids],
+                )
+            }
+        if found != set(album_ids):
+            raise AlbumNotFound("album not found")
+
     @staticmethod
     def _request_hash(
         workflow: str,
         inputs: dict[str, Any],
         preset: str | None,
         *,
+        album_ids: Sequence[str] = (),
         settings: dict[str, Any] | None = None,
         source_sha256: str | None = None,
         source_reference: dict[str, Any] | None = None,
@@ -1319,6 +1347,8 @@ class JobService:
             payload_data["regions"] = regions
         if detail is not None:
             payload_data["detail"] = detail
+        if album_ids:
+            payload_data["album_ids"] = list(album_ids)
         payload = json.dumps(
             payload_data,
             sort_keys=True,

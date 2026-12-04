@@ -329,6 +329,7 @@ def create_job_router() -> APIRouter:
                 ),
                 detail=detail,
                 mask_detail=mask_detail,
+                album_ids=request.album_ids,
             )
         except MaskImageError as exc:
             raise CodedHTTPException(

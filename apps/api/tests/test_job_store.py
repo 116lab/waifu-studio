@@ -541,7 +541,7 @@ def test_upgrade_backs_up_and_preserves_every_row(tmp_path) -> None:
     SqliteJobStore(database)
 
     after = _snapshot(database)
-    assert after["user_version"] == SCHEMA_VERSION == 4
+    assert after["user_version"] == SCHEMA_VERSION == 5
     assert _rows_in_columns(database, old_columns) == before["rows"], (
         "the upgrade must keep every row of every version 0 table"
     )
@@ -1176,9 +1176,9 @@ def test_upgrade_from_version_1_backs_up_preserves_rows_and_records_image_sizes(
     with caplog.at_level(logging.WARNING, logger="waifu_api.store"):
         store = SqliteJobStore(database, images)
 
-    assert _snapshot(database)["user_version"] == SCHEMA_VERSION == 4
+    assert _snapshot(database)["user_version"] == SCHEMA_VERSION == 5
     (backup,) = _backups(database)
-    assert backup.name.startswith("api.sqlite.pre-v4-")
+    assert backup.name.startswith("api.sqlite.pre-v5-")
     assert _snapshot(backup) == before, "the backup precedes every upgrade step"
     assert _rows_in_columns(database, old_columns) == before["rows"], (
         "the upgrade must keep every row of every version 1 table"
@@ -1371,9 +1371,9 @@ def test_upgrade_from_version_2_backs_up_preserves_rows_and_adds_album_columns(
 
     store = SqliteJobStore(database)
 
-    assert _snapshot(database)["user_version"] == SCHEMA_VERSION == 4
+    assert _snapshot(database)["user_version"] == SCHEMA_VERSION == 5
     (backup,) = _backups(database)
-    assert backup.name.startswith("api.sqlite.pre-v4-")
+    assert backup.name.startswith("api.sqlite.pre-v5-")
     assert _snapshot(backup) == before, "the backup precedes every upgrade step"
     assert _rows_in_columns(database, old_columns) == before["rows"], (
         "the upgrade must keep every row of every version 2 table"
@@ -1394,8 +1394,11 @@ def test_upgrade_from_version_2_backs_up_preserves_rows_and_adds_album_columns(
             "cover_image_index",
             "items_changed_at",
         ],
+        "jobs": [*old_columns["jobs"], "album_ids"],
         "favorites": _FAVORITES_COLUMNS,
-    }, "the upgrade only adds the albums' cover and change columns and favorites"
+    }, (
+        "the upgrade only adds the album cover and change columns, album_ids and favorites"
+    )
     with sqlite3.connect(database) as db:
         added = db.execute(
             "SELECT cover_job_id, cover_image_index, items_changed_at FROM albums"
@@ -1591,13 +1594,15 @@ def test_upgrade_from_version_3_backs_up_preserves_rows_and_adds_favorites(
     store = SqliteJobStore(database)
 
     after = _snapshot(database)
-    assert after["user_version"] == SCHEMA_VERSION == 4
+    assert after["user_version"] == SCHEMA_VERSION == 5
     (backup,) = _backups(database)
-    assert backup.name.startswith("api.sqlite.pre-v4-")
+    assert backup.name.startswith("api.sqlite.pre-v5-")
     assert _snapshot(backup) == before, "the backup holds the pre-upgrade database"
-    assert after["rows"] == {**before["rows"], "favorites": []}, (
-        "every row of every version 3 table is identical and nothing is backfilled"
-    )
+    assert after["rows"] == {
+        **before["rows"],
+        "jobs": [(*row, None) for row in before["rows"]["jobs"]],
+        "favorites": [],
+    }, "every row of every version 3 table is identical and nothing is backfilled"
     cards = after["rows"]["character_cards"]
     assert cards == _VERSION_3_ROWS["character_cards"], "cards are kept row for row"
     assert {row[0]: row[7] for row in cards} == {
@@ -1606,18 +1611,24 @@ def test_upgrade_from_version_3_backs_up_preserves_rows_and_adds_favorites(
         "card-3": "album-2",
     }, "the cards keep the ids of their albums"
     columns = _columns(database)
-    assert columns == {**old_columns, "favorites": _FAVORITES_COLUMNS}, (
-        "the upgrade only adds the favorites table"
-    )
+    assert columns == {
+        **old_columns,
+        "jobs": [*old_columns["jobs"], "album_ids"],
+        "favorites": _FAVORITES_COLUMNS,
+    }, "the upgrade only adds the favorites table and the jobs' album_ids column"
     favorites_schema = _favorites_schema(database)
     assert [entry[:2] for entry in favorites_schema] == [
         ("index", "favorites_job"),
         ("index", "sqlite_autoindex_favorites_1"),
         ("table", "favorites"),
     ], "favorites are indexed by job id"
-    assert [e for e in after["schema"] if e not in favorites_schema] == (
-        before["schema"]
-    ), "the upgrade adds no other table, index or column"
+    assert [
+        e
+        for e in after["schema"]
+        if e not in favorites_schema and e[:2] != ("table", "jobs")
+    ] == [e for e in before["schema"] if e[:2] != ("table", "jobs")], (
+        "the upgrade adds no other table, index or column"
+    )
 
     SqliteJobStore(database)
 
@@ -1626,7 +1637,7 @@ def test_upgrade_from_version_3_backs_up_preserves_rows_and_adds_favorites(
 
     fresh = tmp_path / "fresh.sqlite"
     SqliteJobStore(fresh)
-    assert _snapshot(fresh)["user_version"] == 4
+    assert _snapshot(fresh)["user_version"] == SCHEMA_VERSION
     assert _backups(fresh) == [], "a fresh database gets no backup"
     assert _columns(fresh) == columns, "fresh and upgraded databases match"
     assert _favorites_schema(fresh) == favorites_schema, "with the same index"
@@ -1681,3 +1692,61 @@ def test_start_removes_favorites_whose_job_is_gone(tmp_path) -> None:
         ("local", "job-1", 0),
         ("local", "job-2", 0),
     ], "a start removes favorites a build without them left behind; trashed stay"
+
+
+def test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job(
+    tmp_path, fake_comfyui
+) -> None:
+    database = tmp_path / "api.sqlite"
+    _populated_version_3_database(database)
+    SqliteJobStore(database)
+    with sqlite3.connect(database) as db:
+        db.execute("ALTER TABLE jobs DROP COLUMN album_ids")
+        db.execute("DELETE FROM upgrade_backups_pending")
+        db.execute("PRAGMA user_version = 4")
+    before = _snapshot(database)
+    old_columns = _columns(database)
+    assert "album_ids" not in old_columns["jobs"]
+    for backup in _backups(database):
+        backup.unlink()
+
+    store = SqliteJobStore(database)
+
+    after = _snapshot(database)
+    assert after["user_version"] == SCHEMA_VERSION == 5
+    (backup,) = _backups(database)
+    assert backup.name.startswith("api.sqlite.pre-v5-")
+    assert _snapshot(backup) == before, "the backup holds the pre-upgrade database"
+    assert after["rows"] == {
+        **before["rows"],
+        "jobs": [(*row, None) for row in before["rows"]["jobs"]],
+        "upgrade_backups_pending": [(1,)],
+    }, "every row is kept and no job gains a target"
+    assert _columns(database) == {
+        **old_columns,
+        "jobs": [*old_columns["jobs"], "album_ids"],
+    }, "the upgrade only adds the nullable album_ids column"
+    assert {record.album_ids for record in map(store.get, ("job-1", "job-3"))} == {()}
+    assert {row[0]: row[7] for row in after["rows"]["character_cards"]} == {
+        "card-1": "album-1",
+        "card-2": None,
+        "card-3": "album-2",
+    }, "the cards keep the ids of their albums"
+
+    SqliteJobStore(database)
+
+    assert _backups(database) == [backup], "a second start writes no new backup"
+    assert _snapshot(database) == after, "a second start changes nothing"
+    fresh = tmp_path / "fresh.sqlite"
+    SqliteJobStore(fresh)
+    assert _columns(fresh) == _columns(database), "fresh and upgraded databases match"
+
+    service = JobService(
+        load_registry(),
+        store,
+        ComfyUIBackend("http://fake", fake_comfyui.client()),
+        ImageStore(tmp_path / "images"),
+    )
+    with TestClient(create_app(service)) as client:
+        job = client.get("/jobs/job-3").json()
+    assert job["album_ids"] == [] and job["state"] == "succeeded"
