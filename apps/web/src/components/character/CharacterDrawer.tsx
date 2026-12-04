@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import "./character-drawer.css";
 import { appearanceTagsFromPrompt } from "./cardTags";
 import { CHARACTER_SLOT_COUNT } from "./slots";
@@ -106,7 +106,15 @@ export default function CharacterDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Notice | null>(null);
 
-  const effectiveAlbums = passedAlbums.length > 0 ? passedAlbums : fetchedAlbums;
+  // The album list read again because a card was bound to an album the loaded list lacks: "pending" while it
+  // is read, "failed" when it could not be, null until a card needs it. It is read at most once per opening.
+  const [recheckedAlbums, setRecheckedAlbums] = useState<Album[] | "pending" | "failed" | null>(null);
+
+  // Counts the openings, so a read that finishes after the drawer was closed or opened again is dropped.
+  const openingRef = useRef(0);
+
+  const loadedAlbums = passedAlbums.length > 0 ? passedAlbums : fetchedAlbums;
+  const effectiveAlbums = Array.isArray(recheckedAlbums) ? recheckedAlbums : loadedAlbums;
 
   useEffect(() => {
     if (initialCharacters !== undefined) {
@@ -152,10 +160,25 @@ export default function CharacterDrawer({
   }
 
   useEffect(() => {
+    openingRef.current += 1;
     if (opened) {
+      setRecheckedAlbums(null);
       void loadData();
     }
   }, [opened]);
+
+  // A card bound to an album the loaded list lacks may be bound to one made after the list was read, in
+  // another tab, so the list is read again once before the card is shown as unbound.
+  useEffect(() => {
+    if (!opened || recheckedAlbums !== null || loadedAlbums.length === 0) return;
+    if (!characters.some((card) => card.album_id && !loadedAlbums.some((album) => album.id === card.album_id))) return;
+    const opening = openingRef.current;
+    setRecheckedAlbums("pending");
+    listAlbums().then(
+      (albums) => { if (openingRef.current === opening) setRecheckedAlbums(albums); },
+      () => { if (openingRef.current === opening) setRecheckedAlbums("failed"); },
+    );
+  }, [opened, recheckedAlbums, loadedAlbums, characters]);
 
   function openCreate() {
     setModalState({ mode: "create" });
@@ -294,10 +317,11 @@ export default function CharacterDrawer({
   function resolveAlbumName(id: string | null): string | null {
     if (!id) return null;
     const found = effectiveAlbums.find((a) => a.id === id);
-    // The api unbinds a card when its album is deleted; a binding the loaded albums do not have is a stale
-    // list, shown as unbound rather than as an id. Without any albums loaded nothing says it is gone.
     if (found) return found.name;
-    return effectiveAlbums.length > 0 ? null : id;
+    // The api unbinds a card when its album is deleted, so a binding that the albums read again also lack is
+    // shown as unbound rather than as an id. Until then, or with nothing loaded or the read failed, nothing
+    // says it is gone, and the id stands.
+    return Array.isArray(recheckedAlbums) ? null : id;
   }
 
   return (
