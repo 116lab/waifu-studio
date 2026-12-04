@@ -293,7 +293,11 @@ export default function CharacterDrawer({
 
   function resolveAlbumName(id: string | null): string | null {
     if (!id) return null;
-    return effectiveAlbums.find((a) => a.id === id)?.name ?? id;
+    const found = effectiveAlbums.find((a) => a.id === id);
+    // The api unbinds a card when its album is deleted; a binding the loaded albums do not have is a stale
+    // list, shown as unbound rather than as an id. Without any albums loaded nothing says it is gone.
+    if (found) return found.name;
+    return effectiveAlbums.length > 0 ? null : id;
   }
 
   return (

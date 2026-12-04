@@ -236,10 +236,10 @@ class CreateJobRequest(BaseModel):
         default_factory=list,
         max_length=MAX_ALBUM_IDS,
         description=(
-            "Albums of the caller that every image of the job is filed to by the api when "
-            "the job succeeds, whether or not a client is connected. An unknown album, or "
-            "another caller's, is album_not_found and creates no job; an album deleted "
-            "before the job succeeds is skipped. Empty when omitted."
+            "Albums that every image of the job is filed to by the api when the job "
+            "succeeds, whether or not a client is connected. Only the caller's own albums "
+            "are kept: an unknown or deleted album, or another caller's, is dropped without "
+            "an error and never stops the job. Empty when omitted."
         ),
     )
 

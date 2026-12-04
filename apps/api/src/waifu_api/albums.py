@@ -373,6 +373,17 @@ class AlbumService:
                 "DELETE FROM albums WHERE id = ? AND principal = ?",
                 (album_id, principal),
             )
+            # Cards bound to the album are unbound in the same transaction, so none points at
+            # an album that is gone. The table belongs to the character store.
+            if db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                "AND name = 'character_cards'"
+            ).fetchone():
+                db.execute(
+                    "UPDATE character_cards SET album_id = NULL "
+                    "WHERE album_id = ? AND principal = ?",
+                    (album_id, principal),
+                )
 
     def items(
         self, principal: str, album_id: str, filters: JobFilter | None = None

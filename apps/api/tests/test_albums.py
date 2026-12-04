@@ -1,5 +1,6 @@
 import logging
 import sqlite3
+import threading
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -15,7 +16,7 @@ from waifu_api.albums import (
     InvalidAlbumName,
 )
 from waifu_api.app import Principal, create_app, provide_albums, require_principal
-from waifu_api.store import SqliteJobStore
+from waifu_api.store import SCHEMA_VERSION, SqliteJobStore
 
 from apps.api.tests.test_jobs_api import _service, _succeed_job
 
@@ -1481,24 +1482,140 @@ def test_job_create_takes_album_ids_and_reports_them(albums):
     assert plain.json()["album_ids"] == [], "a job without targets names no album"
 
 
-def test_job_create_refuses_unknown_and_foreign_albums_and_records_nothing(albums):
-    client, _, app, _, first, _ = albums
-    before = len(client.get("/jobs").json())
+def test_job_create_drops_unknown_and_foreign_albums_and_never_files_into_them(
+    albums, fake_comfyui
+):
+    client, service, app, _, first, _ = albums
     app.dependency_overrides[require_principal] = lambda: Principal(name="other")
     foreign = client.post("/albums", json={"name": "theirs"}).json()["id"]
-
-    for album_ids in ([first], [foreign, "unknown"], ["unknown"]):
-        refused = _post_job(client, album_ids)
-        assert refused.status_code == 404, album_ids
-        assert refused.json()["code"] == "album_not_found"
     app.dependency_overrides[require_principal] = lambda: Principal(name="local")
-    mixed = _post_job(client, [first, foreign])
-    assert mixed.status_code == 404
-    assert mixed.json()["code"] == "album_not_found"
 
-    assert len(client.get("/jobs").json()) == before, "a refused request records no job"
+    created = _post_job(client, [foreign, "unknown", first])
+
+    assert created.status_code == 201
+    assert created.json()["album_ids"] == [first], "only the caller's own albums stay"
+    job_id = created.json()["id"]
+    only_foreign = _post_job(client, [foreign, "unknown"])
+    assert only_foreign.status_code == 201 and only_foreign.json()["album_ids"] == []
+    for id_ in (job_id, only_foreign.json()["id"]):
+        _finish_job(service, fake_comfyui, id_)
+        assert client.get(f"/jobs/{id_}").json()["state"] == "succeeded"
+    assert _items(service, first) == [(job_id, 0), (job_id, 1)]
+    assert _items(service, foreign) == [], (
+        "another principal's album is never filed into"
+    )
     for invalid in ([""], ["a"] * 9, [1]):
         assert _post_job(client, invalid).status_code == 422, invalid
+
+
+def test_a_deleted_albums_cards_are_unbound_and_a_job_with_its_old_id_files_nothing(
+    albums, fake_comfyui
+):
+    client, service, app, _, first, second = albums
+    bound = client.post(
+        "/characters", json={"name": "Bound", "prompt_tags": "a", "album_id": first}
+    ).json()["id"]
+    kept = client.post(
+        "/characters", json={"name": "Kept", "prompt_tags": "b", "album_id": second}
+    ).json()["id"]
+    app.dependency_overrides[require_principal] = lambda: Principal(name="other")
+    theirs = client.post(
+        "/characters", json={"name": "Theirs", "prompt_tags": "c", "album_id": first}
+    ).json()["id"]
+    app.dependency_overrides[require_principal] = lambda: Principal(name="local")
+
+    assert client.delete(f"/albums/{first}").status_code == 204
+
+    assert client.get(f"/characters/{bound}").json()["album_id"] is None
+    assert client.get(f"/characters/{kept}").json()["album_id"] == second
+    app.dependency_overrides[require_principal] = lambda: Principal(name="other")
+    assert client.get(f"/characters/{theirs}").json()["album_id"] == first, (
+        "another principal's card is not this principal's to unbind"
+    )
+    app.dependency_overrides[require_principal] = lambda: Principal(name="local")
+    created = _post_job(client, [first])  # a stale page still sends the old id
+    assert created.status_code == 201
+    assert created.json()["album_ids"] == []
+    _finish_job(service, fake_comfyui, created.json()["id"])
+    assert client.get(f"/jobs/{created.json()['id']}").json()["state"] == "succeeded"
+    assert _items(service, first) == []
+
+
+def test_start_unbinds_cards_whose_album_is_not_their_principals(tmp_path):
+    database = tmp_path / "api.sqlite"
+    SqliteJobStore(database)
+    with sqlite3.connect(database) as db:
+        db.executemany(
+            "INSERT INTO albums (id, principal, name, name_key, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [
+                ("album-a", "local", "A", "a", "2026-01-01T00:00:00+00:00"),
+                ("album-o", "other", "O", "o", "2026-01-01T00:00:00+00:00"),
+            ],
+        )
+        db.executemany(
+            "INSERT INTO character_cards (id, principal, name, name_key, prompt_tags, "
+            "album_id, created_at, updated_at) VALUES (?, ?, ?, ?, 'x', ?, 't', 't')",
+            [
+                ("ok", "local", "ok", "ok", "album-a"),
+                ("gone", "local", "gone", "gone", "album-deleted"),
+                ("foreign", "local", "foreign", "foreign", "album-o"),
+                ("free", "local", "free", "free", None),
+            ],
+        )
+
+    SqliteJobStore(database)
+
+    with sqlite3.connect(database) as db:
+        bound = dict(db.execute("SELECT id, album_id FROM character_cards"))
+    assert bound == {"ok": "album-a", "gone": None, "foreign": None, "free": None}
+
+
+def test_start_on_a_newer_database_leaves_card_bindings_alone(tmp_path):
+    database = tmp_path / "api.sqlite"
+    SqliteJobStore(database)
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "INSERT INTO character_cards (id, principal, name, name_key, prompt_tags, "
+            "album_id, created_at, updated_at) VALUES "
+            "('c', 'local', 'c', 'c', 'x', 'album-deleted', 't', 't')"
+        )
+        db.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+
+    SqliteJobStore(database)
+
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT album_id FROM character_cards").fetchone() == (
+            "album-deleted",
+        )
+
+
+def test_two_threads_settling_one_job_file_it_exactly_once(albums, fake_comfyui):
+    client, service, _, _, first, second = albums
+    job_id = _post_job(client, [first, second]).json()["id"]
+    barrier = threading.Barrier(2)
+    results = []
+
+    def settle():
+        barrier.wait()
+        results.append(service.store.update(job_id, state="succeeded", image_count=2))
+
+    threads = [threading.Thread(target=settle) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len([result for result in results if result is not None]) == 1
+    assert len(results) == 2
+    for album in (first, second):
+        assert _items(service, album) == [(job_id, 0), (job_id, 1)]
+        with service.store.albums.connection() as db:
+            count = db.execute(
+                "SELECT COUNT(*) FROM album_items WHERE album_id = ? AND job_id = ?",
+                (album, job_id),
+            ).fetchone()[0]
+        assert count == 2
 
 
 def test_a_succeeded_job_is_filed_to_every_album_once_with_no_browser(
