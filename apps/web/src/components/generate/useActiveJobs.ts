@@ -14,6 +14,11 @@ type ActiveJobsOptions = {
   onImageFiled?: (image: FiledImage) => void;
 };
 
+/** Whether a read of a queued or running job shows what the queue's rows and tiles show of it, and nothing newer. */
+function sameQueuedJob(held: Job, read: Job): boolean {
+  return held.state === read.state && held.updated_at === read.updated_at && held.preset === read.preset;
+}
+
 /**
  * The jobs the panel follows until they settle, which feed the top bar's queue popover, with the ids it
  * has been told are deleted and the albums each job's images go to when it succeeds.
@@ -31,10 +36,22 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
   const settledJobIds = useRef(new Set<string>());
   const jobTargetAlbumsRef = useRef<Map<string, string[]>>(new Map());
 
+  /** Takes in one read of each job and publishes the list once, and only if a read changed it. */
+  function receiveJobs(updates: readonly Job[]) {
+    let changed = false;
+    for (const updated of updates) if (takeJob(updated)) changed = true;
+    if (changed) setActiveJobs([...activeJobsRef.current.values()]);
+  }
+
   function receiveJob(updated: Job) {
-    if (deletedIds.current.has(updated.id)) return;
+    receiveJobs([updated]);
+  }
+
+  /** Whether the read changed the list of active jobs. */
+  function takeJob(updated: Job): boolean {
+    if (deletedIds.current.has(updated.id)) return false;
     if (isTerminal(updated.state)) {
-      activeJobsRef.current.delete(updated.id);
+      const wasHeld = activeJobsRef.current.delete(updated.id);
       if (!settledJobIds.current.has(updated.id)) {
         settledJobIds.current.add(updated.id);
         settledCallback.current?.(updated);
@@ -52,10 +69,13 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
           }
         }
       }
-    } else {
-      activeJobsRef.current.set(updated.id, updated);
+      return wasHeld;
     }
-    setActiveJobs([...activeJobsRef.current.values()]);
+    const held = activeJobsRef.current.get(updated.id);
+    // A read that shows nothing new keeps the job held, so the queue's rows are not rendered again for it.
+    if (held !== undefined && sameQueuedJob(held, updated)) return false;
+    activeJobsRef.current.set(updated.id, updated);
+    return true;
   }
 
   /**
@@ -72,10 +92,8 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
     let listing = false;
     void listActiveJobs().then((jobs) => {
       if (!mounted) return;
-      for (const restored of jobs) {
-        if (!isTerminal(restored.state) && !activeJobsRef.current.has(restored.id)
-          && !settledJobIds.current.has(restored.id)) receiveJob(restored);
-      }
+      receiveJobs(jobs.filter((restored) => !isTerminal(restored.state) && !activeJobsRef.current.has(restored.id)
+        && !settledJobIds.current.has(restored.id)));
     }).catch((error: unknown) => {
       if (mounted) setErrors(errorMessages(error));
     }).finally(() => { restoring = false; });
@@ -105,14 +123,16 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
       void listActiveJobs().then((jobs) => {
         if (!mounted) return;
         const listed = new Set<string>();
+        const reads: Job[] = [];
         for (const updated of jobs) {
           const held = activeJobsRef.current.get(updated.id);
           if (held === undefined) continue;
           listed.add(updated.id);
           // ComfyUI never puts a started prompt back in its queue, so a list read before another
           // read saw the job start does not move it back to queued.
-          if (!(held.state === "running" && updated.state === "queued")) receiveJob(updated);
+          if (!(held.state === "running" && updated.state === "queued")) reads.push(updated);
         }
+        receiveJobs(reads);
         for (const id of heldIds) if (!listed.has(id) && activeJobsRef.current.has(id)) poll(id);
       }, (error: unknown) => {
         if (mounted) setErrors(errorMessages(error));
