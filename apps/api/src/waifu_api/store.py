@@ -315,6 +315,7 @@ class SqliteJobStore:
         )
         self.characters = CharacterStore(self.path)
         self.tag_groups = TagGroupStore(self.path)
+        self._clear_stale_card_bindings(clear_stale=version <= SCHEMA_VERSION)
         self._upgrade_jobs()
         self._upgrade_job_images()
         self._upgrade_favorites(clear_stale=version <= SCHEMA_VERSION)
@@ -482,6 +483,23 @@ class SqliteJobStore:
                     PRIMARY KEY (job_id, image_index)
                 )
                 """
+            )
+
+    def _clear_stale_card_bindings(self, *, clear_stale: bool) -> None:
+        """Unbind cards whose album is not an album of their principal.
+
+        A build that did not unbind cards when an album was deleted, or a rollback to one,
+        leaves such bindings; `clear_stale` is false for a newer database, which is not
+        changed.
+        """
+        if not clear_stale:
+            return
+        with self._connection() as connection:
+            connection.execute(
+                "UPDATE character_cards SET album_id = NULL "
+                "WHERE album_id IS NOT NULL AND NOT EXISTS ("
+                "SELECT 1 FROM albums WHERE albums.id = character_cards.album_id "
+                "AND albums.principal = character_cards.principal)"
             )
 
     def _upgrade_favorites(self, *, clear_stale: bool) -> None:

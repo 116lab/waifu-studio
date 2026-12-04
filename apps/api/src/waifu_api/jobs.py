@@ -13,7 +13,6 @@ from time import sleep
 from typing import Any, Literal
 from uuid import uuid4
 
-from waifu_api.albums import AlbumNotFound
 from waifu_api.backend import (
     Backend,
     BackendRejected,
@@ -152,9 +151,9 @@ class JobService:
     ) -> tuple[JobRecord, bool]:
         """Create a job and submit its prompt.
 
-        `album_ids` are albums of the principal that every image of the job is filed to when
-        it succeeds, by the store at that transition; an unknown or another principal's album
-        raises AlbumNotFound before anything is recorded or sent.
+        `album_ids` name albums that every image of the job is filed to when it succeeds, by the
+        store at that transition; only the principal's own are kept, and an unknown, deleted or
+        another principal's album is dropped, so a target never stops a job.
 
         `detail` runs detail steps in order: its `workflow` is the preset's detail workflow and
         its `steps` each step's own settings, as `STEP_INPUTS` names them. When the job runs
@@ -312,8 +311,8 @@ class JobService:
                     return existing, False
                 raise IdempotencyConflict(idempotency_key)
 
-        # After a replay has had its job back, so a replay survives a deleted album.
-        self._check_albums(principal, album_ids)
+        # After a replay has had its job back; the hash above was of the ids as requested.
+        album_ids = self._own_albums(principal, album_ids)
 
         # Every detector the prompt will name, checked after a replay has had its job back and
         # before anything is recorded or sent: each detail step's, and any detector input of
@@ -1303,9 +1302,10 @@ class JobService:
         except ValueError as exc:
             raise InvalidInputs([str(exc)]) from exc
 
-    def _check_albums(self, principal: str, album_ids: Sequence[str]) -> None:
+    def _own_albums(self, principal: str, album_ids: Sequence[str]) -> tuple[str, ...]:
+        """The ids among `album_ids` that are albums of `principal`, in order."""
         if not album_ids:
-            return
+            return ()
         with self.store.albums.connection() as db:
             found = {
                 row["id"]
@@ -1315,8 +1315,7 @@ class JobService:
                     [principal, *album_ids],
                 )
             }
-        if found != set(album_ids):
-            raise AlbumNotFound("album not found")
+        return tuple(album_id for album_id in album_ids if album_id in found)
 
     @staticmethod
     def _request_hash(

@@ -203,6 +203,29 @@ describe("CharacterDrawer component", () => {
     expect(document.body.textContent).toContain("1girl, arch mage, crimson eyes, brown hair, witch hat");
   });
 
+  it("shows a card bound to an album the loaded albums lack as unbound, not as the album's id", async () => {
+    await act(async () => {
+      root.render(
+        <AppProviders>
+          <CharacterDrawer
+            opened={true}
+            onClose={vi.fn()}
+            onToggleCharacter={vi.fn()}
+            selectedCharacterIds={[]}
+            initialCharacters={[sampleCards[0]!]}
+            albums={[{ id: "alb-other", name: "Elsewhere", item_count: 0, created_at: "", cover: null, updated_at: "" }]}
+          />
+        </AppProviders>,
+      );
+      await flush();
+    });
+
+    const card = document.querySelector<HTMLElement>('[data-testid="character-card-char-1"]');
+    expect(card?.textContent).toContain("Megumin");
+    expect(card?.textContent).toContain("Album: none");
+    expect(card?.textContent).not.toContain("alb-1");
+  });
+
   it("keeps the drawer open after a toggle and offers Clear selection and model/seed action", async () => {
     const onToggle = vi.fn();
     const onClear = vi.fn();

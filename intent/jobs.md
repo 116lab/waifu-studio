@@ -910,22 +910,24 @@ subject: apps/api/tests/test_error_raise_sites.py
   the previous build still opens the upgraded database, and jobs made before it have no target
   to backfill.
   - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job`
-- A job create request may carry `album_ids`, up to 8 ids and empty when omitted; duplicates are
-  dropped, keeping the first. Every id must be an album of the caller: an unknown album, or
-  another caller's, answers 404 `album_not_found` and records no job and sends nothing to
-  ComfyUI, and an id that is empty or not a string, or a ninth id, answers 422. The ids are part
-  of the request an Idempotency-Key stands for, so the same key with other ids answers 409, and a
-  replay of the same request gives the first job back without checking the albums again, so it
-  still works after an album was deleted. The job and every response about it, in the list
-  too, carry `album_ids`.
+- A job create request may carry `album_ids`, up to 8 ids and empty when omitted; a longer list,
+  an empty id or one that is not a string answers 422. Only the ids that are albums of the caller
+  are kept, in order and without duplicates: an unknown or deleted album, or another caller's,
+  is dropped without an error and the job is created, so a target album never stops a job, and
+  another caller's album is never filed into. The job and every response about it, in the list
+  too, carry the kept `album_ids`. The ids as requested are part of the request an
+  Idempotency-Key stands for, so the same key with other ids answers 409, and a replay of the
+  same request gives the first job back without looking at the albums again.
   This is a coordinator call, not an owner decision.
-  The owner reported 「相簿會因為前端斷線而加入失敗」; the targets must be known to the api at
-  submit for it to file the images with no browser connected. A target that does not exist
-  should fail where the user can still fix it, not after the image is made, and the existing
-  album errors already say 404 `album_not_found` for such an album. A retry of a request must
-  not turn into a different request because an album went away in between.
+  The owner reported 「相簿會因為前端斷線而加入失敗」, so the targets must be known to the api at
+  submit for it to file the images with no browser connected. Review found that a card bound to
+  an album that had been deleted then made every job 404 and generate nothing, where before only
+  the filing failed; generating must never fail because of a target album, which also covers a
+  card list that is stale in the browser. A retry of a request must not turn into a different
+  request because an album went away in between.
   - pytest: `apps/api/tests/test_albums.py::test_job_create_takes_album_ids_and_reports_them`
-  - pytest: `apps/api/tests/test_albums.py::test_job_create_refuses_unknown_and_foreign_albums_and_records_nothing`
+  - pytest: `apps/api/tests/test_albums.py::test_job_create_drops_unknown_and_foreign_albums_and_never_files_into_them`
+  - pytest: `apps/api/tests/test_albums.py::test_a_deleted_albums_cards_are_unbound_and_a_job_with_its_old_id_files_nothing`
   - pytest: `apps/api/tests/test_albums.py::test_album_ids_are_part_of_the_idempotent_request`
 - When a job becomes `succeeded`, the api adds every image of the job to each of its target
   albums in the same SQLite transaction that records the success, whichever read or background
@@ -943,6 +945,7 @@ subject: apps/api/tests/test_error_raise_sites.py
   that every path crosses, and doing the filing inside its transaction means a crash cannot
   leave a succeeded job that was never filed, nor file it twice.
   - pytest: `apps/api/tests/test_albums.py::test_a_succeeded_job_is_filed_to_every_album_once_with_no_browser`
+  - pytest: `apps/api/tests/test_albums.py::test_two_threads_settling_one_job_file_it_exactly_once`
   - pytest: `apps/api/tests/test_albums.py::test_a_job_the_browser_reads_is_filed_in_that_read`
   - pytest: `apps/api/tests/test_albums.py::test_a_failed_or_cancelled_job_files_nothing`
   - pytest: `apps/api/tests/test_albums.py::test_an_album_deleted_before_success_is_skipped_without_failing_the_job`
