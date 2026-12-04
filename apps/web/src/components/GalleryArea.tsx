@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   Badge, Box, Button, Card, Center, Group, Modal, Paper,
   SegmentedControl, Slider, Stack, Switch, Text, Title, UnstyledButton, VisuallyHidden,
@@ -22,6 +22,7 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
+import { GeneratingTile } from "./GalleryGeneratingTile";
 import { canRegenerate } from "./generate/regenerate";
 import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "./GalleryTileAlbumPicker";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
@@ -732,6 +733,12 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     }
     setViewer({ id: ++viewerSessionId.current, entries, index, source, opener: jobSelectionKey(selectedJob.id) });
   }
+
+  // The Generating row's tiles keep one callback, so an unchanged tile is not rendered again; it opens the viewer
+  // as this render's openJobViewer would, from the state at the time of the press.
+  const openJobViewerRef = useRef(openJobViewer);
+  openJobViewerRef.current = openJobViewer;
+  const openGeneratingJob = useCallback((job: Job) => openJobViewerRef.current(job), []);
 
   useEffect(() => {
     if (failureJobToView == null) return;
@@ -1563,7 +1570,9 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       <Title order={3} id="gallery-generating-title" className="gallery-generating-title">{t("gallery.generating.title", { count: generatingJobs.length })}</Title>
       <Box ref={observeGeneratingRow} className="gallery-generating-row" data-columns={isPhone ? columns : undefined}
         style={{ "--gallery-generating-tile": `${generatingTileWidth}px`, "--gallery-generating-gap": `${isPhone ? 8 : GALLERY_GRID_GAP}px` } as CSSProperties}>
-        {generatingJobs.map(jobTile)}
+        {generatingJobs.map(job => isActiveJob(job)
+          ? <GeneratingTile key={job.id} job={job} busy={busy} selecting={selectMode || selectedKeys.size > 0} onOpen={openGeneratingJob} />
+          : jobTile(job))}
       </Box>
     </Box>
     : null;
