@@ -823,6 +823,7 @@ def test_pre_album_database_upgrades_keeps_job_and_supports_tagging_and_delete(
             *original_job,
             None,
             None,
+            None,
         )
     service.images.put("legacy-job", 0, b"legacy image")
     with TestClient(create_app(service)) as client:
@@ -1007,6 +1008,7 @@ def test_unicode_album_migration_preserves_data_and_schema(tmp_path, fake_comfyu
         ).fetchall() == sorted(items)
         assert db.execute("SELECT * FROM jobs").fetchone() == (
             *original_job,
+            None,
             None,
             None,
         )
@@ -1422,3 +1424,163 @@ def test_favorite_image_index_is_bounded(albums):
         )
         assert response.status_code == 422, index
         assert response.json()["detail"][0]["loc"] == ["query", "before_image_index"]
+
+
+def _post_job(client, album_ids, *, key=None, workflow="txt2img"):
+    payload = {"workflow": workflow, "inputs": {}, "album_ids": album_ids}
+    headers = {"Idempotency-Key": key} if key is not None else None
+    return client.post("/jobs", json=payload, headers=headers)
+
+
+def _finish_job(service, fake_comfyui, job_id, images=2):
+    record = service.store.get(job_id)
+    assert record is not None and record.backend_ref is not None
+    for index in range(images):
+        fake_comfyui.set_image(f"{job_id}-{index}.png", "", "output", b"image")
+    fake_comfyui.complete(
+        record.backend_ref,
+        {
+            "7": {
+                "images": [
+                    {
+                        "filename": f"{job_id}-{index}.png",
+                        "subfolder": "",
+                        "type": "output",
+                    }
+                    for index in range(images)
+                ]
+            }
+        },
+    )
+
+
+def _items(service, album_id):
+    with service.store.albums.connection() as db:
+        return [
+            (row["job_id"], row["image_index"])
+            for row in db.execute(
+                "SELECT job_id, image_index FROM album_items WHERE album_id = ? "
+                "ORDER BY job_id, image_index",
+                (album_id,),
+            )
+        ]
+
+
+def test_job_create_takes_album_ids_and_reports_them(albums):
+    client, service, _, _, first, second = albums
+
+    created = _post_job(client, [first, second, first])
+
+    assert created.status_code == 201
+    assert created.json()["album_ids"] == [first, second], "duplicates are dropped"
+    job_id = created.json()["id"]
+    assert client.get(f"/jobs/{job_id}").json()["album_ids"] == [first, second]
+    assert service.store.get(job_id).album_ids == (first, second)
+    assert _items(service, first) == [] == _items(service, second)
+    plain = client.post("/jobs", json={"workflow": "txt2img", "inputs": {}})
+    assert plain.json()["album_ids"] == [], "a job without targets names no album"
+
+
+def test_job_create_refuses_unknown_and_foreign_albums_and_records_nothing(albums):
+    client, _, app, _, first, _ = albums
+    before = len(client.get("/jobs").json())
+    app.dependency_overrides[require_principal] = lambda: Principal(name="other")
+    foreign = client.post("/albums", json={"name": "theirs"}).json()["id"]
+
+    for album_ids in ([first], [foreign, "unknown"], ["unknown"]):
+        refused = _post_job(client, album_ids)
+        assert refused.status_code == 404, album_ids
+        assert refused.json()["code"] == "album_not_found"
+    app.dependency_overrides[require_principal] = lambda: Principal(name="local")
+    mixed = _post_job(client, [first, foreign])
+    assert mixed.status_code == 404
+    assert mixed.json()["code"] == "album_not_found"
+
+    assert len(client.get("/jobs").json()) == before, "a refused request records no job"
+    for invalid in ([""], ["a"] * 9, [1]):
+        assert _post_job(client, invalid).status_code == 422, invalid
+
+
+def test_a_succeeded_job_is_filed_to_every_album_once_with_no_browser(
+    albums, fake_comfyui, tmp_path
+):
+    client, service, _, _, first, second = albums
+    job_id = _post_job(client, [first, second]).json()["id"]
+    _finish_job(service, fake_comfyui, job_id)
+
+    service.reconcile()  # the background pass, with no client reading the job
+
+    assert _items(service, first) == [(job_id, 0), (job_id, 1)]
+    assert _items(service, second) == [(job_id, 0), (job_id, 1)]
+    record = service.store.get(job_id)
+    assert record.state == "succeeded" and record.album_ids == (first, second)
+    # A later read, another pass and a restart on the same database file the job again.
+    assert client.delete(f"/albums/{first}/items/{job_id}/1").status_code == 204
+    assert client.get(f"/jobs/{job_id}").json()["album_ids"] == [first, second]
+    service.reconcile()
+    restarted = SqliteJobStore(tmp_path / "api.sqlite")
+    assert restarted.get(job_id).album_ids == (first, second)
+    assert restarted.update(job_id, state="succeeded", image_count=2) is None, (
+        "a second success loses to the first and files nothing"
+    )
+    assert _items(service, first) == [(job_id, 0)], "a removed image is not filed again"
+    assert [a["item_count"] for a in client.get("/albums").json()] == [1, 2]
+    unfiled = client.get("/jobs", params={"unfiled": "true"}).json()
+    assert job_id not in [job["id"] for job in unfiled]
+
+
+def test_a_job_the_browser_reads_is_filed_in_that_read(albums, fake_comfyui):
+    client, service, _, _, first, _ = albums
+    job_id = _post_job(client, [first]).json()["id"]
+    _finish_job(service, fake_comfyui, job_id, images=1)
+
+    read = client.get(f"/jobs/{job_id}").json()
+
+    assert read["state"] == "succeeded" and read["album_ids"] == [first]
+    assert _items(service, first) == [(job_id, 0)]
+
+
+def test_a_failed_or_cancelled_job_files_nothing(albums, fake_comfyui):
+    client, service, _, _, first, second = albums
+    failed = _post_job(client, [first, second]).json()["id"]
+    fake_comfyui.fail(service.store.get(failed).backend_ref, "boom")
+    assert client.get(f"/jobs/{failed}").json()["state"] == "failed"
+    cancelled = _post_job(client, [first, second]).json()["id"]
+    assert client.delete(f"/jobs/{cancelled}", params={"only_if_queued": "true"})
+
+    service.reconcile()
+
+    assert _items(service, first) == [] == _items(service, second)
+    assert client.get(f"/jobs/{failed}").json()["album_ids"] == [first, second]
+
+
+def test_an_album_deleted_before_success_is_skipped_without_failing_the_job(
+    albums, fake_comfyui
+):
+    client, service, _, _, first, second = albums
+    job_id = _post_job(client, [first, second]).json()["id"]
+    assert client.delete(f"/albums/{first}").status_code == 204
+    _finish_job(service, fake_comfyui, job_id)
+
+    finished = client.get(f"/jobs/{job_id}").json()
+
+    assert finished["state"] == "succeeded"
+    assert finished["album_ids"] == [second], "only the albums it was filed to"
+    assert _items(service, first) == []
+    assert _items(service, second) == [(job_id, 0), (job_id, 1)]
+
+
+def test_album_ids_are_part_of_the_idempotent_request(albums):
+    client, _, _, _, first, second = albums
+    created = _post_job(client, [first], key="same")
+    assert created.status_code == 201
+
+    replay = _post_job(client, [first], key="same")
+    changed = _post_job(client, [first, second], key="same")
+
+    assert replay.status_code == 200 and replay.json()["id"] == created.json()["id"]
+    assert changed.status_code == 409
+    assert client.delete(f"/albums/{first}").status_code == 204
+    after_delete = _post_job(client, [first], key="same")
+    assert after_delete.status_code == 200, "a replay does not re-check the albums"
+    assert after_delete.json()["id"] == created.json()["id"]

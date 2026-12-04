@@ -137,6 +137,14 @@ class Job(BaseModel):
     updated_at: str
     trashed_at: str | None
     purge_at: str | None
+    album_ids: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The albums the api files this job's images to when it succeeds; once it has, "
+            "the albums it filed them to, so a target deleted before then is not listed. "
+            "Empty for a job without targets."
+        ),
+    )
     unfiled_indexes: list[int] | None = Field(
         default=None,
         description=(
@@ -229,6 +237,7 @@ def job_response(record: JobRecord, retention_days: int = 30) -> Job:
             )
             for index in range(record.image_count)
         ],
+        album_ids=list(record.album_ids),
         error=record.error,
         created_at=record.created_at,
         updated_at=record.updated_at,

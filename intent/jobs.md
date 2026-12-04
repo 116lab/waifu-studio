@@ -814,9 +814,9 @@ subject: apps/api/tests/test_error_raise_sites.py
   The startup migration preserves installations created before trash was added.
   - pytest: `apps/api/tests/test_job_store.py::test_existing_job_database_adds_image_count_and_preset`
 - The api database records its schema version in PRAGMA user_version, and `SCHEMA_VERSION`
-  in `store.py` is the one version this code expects (4; databases from before versioning
-  read 0, version 1 added the backup-removal record, version 2 the image sizes, and version 3
-  the album covers).
+  in `store.py` is the one version this code expects (5; databases from before versioning
+  read 0, version 1 added the backup-removal record, version 2 the image sizes, version 3
+  the album covers, version 4 the favorites and version 5 the jobs' album targets).
   At startup, a database that holds data at a lower version is first copied with
   `VACUUM INTO` to the temporary name
   `<database file name>.partial-pre-v<expected version>-<UTC timestamp>` next to it, synced,
@@ -899,6 +899,53 @@ subject: apps/api/tests/test_error_raise_sites.py
   purge batch removes favorites by job id, which the primary key cannot serve, so without the
   index each delete scans the whole table.
   - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_3_backs_up_preserves_rows_and_adds_favorites`
+- The upgrade to version 5 adds the nullable `album_ids TEXT` column to `jobs`, a JSON list of
+  album ids, after the pre-upgrade backup and changes nothing else; it fills it for no job, and a
+  null column reads as no target albums. Every existing row of every table, character cards row
+  for row with their `album_id`, stays identical but for the new column, a second start changes
+  nothing, and fresh and upgraded databases have the same columns.
+  This is a coordinator call, not an owner decision.
+  The owner reported 「相簿會因為前端斷線而加入失敗」, and the api files a job's images when it
+  succeeds, so it has to keep the target albums with the job. A nullable column is additive, so
+  the previous build still opens the upgraded database, and jobs made before it have no target
+  to backfill.
+  - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job`
+- A job create request may carry `album_ids`, up to 8 ids and empty when omitted; duplicates are
+  dropped, keeping the first. Every id must be an album of the caller: an unknown album, or
+  another caller's, answers 404 `album_not_found` and records no job and sends nothing to
+  ComfyUI, and an id that is empty or not a string, or a ninth id, answers 422. The ids are part
+  of the request an Idempotency-Key stands for, so the same key with other ids answers 409, and a
+  replay of the same request gives the first job back without checking the albums again, so it
+  still works after an album was deleted. The job and every response about it, in the list
+  too, carry `album_ids`.
+  This is a coordinator call, not an owner decision.
+  The owner reported 「相簿會因為前端斷線而加入失敗」; the targets must be known to the api at
+  submit for it to file the images with no browser connected. A target that does not exist
+  should fail where the user can still fix it, not after the image is made, and the existing
+  album errors already say 404 `album_not_found` for such an album. A retry of a request must
+  not turn into a different request because an album went away in between.
+  - pytest: `apps/api/tests/test_albums.py::test_job_create_takes_album_ids_and_reports_them`
+  - pytest: `apps/api/tests/test_albums.py::test_job_create_refuses_unknown_and_foreign_albums_and_records_nothing`
+  - pytest: `apps/api/tests/test_albums.py::test_album_ids_are_part_of_the_idempotent_request`
+- When a job becomes `succeeded`, the api adds every image of the job to each of its target
+  albums in the same SQLite transaction that records the success, whichever read or background
+  pass discovered it, so the job is filed exactly once: only the writer that moves the job out of
+  queued or running files it, and a later read, pass or restart finds it already succeeded and
+  files nothing, so an image the user then removes from an album is not added again. A job is
+  found succeeded by the background pass every few seconds, by the pass at startup and by any
+  read of it or of the active list, so it is filed with no browser connected, and the first
+  read after a reconnect or restart files it if no pass has. A target album that was deleted
+  before then is skipped and the job still succeeds; afterwards `album_ids` lists the albums the
+  images were filed to. A job that fails, is lost or is cancelled files nothing.
+  This is a coordinator call, not an owner decision.
+  The owner reported 「相簿會因為前端斷線而加入失敗」. Success is only ever found by reading
+  ComfyUI's queue and history, never pushed to the api, so the transition is the one place
+  that every path crosses, and doing the filing inside its transaction means a crash cannot
+  leave a succeeded job that was never filed, nor file it twice.
+  - pytest: `apps/api/tests/test_albums.py::test_a_succeeded_job_is_filed_to_every_album_once_with_no_browser`
+  - pytest: `apps/api/tests/test_albums.py::test_a_job_the_browser_reads_is_filed_in_that_read`
+  - pytest: `apps/api/tests/test_albums.py::test_a_failed_or_cancelled_job_files_nothing`
+  - pytest: `apps/api/tests/test_albums.py::test_an_album_deleted_before_success_is_skipped_without_failing_the_job`
 - Every start on a database at or below this code's schema version removes favorites whose
   job no longer exists; favorites of trashed jobs are kept. A start on a database from a newer
   build removes none.
