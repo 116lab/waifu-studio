@@ -2308,7 +2308,7 @@ describe("GeneratePanel", () => {
     expect(rawSentRequest(fetchMock).preset).toBe("base-preset");
   });
 
-  it("applies each selected card's bound album once per image, reports each image it filed, and skips unbound and restored jobs", async () => {
+  it("sends each selected card's bound albums with the job, files nothing itself, and reports each image the api filed, also of a restored job", async () => {
     const cards = [
       characterCard("char-a1", "A one", "one", { album_id: "album-a" }),
       characterCard("char-b", "B", "two", { album_id: "album-b" }),
@@ -2325,11 +2325,13 @@ describe("GeneratePanel", () => {
     await openCharacterDrawer(target);
     for (const card of cards) await toggleCharacterCard(card.id);
 
-    const restoredSucceeded = job("succeeded", { id: "job-restored", images: [makeJobImage(0)] });
-    const submittedQueued = job("queued", { id: "job-submitted" });
+    // The api filed the restored job to the albums it was submitted with, in an earlier page.
+    const restoredSucceeded = job("succeeded", { id: "job-restored", images: [makeJobImage(0)], album_ids: ["album-r"] });
+    const submittedQueued = job("queued", { id: "job-submitted", album_ids: ["album-a", "album-b"] });
     const submittedSucceeded = job("succeeded", {
       id: "job-submitted",
       images: [makeJobImage(0), makeJobImage(1)],
+      album_ids: ["album-a", "album-b"],
     });
     const fetchMock = vi.fn<FetchMock>(async (input, init) => {
       const url = String(input);
@@ -2342,42 +2344,68 @@ describe("GeneratePanel", () => {
     installCrypto();
 
     await submitForm(target);
-    expect(addAlbumItem).not.toHaveBeenCalledWith(expect.anything(), "job-restored", expect.anything());
+    const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posted).toHaveLength(1);
+    expect((JSON.parse(String(posted[0]![1]?.body)) as CreateJobRequest).album_ids).toEqual(["album-a", "album-b"]);
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
 
-    for (const albumId of ["album-a", "album-b"]) {
-      expect(addAlbumItem).toHaveBeenCalledWith(albumId, "job-submitted", 0);
-      expect(addAlbumItem).toHaveBeenCalledWith(albumId, "job-submitted", 1);
-    }
-    expect(addAlbumItem).toHaveBeenCalledTimes(4);
-    expect(addAlbumItem).not.toHaveBeenCalledWith("album-a", "job-restored", expect.anything());
-    // The gallery hears of each image once it is in its album, so it can show it there.
+    // The api files the images, so the panel never does; it only tells the gallery what the jobs say.
+    expect(addAlbumItem).not.toHaveBeenCalled();
     expect(onImageFiled.mock.calls.map(([image]) => `${image.albumId} ${image.job.id} ${image.index}`).sort())
-      .toEqual(["album-a job-submitted 0", "album-a job-submitted 1", "album-b job-submitted 0", "album-b job-submitted 1"]);
+      .toEqual([
+        "album-a job-submitted 0", "album-a job-submitted 1",
+        "album-b job-submitted 0", "album-b job-submitted 1",
+        "album-r job-restored 0",
+      ]);
   });
 
-  it("files every job of a batch into the selected card's bound album, each image once", async () => {
+  it("sends no albums for cards without a bound album and reports nothing for a job that filed nowhere", async () => {
+    vi.mocked(listCharacters).mockResolvedValueOnce([characterCard("char-none", "None", "one")]);
+    setupPresets();
+    const onImageFiled = vi.fn();
+    const fetchMock = vi.fn<FetchMock>(async (_input, init) => (
+      jsonResponse(job("succeeded", { id: "job-plain", images: [makeJobImage(0)] }), init?.method === "POST" ? 201 : 200)
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    installCrypto();
+    const target = await renderPanel({ onImageFiled });
+    await openCharacterDrawer(target);
+    await toggleCharacterCard("char-none");
+
+    await submitForm(target);
+
+    const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posted).toHaveLength(1);
+    expect(JSON.parse(String(posted[0]![1]?.body))).not.toHaveProperty("album_ids");
+    expect(addAlbumItem).not.toHaveBeenCalled();
+    expect(onImageFiled).not.toHaveBeenCalled();
+  });
+
+  it("sends the bound album with every job of a batch, each reported once", async () => {
     vi.mocked(listCharacters).mockResolvedValueOnce([characterCard("char-a", "A", "one", { album_id: "album-a" })]);
     setupPresets();
+    const onImageFiled = vi.fn();
     let created = 0;
     const fetchMock = vi.fn<FetchMock>(async (_input, init) => {
       if (init?.method !== "POST") return jsonResponse(job("succeeded"));
       created += 1;
-      return jsonResponse(job("succeeded", { id: `batch-job-${created}`, images: [makeJobImage(0)] }), 201);
+      return jsonResponse(job("succeeded", { id: `batch-job-${created}`, images: [makeJobImage(0)], album_ids: ["album-a"] }), 201);
     });
     vi.stubGlobal("fetch", fetchMock);
     installCrypto();
-    const target = await renderPanel();
+    const target = await renderPanel({ onImageFiled });
     await openCharacterDrawer(target);
     await toggleCharacterCard("char-a");
     await act(async () => { enterValue(target.querySelector<HTMLInputElement>("#batch-count")!, "3"); });
 
     await submitForm(target);
-    await vi.waitFor(() => expect(addAlbumItem).toHaveBeenCalledTimes(3));
-    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(3);
-    for (const id of ["batch-job-1", "batch-job-2", "batch-job-3"]) {
-      expect(addAlbumItem).toHaveBeenCalledWith("album-a", id, 0);
-    }
+    await vi.waitFor(() => expect(onImageFiled).toHaveBeenCalledTimes(3));
+    const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posted).toHaveLength(3);
+    for (const [, init] of posted) expect((JSON.parse(String(init?.body)) as CreateJobRequest).album_ids).toEqual(["album-a"]);
+    expect(onImageFiled.mock.calls.map(([image]) => `${image.albumId} ${image.job.id} ${image.index}`).sort())
+      .toEqual(["album-a batch-job-1 0", "album-a batch-job-2 0", "album-a batch-job-3 0"]);
+    expect(addAlbumItem).not.toHaveBeenCalled();
   });
 
   it("updates a selected card's chip and settings copy, then removes a deleted card from selection", async () => {

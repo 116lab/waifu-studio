@@ -221,7 +221,7 @@ export default function GeneratePanel({
   };
   const mountedRef = useRef(false);
   const [errors, setErrors] = useState<Notice[]>([]);
-  const { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, jobTargetAlbumsRef, receiveJob, startPolling } = useActiveJobs({
+  const { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
     mountedRef, setErrors, onJobSettled, onJobDeleted, onImageFiled,
   });
   const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
@@ -1353,9 +1353,10 @@ export default function GeneratePanel({
         const created = await createJob({
           ...request,
           inputs: { ...request.inputs, seed, ...(variation === null ? {} : { variation_seed: variation }) },
+          // The api files the job's images to these albums when it succeeds, with or without this page.
+          ...(targetAlbumIds.length > 0 ? { album_ids: targetAlbumIds } : {}),
         }, crypto.randomUUID());
         queued += 1;
-        if (targetAlbumIds.length > 0) jobTargetAlbumsRef.current.set(created.id, targetAlbumIds);
         if (mountedRef.current) receiveJob(created);
       }
     } catch (error) {

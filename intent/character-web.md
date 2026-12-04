@@ -218,7 +218,7 @@ subject: apps/web/src/api/client.ts
   An unsaved character has no stored card to bind to an album or to take a model and seed from.
   - vitest: `apps/web/src/components/character/CharacterDrawer.test.tsx > CharacterDrawer component > creates a new character card via modal and updates list, starting from the Prompt without its count tags`
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > applies a deployed model and seed only through the explicit row action`
-  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > applies each selected card's bound album once per image, reports each image it filed, and skips unbound and restored jobs`
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > sends each selected card's bound albums with the job, files nothing itself, and reports each image the api filed, also of a restored job`
 
 - The owner asked 「單人和多人是否應該分tab，因為tag group預設都是套單人」 and the form keeps one mode: the Apply to switch sits at the top of the Tags drawer, and Style tag groups and prompt-pack modules can be assigned to Shared or to one slot. Shared and each slot keep their own selection, so a pick-one rule holds inside one list and A and B can each wear a different outfit; the same group may be in Shared and in a slot, and each choice of the switch shows its selected count. Negative groups are always shared. A slot's selection starts empty each time its card is added. The Clear selection button beside the Tag groups button empties every list, while the one inside the selector empties only what the chosen target shows, which includes the shared negative groups.
   This is a coordinator call, not an owner decision.
@@ -266,10 +266,12 @@ subject: apps/web/src/api/client.ts
   - vitest: `apps/web/src/components/GeneratePanelLocale.test.tsx > create form notices and errors in Traditional Chinese > the reuse notices are translated and keep recorded names and tags as recorded`
   - vitest: `apps/web/src/components/GeneratePanelLocale.test.tsx > create form notices and errors in Traditional Chinese > a tag group kind the catalogs do not know is shown as the API sent it`
 
-- Successful jobs submitted with selected cards add every generated image to each unique album bound to those cards. Cards without a bound album and restored jobs add nothing. The panel reports each image once its album holds it, and the gallery shows it there and out of Unfiled without reloading the album (see the web intent).
+- Successful jobs submitted with selected cards are filed by the api: the create request carries each unique album bound to the selected cards as `album_ids`, on every submit path and for every job of a batch, and the api adds every image of the job to each of them when the job succeeds, whether or not any browser is connected, so a job the page restores after a reload, or whose page was closed, is filed too (see the jobs intent). Cards without a bound album send no `album_ids`. The panel adds no image to an album itself; when it sees a job succeed it reports each image the job's `album_ids` say was filed, and the gallery shows it there and out of Unfiled without reloading the album (see the web intent).
   This is a coordinator call, not an owner decision.
-  Capturing album ids at submit time applies the selected cards' bindings to only that job's results.
-  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > applies each selected card's bound album once per image, reports each image it filed, and skips unbound and restored jobs`
+  The owner reported 「相簿會因為前端斷線而加入失敗」. The target albums were kept only in the page and the page added the images when it saw the job succeed, so a reload, a closed tab or a dropped connection before then lost them for good, and restored jobs had been left out on purpose. Capturing album ids at submit time still applies the selected cards' bindings to only that job's results, and the api, which sees the job succeed whoever is watching, is the one place that can file it once.
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > sends each selected card's bound albums with the job, files nothing itself, and reports each image the api filed, also of a restored job`
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > sends no albums for cards without a bound album and reports nothing for a job that filed nowhere`
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > sends the bound album with every job of a batch, each reported once`
 
 - Editing a selected card updates its chip and submitted snapshot; deleting a selected card removes it from the selection.
   This is a coordinator call, not an owner decision.
