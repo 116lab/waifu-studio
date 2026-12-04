@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -223,7 +224,7 @@ export default function GeneratePanel({
   const { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, jobTargetAlbumsRef, receiveJob, startPolling } = useActiveJobs({
     mountedRef, setErrors, onJobSettled, onJobDeleted, onImageFiled,
   });
-  const sortedActiveJobs = [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
   const {
     cancelId, setCancelId, cancelling, selectedQueueIds, setSelectedQueueIds, batchCancelIds, batchRunning, batchNotice,
     setBatchNotice, batchOpenerRef, batchFallbackRef, batchFocusPending, queueHeadingRef, queueReport,

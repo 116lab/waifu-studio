@@ -143,6 +143,12 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
     if (!dockedRef.current) setDrawerOpen(false);
   }, []);
 
+  // The panel reads this from context, so it keeps one identity: a new one on every render of the layout, as
+  // each report of the queue causes, would render the whole form again.
+  const openCreateRef = useRef(openCreate);
+  openCreateRef.current = openCreate;
+  const openCreateStable = useCallback((reason?: OpenCreateReason) => openCreateRef.current(reason), []);
+
   function pressCreate() {
     if (panelOpen) focusPanel("prompt");
     else openPanel("prompt");
@@ -305,7 +311,7 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
   const form = (
     <RestoreCreateSubmitFocusContext.Provider value={restoreCreateSubmitFocus}>
       <CreateDrawerContext.Provider value={closeCreateDrawer}>
-        <OpenCreateDrawerContext.Provider value={openCreate}>
+        <OpenCreateDrawerContext.Provider value={openCreateStable}>
           {children}
         </OpenCreateDrawerContext.Provider>
       </CreateDrawerContext.Provider>
