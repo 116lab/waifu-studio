@@ -852,12 +852,13 @@ subject: apps/api/tests/test_error_raise_sites.py
   summary warning, and nothing in it stops startup. A start on a database already at version 2
   records no sizes for existing images. Rows are committed in batches, each in its own
   transaction and closed after the job that brings it to 500 rows, and a repeated pass changes
-  nothing. Every existing row of every table, character cards row for row, is kept.
+  nothing. Every existing row of every table, character cards row for row, is kept, except that, as on every start, a card bound to an album that is not its principal's is unbound (see the character cards intent).
   Sizes let the web client lay out existing images by their real proportions too. Images are
   low value next to character cards, so their sizes are best effort and startup never depends
   on them, while the cards must survive the upgrade unchanged. Batching keeps a large library
   from holding one long write transaction.
   - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_1_backs_up_preserves_rows_and_records_image_sizes`
+  - pytest: `apps/api/tests/test_job_store.py::test_every_upgrade_unbinds_a_card_whose_album_is_gone_and_the_backup_keeps_it`
   - pytest: `apps/api/tests/test_job_store.py::test_image_size_backfill_is_batched_and_idempotent`
   - pytest: `apps/api/tests/test_job_store.py::test_image_size_backfill_failure_never_stops_startup`
   - pytest: `apps/api/tests/test_job_store.py::test_start_on_version_2_database_records_no_image_sizes`
@@ -876,12 +877,13 @@ subject: apps/api/tests/test_error_raise_sites.py
   and `items_changed_at TEXT` columns to `albums` after the pre-upgrade backup and changes
   nothing else; it fills in none of them, since a null cover means automatic and a null
   change time falls back to the album's memberships. Album ids never change and every existing
-  row of every table, character cards row for row with their `album_id`, is kept. Fresh and
+  row of every table, character cards row for row with their `album_id`, is kept, except that, as on every start, a card bound to an album that is not its principal's is unbound (see the character cards intent). Fresh and
   upgraded databases have the same columns.
   This is a coordinator call, not an owner decision.
   Character cards refer to albums by id, so the cards must survive the upgrade unchanged and
   still name their albums.
   - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_2_backs_up_preserves_rows_and_adds_album_columns`
+  - pytest: `apps/api/tests/test_job_store.py::test_every_upgrade_unbinds_a_card_whose_album_is_gone_and_the_backup_keeps_it`
 - On data for version 4, the owner answered 「圖片不用留無所謂，角色卡還在就好」: keeping the
   character cards, and every existing row, is the hard requirement of that upgrade.
   Character cards are written by hand and cannot be regenerated from anything else, while
@@ -891,7 +893,7 @@ subject: apps/api/tests/test_error_raise_sites.py
   `created_at`, primary key `principal, job_id, image_index`) and its index `favorites_job` on
   `job_id` after the pre-upgrade backup and changes nothing else; it writes no favorite.
   Every existing row of every table, character cards row for row with their `album_id`, stays
-  identical, a second start changes nothing, and fresh and upgraded databases have the same
+  identical, except that, as on every start, a card bound to an album that is not its principal's is unbound (see the character cards intent), a second start changes nothing, and fresh and upgraded databases have the same
   columns and the same favorites table and indexes.
   This follows the migration plan the owner approved: additive, run at startup, no backfill.
   No image was marked before version 4, so there is nothing to backfill, and a new table
@@ -899,10 +901,11 @@ subject: apps/api/tests/test_error_raise_sites.py
   purge batch removes favorites by job id, which the primary key cannot serve, so without the
   index each delete scans the whole table.
   - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_3_backs_up_preserves_rows_and_adds_favorites`
+  - pytest: `apps/api/tests/test_job_store.py::test_every_upgrade_unbinds_a_card_whose_album_is_gone_and_the_backup_keeps_it`
 - The upgrade to version 5 adds the nullable `album_ids TEXT` column to `jobs`, a JSON list of
-  album ids, after the pre-upgrade backup and changes nothing else; it fills it for no job, and a
+  album ids, after the pre-upgrade backup and changes nothing else but that unbinding; it fills it for no job, and a
   null column reads as no target albums. Every existing row of every table, character cards row
-  for row with their `album_id`, stays identical but for the new column, a second start changes
+  for row with their `album_id`, stays identical but for the new column, except that, as on every start, a card bound to an album that is not its principal's is unbound (see the character cards intent), a second start changes
   nothing, and fresh and upgraded databases have the same columns.
   This is a coordinator call, not an owner decision.
   The owner reported 「相簿會因為前端斷線而加入失敗」, and the api files a job's images when it
@@ -910,6 +913,7 @@ subject: apps/api/tests/test_error_raise_sites.py
   the previous build still opens the upgraded database, and jobs made before it have no target
   to backfill.
   - pytest: `apps/api/tests/test_job_store.py::test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job`
+  - pytest: `apps/api/tests/test_job_store.py::test_every_upgrade_unbinds_a_card_whose_album_is_gone_and_the_backup_keeps_it`
 - A job create request may carry `album_ids`, up to 8 ids and empty when omitted; a longer list,
   an empty id or one that is not a string answers 422. Only the ids that are albums of the caller
   are kept, in order and without duplicates: an unknown or deleted album, or another caller's,

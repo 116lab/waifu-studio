@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../../theme";
 import CharacterDrawer from "./CharacterDrawer";
-import type { CharacterCard } from "../../api/client";
+import type { Album, CharacterCard } from "../../api/client";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   configurable: true,
@@ -203,7 +203,7 @@ describe("CharacterDrawer component", () => {
     expect(document.body.textContent).toContain("1girl, arch mage, crimson eyes, brown hair, witch hat");
   });
 
-  it("shows a card bound to an album the loaded albums lack as unbound, not as the album's id", async () => {
+  async function renderBoundCardWithAlbums(listed: Album[]) {
     await act(async () => {
       root.render(
         <AppProviders>
@@ -213,17 +213,53 @@ describe("CharacterDrawer component", () => {
             onToggleCharacter={vi.fn()}
             selectedCharacterIds={[]}
             initialCharacters={[sampleCards[0]!]}
-            albums={[{ id: "alb-other", name: "Elsewhere", item_count: 0, created_at: "", cover: null, updated_at: "" }]}
+            albums={listed}
           />
         </AppProviders>,
       );
       await flush();
     });
+    return document.querySelector<HTMLElement>('[data-testid="character-card-char-1"]');
+  }
 
-    const card = document.querySelector<HTMLElement>('[data-testid="character-card-char-1"]');
-    expect(card?.textContent).toContain("Megumin");
+  const elsewhere: Album = { id: "alb-other", name: "Elsewhere", item_count: 0, created_at: "", cover: null, updated_at: "" };
+
+  function albumReads(): number {
+    return fetchMock.mock.calls.filter(([input, init]) => String(input).endsWith("/albums") && (init?.method ?? "GET") === "GET").length;
+  }
+
+  function serveAlbums(serve: () => Response | Promise<Response>) {
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => (
+      String(input).endsWith("/albums") && (init?.method ?? "GET") === "GET" ? serve() : base(input, init)
+    ));
+  }
+
+  it("reads the albums once more for a card bound to an album the loaded list lacks, and names an album made since", async () => {
+    // The default albums answer lists alb-1, as if it was made in another tab after the list was read.
+    const card = await renderBoundCardWithAlbums([elsewhere]);
+
+    expect(albumReads()).toBe(1);
+    expect(card?.textContent).toContain("Album: Explosions");
+  });
+
+  it("shows a card as unbound only when the albums read again still lack its album, and reads them once", async () => {
+    serveAlbums(() => response([elsewhere]));
+
+    const card = await renderBoundCardWithAlbums([elsewhere]);
+
+    expect(albumReads()).toBe(1);
     expect(card?.textContent).toContain("Album: none");
     expect(card?.textContent).not.toContain("alb-1");
+  });
+
+  it("keeps showing the id when the albums cannot be read again", async () => {
+    serveAlbums(() => response({ detail: "unavailable" }, 503));
+
+    const card = await renderBoundCardWithAlbums([elsewhere]);
+
+    expect(albumReads()).toBe(1);
+    expect(card?.textContent).toContain("Album: alb-1");
   });
 
   it("keeps the drawer open after a toggle and offers Clear selection and model/seed action", async () => {

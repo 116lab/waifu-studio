@@ -1704,6 +1704,7 @@ def test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job(
         db.execute("ALTER TABLE jobs DROP COLUMN album_ids")
         db.execute("DELETE FROM upgrade_backups_pending")
         db.execute("PRAGMA user_version = 4")
+        _insert_dangling_card(db)
     before = _snapshot(database)
     old_columns = _columns(database)
     assert "album_ids" not in old_columns["jobs"]
@@ -1720,8 +1721,11 @@ def test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job(
     assert after["rows"] == {
         **before["rows"],
         "jobs": [(*row, None) for row in before["rows"]["jobs"]],
+        "character_cards": _unbound_dangling(before["rows"]["character_cards"]),
         "upgrade_backups_pending": [(1,)],
-    }, "every row is kept and no job gains a target"
+    }, "every row is kept, no job gains a target and only the dangling binding goes"
+    assert _dangling_binding(backup) == "album-gone", "the backup keeps the binding"
+    assert _dangling_binding(database) is None
     assert _columns(database) == {
         **old_columns,
         "jobs": [*old_columns["jobs"], "album_ids"],
@@ -1731,7 +1735,8 @@ def test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job(
         "card-1": "album-1",
         "card-2": None,
         "card-3": "album-2",
-    }, "the cards keep the ids of their albums"
+        "card-gone": None,
+    }, "the cards keep the ids of their albums, but for the dangling one"
 
     SqliteJobStore(database)
 
@@ -1750,3 +1755,67 @@ def test_upgrade_from_version_4_adds_album_ids_and_keeps_every_job(
     with TestClient(create_app(service)) as client:
         job = client.get("/jobs/job-3").json()
     assert job["album_ids"] == [] and job["state"] == "succeeded"
+
+
+_DANGLING_CARD = (
+    "card-gone",
+    "local",
+    "Gone",
+    "gone",
+    "tags",
+    None,
+    None,
+    "album-gone",
+    "2025-01-01T00:00:00+00:00",
+    "2025-01-01T00:00:00+00:00",
+)
+
+
+def _insert_dangling_card(db: sqlite3.Connection) -> None:
+    """A card bound to an album that no album row has, as an earlier build could leave."""
+    db.execute(
+        "INSERT INTO character_cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        _DANGLING_CARD,
+    )
+
+
+def _dangling_binding(database: Path) -> str | None:
+    with sqlite3.connect(database) as db:
+        return db.execute(
+            "SELECT album_id FROM character_cards WHERE id = 'card-gone'"
+        ).fetchone()[0]
+
+
+def _unbound_dangling(cards: list[tuple]) -> list[tuple]:
+    return [
+        (*card[:7], None, *card[8:]) if card[0] == "card-gone" else card
+        for card in cards
+    ]
+
+
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_every_upgrade_unbinds_a_card_whose_album_is_gone_and_the_backup_keeps_it(
+    tmp_path, version
+) -> None:
+    database = tmp_path / "api.sqlite"
+    if version == 1:
+        _populated_version_1_database(database, ImageStore(tmp_path / "images"))
+    elif version == 2:
+        _populated_version_2_database(database)
+    else:
+        _populated_version_3_database(database)
+    with sqlite3.connect(database) as db:
+        _insert_dangling_card(db)
+    before = _snapshot(database)
+    assert before["user_version"] == version
+
+    SqliteJobStore(database)
+
+    (backup,) = _backups(database)
+    assert _dangling_binding(backup) == "album-gone", "the backup keeps the binding"
+    assert _dangling_binding(database) is None, "the upgrade start unbinds it"
+    with sqlite3.connect(database) as db:
+        cards = db.execute("SELECT * FROM character_cards ORDER BY rowid").fetchall()
+    assert cards == _unbound_dangling(before["rows"]["character_cards"]), (
+        "every other card, and every other column of this one, is as it was"
+    )
