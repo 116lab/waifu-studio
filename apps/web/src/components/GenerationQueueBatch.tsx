@@ -4,13 +4,19 @@ import { formatNotice, useI18n } from "../i18n";
 import { queuedSelection, type GenerationQueueReport } from "./GenerationQueueContext";
 
 /** A queued row's checkbox, named by the prompt as the row shows it; the running row has none. */
-export function QueueSelectBox({ queue, job, label }: { queue: GenerationQueueReport; job: Job; label: string }) {
+export function QueueSelectBox({ job, label, selected, disabled, setSelected }: {
+  job: Job;
+  label: string;
+  selected: boolean;
+  disabled: boolean;
+  setSelected: GenerationQueueReport["setSelected"];
+}) {
   const { t } = useI18n();
   if (job.state !== "queued") return null;
   return (
     <Checkbox size="md" aria-label={t("queue.select", { prompt: label })}
-      checked={queue.selectedIds.has(job.id)} disabled={queue.batchRunning}
-      onChange={(event) => queue.setSelected(job.id, event.currentTarget.checked)} />
+      checked={selected} disabled={disabled}
+      onChange={(event) => setSelected(job.id, event.currentTarget.checked)} />
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { ActionIcon, Box, Button, CloseButton, Group, Menu, Paper, Popover, Stack, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconDots, IconLanguage, IconPlus, IconStack2 } from "@tabler/icons-react";
@@ -155,6 +155,41 @@ function swallowNextClick(swallowed: () => void): void {
   document.addEventListener("pointerup", release, true);
 }
 
+interface QueueRowProps {
+  job: Job;
+  selected: boolean;
+  batchRunning: boolean;
+  setSelected: GenerationQueueReport["setSelected"];
+  onCancel: (jobId: string) => void;
+}
+
+/** One job of the queue popover. Memoised, so a poll that changes a few jobs renders only their rows. */
+const QueueRow = memo(function QueueRow({ job, selected, batchRunning, setSelected, onCancel }: QueueRowProps) {
+  const { t } = useI18n();
+  const prompt = inputText(job.inputs.prompt);
+  const excerpt = prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt;
+  return (
+    <Box component="li" className="studio-queue-popover__row" data-popover-row={job.id}>
+      {/* The running row leaves the checkbox column empty, so the prompts line up. */}
+      <span className="studio-queue-popover__select">
+        <QueueSelectBox job={job} label={excerpt} selected={selected} disabled={batchRunning} setSelected={setSelected} />
+      </span>
+      <Stack gap={4} className="studio-queue-popover__body">
+        <Text size="sm" className="studio-queue-popover__prompt" title={prompt}>{excerpt}</Text>
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {job.preset ?? t("queue.preset.none")} · {job.state === "running"
+              ? t("queue.state.running") : t("queue.state.queued")}
+          </Text>
+          <Button size="xs" color="red" variant="light" disabled={batchRunning} onClick={() => onCancel(job.id)}>
+            {t("queue.cancel")}
+          </Button>
+        </Group>
+      </Stack>
+    </Box>
+  );
+});
+
 function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
   const { t } = useI18n();
   const [opened, setOpened] = useState(false);
@@ -220,6 +255,14 @@ function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
     const active = document.activeElement;
     if (active === null || active === document.body) titleRef.current?.focus();
   });
+  // The confirmation returns focus to what had it when it opened; the row's button unmounts with the
+  // popover, so focus goes to the badge first.
+  const requestCancel = queue?.requestCancel;
+  const cancelFromPopover = useCallback((jobId: string) => {
+    badgeRef.current?.focus();
+    setOpened(false);
+    requestCancel?.(jobId);
+  }, [requestCancel]);
   return (
     // While the batch confirmation is open over it, a click there is not a click outside: the popover
     // stays open, so the batch's result line shows in it and focus can come back to it.
@@ -252,35 +295,10 @@ function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
         </Box>
         {count > 0 && queue !== null && (
           <Box component="ul" className="studio-queue-popover__list">
-            {jobs.map((job) => {
-              const prompt = inputText(job.inputs.prompt);
-              const excerpt = prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt;
-              return (
-                <Box component="li" key={job.id} className="studio-queue-popover__row" data-popover-row={job.id}>
-                  {/* The running row leaves the checkbox column empty, so the prompts line up. */}
-                  <span className="studio-queue-popover__select"><QueueSelectBox queue={queue} job={job} label={excerpt} /></span>
-                  <Stack gap={4} className="studio-queue-popover__body">
-                    <Text size="sm" className="studio-queue-popover__prompt" title={prompt}>{excerpt}</Text>
-                    <Group justify="space-between" gap="xs" wrap="nowrap">
-                      <Text size="xs" c="dimmed">
-                        {job.preset ?? t("queue.preset.none")} · {job.state === "running"
-                          ? t("queue.state.running") : t("queue.state.queued")}
-                      </Text>
-                      <Button size="xs" color="red" variant="light" disabled={queue.batchRunning}
-                        onClick={() => {
-                          // The confirmation returns focus to what had it when it opened; this
-                          // button unmounts with the popover, so hand focus to the badge first.
-                          badgeRef.current?.focus();
-                          setOpened(false);
-                          queue.requestCancel(job.id);
-                        }}>
-                        {t("queue.cancel")}
-                      </Button>
-                    </Group>
-                  </Stack>
-                </Box>
-              );
-            })}
+            {jobs.map((job) => (
+              <QueueRow key={job.id} job={job} selected={queue.selectedIds.has(job.id)} batchRunning={queue.batchRunning}
+                setSelected={queue.setSelected} onCancel={cancelFromPopover} />
+            ))}
           </Box>
         )}
       </Popover.Dropdown>
