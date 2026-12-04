@@ -1,5 +1,5 @@
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { ApiError, addAlbumItem, getJob, type Job } from "../../api/client";
+import { ApiError, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
 import { listActiveJobs } from "../activeJobs";
 import type { FiledImage } from "../GeneratePanel";
@@ -21,7 +21,8 @@ function sameQueuedJob(held: Job, read: Job): boolean {
 
 /**
  * The jobs the panel follows until they settle, which feed the top bar's queue popover, with the ids it
- * has been told are deleted and the albums each job's images go to when it succeeds.
+ * has been told are deleted. The api files a succeeded job's images to its albums; the panel only reports
+ * each filed image, from the albums the job names.
  */
 export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDeleted, onImageFiled }: ActiveJobsOptions) {
   const [activeJobs, setActiveJobs] = useState<Job[]>([]);
@@ -34,7 +35,6 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
   const filedCallback = useRef(onImageFiled);
   filedCallback.current = onImageFiled;
   const settledJobIds = useRef(new Set<string>());
-  const jobTargetAlbumsRef = useRef<Map<string, string[]>>(new Map());
 
   /** Takes in one read of each job and publishes the list once, and only if a read changed it. */
   function receiveJobs(updates: readonly Job[]) {
@@ -55,17 +55,9 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
       if (!settledJobIds.current.has(updated.id)) {
         settledJobIds.current.add(updated.id);
         settledCallback.current?.(updated);
-        const targetAlbumIds = jobTargetAlbumsRef.current.get(updated.id);
-        jobTargetAlbumsRef.current.delete(updated.id);
-        if (updated.state === "succeeded" && targetAlbumIds) {
-          for (const albumId of targetAlbumIds) {
-            for (const image of updated.images) {
-              void addAlbumItem(albumId, updated.id, image.index).then(() => {
-                if (mountedRef.current) filedCallback.current?.({ albumId, job: updated, index: image.index });
-              }, (err: unknown) => {
-                if (mountedRef.current) setErrors((prev) => [...prev, ...errorMessages(err)]);
-              });
-            }
+        if (updated.state === "succeeded") {
+          for (const albumId of updated.album_ids ?? []) {
+            for (const image of updated.images) filedCallback.current?.({ albumId, job: updated, index: image.index });
           }
         }
       }
@@ -145,5 +137,5 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
     };
   }
 
-  return { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, jobTargetAlbumsRef, receiveJob, startPolling };
+  return { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling };
 }

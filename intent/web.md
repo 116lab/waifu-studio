@@ -1161,7 +1161,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   One lock keeps a second press from queuing a second batch among the first's jobs, and a key for each job keeps the api from taking the second post for a retry of the first. A disabled Generate alone would not hold presses made before it renders. Reading the file again for each job would only repeat the work, and a drawer that closed after the first job would hide the form while the rest still posted.
   - vitest: `apps/web/src/components/GenerateBatch.test.tsx > Batch count > takes the whole batch under one lock: Generate stays disabled until the last post settles`
   - vitest: `apps/web/src/components/GenerateBatch.test.tsx > Batch count, one submit at a time > posts one batch for a click, a second click and Ctrl+Enter made in one tick, before the form shows it is submitting`
-  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > files every job of a batch into the selected card's bound album, each image once`
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > sends the bound album with every job of a batch, each reported once`
   - vitest: `apps/web/src/components/GenerateBatch.test.tsx > Batch count > sends a Retouch job per image with the upload read once and the same data in each request`
 - A Fixed-seed batch is checked once against the repeat confirmation, with its first request: if the first job would repeat the newest job the dialog asks, Generate anyway posts every job of the batch and Cancel posts none, and no later job asks.
   This is a coordinator call, not an owner decision.
