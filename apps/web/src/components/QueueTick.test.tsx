@@ -6,15 +6,9 @@ import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
 import App from "../App";
 
-// How much a polling tick of a long queue renders. The queue's rows and tiles are counted where they
-// are drawn: a tile by its More actions menu, a popover row by its checkbox slot.
-let tileRenders = 0;
+// How much a polling tick of a long queue renders. The queue's popover rows are counted where they are
+// drawn, by their checkbox slot.
 let rowRenders = 0;
-vi.mock("./GalleryTileMenu", async (original) => {
-  const module = await original<typeof import("./GalleryTileMenu")>();
-  const Real = module.default;
-  return { ...module, default: (props: ComponentProps<typeof Real>) => { tileRenders += 1; return <Real {...props} />; } };
-});
 vi.mock("./GenerationQueueBatch", async (original) => {
   const module = await original<typeof import("./GenerationQueueBatch")>();
   const Real = module.QueueSelectBox;
@@ -94,7 +88,6 @@ beforeEach(async () => {
   await act(async () => { await vi.advanceTimersByTimeAsync(100); });
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   appCommits = 0;
-  tileRenders = 0;
   rowRenders = 0;
 });
 afterEach(async () => {
@@ -114,7 +107,6 @@ const openPopover = async () => {
 
 describe("a polling tick of a long queue", () => {
   it("that changed nothing renders nothing, with the popover closed or open", async () => {
-    expect(document.querySelectorAll(".gallery-generating-row > *")).toHaveLength(COUNT);
     await tick(); await tick();
     expect(appCommits).toBe(0);
     await openPopover();
@@ -124,18 +116,28 @@ describe("a polling tick of a long queue", () => {
     expect(appCommits).toBe(0);
   });
 
-  it("that moved one job on renders that job's tile and row, not the whole queue", async () => {
+  it("that changed nothing renders nothing with a row of the popover expanded, and expanding a row renders that row alone", async () => {
     await openPopover();
-    tileRenders = 0;
+    rowRenders = 0;
+    const toggle = document.querySelector<HTMLElement>('[data-popover-row="job-010"] button[aria-expanded]')!;
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector('[data-popover-row="job-010"]')!.textContent).toContain("Prompt: prompt 10");
+    expect(rowRenders).toBeLessThan(COUNT / 4);
+    appCommits = 0;
+    await tick(); await tick();
+    expect(appCommits).toBe(0);
+  });
+
+  it("that moved one job on renders that job's row, not the whole queue", async () => {
+    await openPopover();
     rowRenders = 0;
     workOneOff();
     await tick();
-    expect(document.querySelectorAll(".gallery-generating-row > *")).toHaveLength(COUNT - 1);
     expect(document.querySelectorAll("[data-popover-row]")).toHaveLength(COUNT - 1);
     const running = document.querySelector('[data-popover-row="job-002"]')!;
     expect(running.textContent).toContain("· running");
     // One job started; the one that finished has left. Each is drawn a few times at most, never all 60.
-    expect(tileRenders).toBeLessThan(COUNT / 4);
     expect(rowRenders).toBeLessThan(COUNT / 4);
   });
 });

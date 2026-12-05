@@ -391,7 +391,7 @@ describe("Generation queue", () => {
     await tick();
     expect(queue().textContent).toContain("Queue (0)");
     expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Job no longer exists."]);
-    // The gallery hears of it on the path cancellations use, so its Generating row drops the tile.
+    // The gallery hears of it on the path cancellations use, so it drops the job's copy.
     expect(deleted).toEqual(["one"]);
     await tick(6000);
     expect(getJob).toHaveBeenCalledExactlyOnceWith("one");

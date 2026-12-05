@@ -498,70 +498,6 @@
   scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--gallery-band-height, 0px) + var(--gallery-section-title-height) + 0.75rem + 0.5rem);
 }
 
-/* The Generating row above the grid: one line of tiles as wide as the grid's, which scrolls sideways
-   inside itself when it overflows, so the page never does. */
-.gallery-generating {
-  min-width: 0;
-}
-
-.gallery-generating-title.mantine-Title-root {
-  display: flex;
-  align-items: center;
-  height: 2.25rem;
-  margin: 0;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.gallery-generating-row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: var(--gallery-generating-tile);
-  gap: var(--gallery-generating-gap);
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.gallery-generating-row:not([data-columns]) .gallery-tile-image {
-  height: 100cqw;
-}
-
-.gallery-generating-row[data-columns] .gallery-tile-image {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-}
-
-.gallery-generating-row[data-columns] .gallery-tile-caption.mantine-Group-root {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
-
-.gallery-generating-row[data-columns] .gallery-tile-caption > * {
-  max-width: 100%;
-}
-
-/* The running job's placeholder breathes, so it stands apart from the queued ones; without motion
-   it keeps a violet edge alone. */
-.gallery-tile-image[data-state="running"] {
-  box-shadow: inset 0 0 0 2px var(--mantine-color-violet-5);
-  animation: gallery-generating-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes gallery-generating-pulse {
-  50% {
-    opacity: 0.6;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gallery-tile-image[data-state="running"] {
-    animation: none;
-  }
-}
-
 /* A tile holds siblings: its checkbox, the button that opens it, its Add to album button and its
    More actions button. It is the container its image is sized against. */
 .gallery-tile {
@@ -585,16 +521,6 @@
 /* A placeholder's label is drawn from data-label, so it is not part of the open button's text. */
 .gallery-tile-drawn::before {
   content: attr(data-label);
-}
-
-@media (max-width: 22em) {
-  .gallery-generating .gallery-tile-drawn::before {
-    font-size: 10px;
-    letter-spacing: 0;
-  }
-  .gallery-generating .mantine-Badge-root {
-    padding-inline: 2px;
-  }
 }
 
 /* With a column count, a tile fills its column and its image is square. */

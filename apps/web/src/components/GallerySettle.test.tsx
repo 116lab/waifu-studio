@@ -165,10 +165,6 @@ function tileKeys(): string[] {
   return Array.from(container!.querySelectorAll<HTMLElement>(".gallery-grid [data-tile-key]"), element => element.dataset.tileKey!);
 }
 
-function generatingKeys(): string[] {
-  return Array.from(container!.querySelectorAll<HTMLElement>(".gallery-generating [data-tile-key]"), element => element.dataset.tileKey!);
-}
-
 function count(prefix: string): number {
   return requests.filter(request => request.startsWith(prefix)).length;
 }
@@ -195,15 +191,13 @@ afterEach(async () => {
 });
 
 describe("Gallery after a job settles", () => {
-  it("a settled job joins All jobs at its place, and leaves the Generating row for its place in the grid, without a list request", async () => {
+  it("a settled job joins All jobs at its place, also in place of the active copy the list held, without a list request", async () => {
     await render([job("running", 5, "running"), job("old", 1)]);
+    // The running job's copy in the list is not shown.
     expect(tileKeys()).toEqual(["job:old"]);
-    expect(generatingKeys()).toEqual(["job:running"]);
     const listReads = count("GET /jobs?");
     await settle(job("new", 10), job("running", 5));
     expect(tileKeys()).toEqual(["job:new", "job:running", "job:old"]);
-    expect(generatingKeys()).toEqual([]);
-    expect(container!.querySelector(".gallery-generating")).toBeNull();
     expect(container!.querySelector('[aria-label^="running succeeded, "]')).not.toBeNull();
     expect(count("GET /jobs?")).toBe(listReads);
     await afterCoalescing();

@@ -3,8 +3,7 @@ import { NOTICES_BESIDE_TABS_REM } from "./galleryKeys";
 
 /**
  * The sizes the gallery lays itself out by, each read through a callback ref that watches its element:
- * the selection bar's height, the band's height and narrowness, and the widths of the grid and of the
- * Generating row. They are callback refs with no effects of their own. `gridElement` is the gallery's
+ * the selection bar's height, the band's height and narrowness, and the grid's width. They are callback refs with no effects of their own. `gridElement` is the gallery's
  * own ref to the grid, which `observeGrid` sets, since the gallery reads it to move focus.
  */
 export function useGalleryMeasurements(gridElement: RefObject<HTMLDivElement | null>) {
@@ -57,19 +56,8 @@ export function useGalleryMeasurements(gridElement: RefObject<HTMLDivElement | n
     return () => observer.disconnect();
   }, []);
 
-  // The Generating row's width, so its tiles are as wide as the grid's, which spans the same width.
-  const [generatingRowWidth, setGeneratingRowWidth] = useState(0);
-  const observeGeneratingRow = useCallback((element: HTMLDivElement | null) => {
-    if (element === null) return;
-    const measure = () => setGeneratingRowWidth(element.getBoundingClientRect().width);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
   return {
-    selectionBarHeight, bandHeight, bandNarrow, gridWidth, generatingRowWidth,
-    observeSelectionBar, observeBand, observeGrid, observeGeneratingRow,
+    selectionBarHeight, bandHeight, bandNarrow, gridWidth,
+    observeSelectionBar, observeBand, observeGrid,
   };
 }

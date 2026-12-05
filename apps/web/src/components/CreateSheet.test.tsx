@@ -443,12 +443,11 @@ describe("Create panel", () => {
     expect(panelIsOpen()).toBe(true);
   });
 
-  it("keeps the form running while the panel has never been opened, so the badge counts an active job and the gallery shows it", async () => {
+  it("keeps the form running while the panel has never been opened, so the badge counts an active job", async () => {
     const running = makeJob({ id: "run-1", state: "running", preset: "anime", inputs: { prompt: "1girl" } });
     await render({ open: null, jobs: [running], active: [running] });
     expect(panelIsOpen()).toBe(false);
     expect(document.querySelector('[data-testid="queue-badge"]')?.textContent).toBe("1");
-    expect(document.body.textContent).toContain("Generating (1)");
   });
 
   it("opens for Reuse settings and for Use as source image from the viewer", async () => {

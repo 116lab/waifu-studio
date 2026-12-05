@@ -1281,37 +1281,6 @@ describe("GalleryArea", () => {
     expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain("Job keep-me");
   });
 
-  it("offers no Move to trash in the viewer for a queued or running job, by its button, Delete, Backspace or the shortcuts panel", async () => {
-    const jobs = [job("queued", { id: "queued-job" }), job("running", { id: "running-job" }), job("succeeded", { id: "done-job" })];
-    const fetchMock = vi.fn<FetchMock>((input) => String(input) === "/jobs?limit=24"
-      ? Promise.resolve(jsonResponse(jobs))
-      : Promise.resolve(jsonResponse({ detail: "active", code: "job_active" }, 409)));
-    vi.stubGlobal("fetch", fetchMock);
-    const target = await renderGallery();
-    const keyDown = async (key: string) => {
-      const content = document.body.querySelector<HTMLElement>('[aria-label="Image viewer content"]')!;
-      await act(async () => { content.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); await flushRequests(); });
-    };
-    const shortcutRows = () => Array.from(dialogContaining("Keyboard shortcuts")?.querySelectorAll("dd") ?? [], (row) => row.textContent);
-    for (const id of ["queued-job", "running-job", "done-job"]) {
-      const details = await openTrashDetails(target, id);
-      const offered = id === "done-job";
-      expect(Array.from(details.querySelectorAll("button"), (button) => button.textContent).includes("Move to trash"), id).toBe(offered);
-      expect(buttonWithText(details, "Reuse settings")).toBeDefined();
-      await keyDown("?");
-      expect(shortcutRows().includes("Move to trash"), id).toBe(offered);
-      expect(shortcutRows()).toContain("Reuse settings");
-      await act(async () => { dialogContaining("Keyboard shortcuts")!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(); await flushRequests(); });
-      if (!offered) {
-        await keyDown("Delete");
-        await keyDown("Backspace");
-        expect(fetchMock.mock.calls.some(([path]) => String(path).includes("/trash")), id).toBe(false);
-        expect(details.querySelector('[role="alert"]'), id).toBeNull();
-      }
-      await act(async () => { buttonWithText(details, "Close").click(); await flushRequests(); });
-    }
-  });
-
   it("a trash API failure keeps the card and supports retry", async () => {
     const selectedJob = job("succeeded", { id: "retry-job" });
     let attempt = 0;

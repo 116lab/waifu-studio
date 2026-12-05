@@ -107,14 +107,13 @@ async function expectFieldInSettings(page: Page, form: Locator, viewport: Viewpo
   expect(generateBox.x + generateBox.width).toBeLessThanOrEqual(viewport.width + 0.5);
 }
 
-/** A count of three, one press of Generate: three POST /jobs, three seeds, and three tiles in the gallery's Generating row. */
+/** A count of three, one press of Generate: three POST /jobs, three seeds, and three active jobs on the badge. */
 async function expectThreeJobs(page: Page, form: Locator): Promise<void> {
   await form.locator("#batch-count").fill("3");
   await form.locator('.generate-panel__footer button[type="submit"]').click();
   await expect.poll(() => posted.length).toBe(3);
   const seeds = posted.map((body) => body.inputs?.["seed"]);
   expect(new Set(seeds).size).toBe(3);
-  await expect(page.locator("section.gallery-generating .gallery-tile")).toHaveCount(3);
   await expect(page.getByTestId("queue-badge")).toHaveText("3");
   // Nothing beyond the three was posted once the page has settled.
   await page.waitForLoadState("networkidle");
@@ -274,9 +273,9 @@ test.describe(`at ${phone.width}x${phone.height} in Traditional Chinese`, () => 
     await form.locator('.generate-panel__footer button[type="submit"]').tap();
     await expect.poll(() => posted.length).toBe(3);
     expect(new Set(posted.map((body) => body.inputs?.["seed"])).size).toBe(3);
-    // The drawer closes once the whole batch has posted, and the gallery behind it holds three tiles.
+    // The drawer closes once the whole batch has posted, and the badge counts the three jobs.
     await expect(drawer).toHaveCount(0);
-    await expect(page.locator("section.gallery-generating .gallery-tile")).toHaveCount(3);
+    await expect(page.getByTestId("queue-badge")).toHaveText("3");
     await page.waitForLoadState("networkidle");
     expect(posted).toHaveLength(3);
   });

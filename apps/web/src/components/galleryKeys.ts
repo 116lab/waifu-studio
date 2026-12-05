@@ -30,11 +30,6 @@ export function isActiveJob(job: Job): boolean {
   return job.state === "queued" || job.state === "running";
 }
 
-/** The Generating row's order, the queue's: the running job first, then the queued jobs oldest first. */
-export function generatingOrder(left: Job, right: Job): number {
-  return Number(right.state === "running") - Number(left.state === "running") || Date.parse(left.created_at) - Date.parse(right.created_at);
-}
-
 /**
  * How a guarded permanent delete lost a race: the job was deleted elsewhere (`job_not_found`) or
  * restored elsewhere (`job_not_trashed`). An error without a code is read by its 404 or 409 status.
