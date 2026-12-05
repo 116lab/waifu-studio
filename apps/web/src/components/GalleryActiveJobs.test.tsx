@@ -177,6 +177,37 @@ describe("Gallery with active jobs", () => {
     expect(container!.textContent).toContain("No jobs yet");
   });
 
+  it("a first page of only active jobs with pages remaining says the jobs are loading, not that there are none, until the last page has loaded", async () => {
+    const active = Array.from({ length: 25 }, (_, index) => job(`q${index}`, 200 - index, "queued"));
+    await render(active);
+    expect(gridKeys()).toEqual([]);
+    expect(container!.textContent).toContain("Loading jobs…");
+    expect(container!.textContent).not.toContain("No jobs yet");
+    expect(container!.textContent).not.toContain("Generate an image to see it here");
+    // The last page, one more active job, leaves nothing to show, and now says so.
+    await click(loadMore());
+    expect(listReads().at(-1)).toBe("GET /jobs?before=q23&limit=24");
+    expect(gridKeys()).toEqual([]);
+    expect(container!.textContent).toContain("No jobs yet");
+    expect(container!.textContent).not.toContain("Loading jobs…");
+  });
+
+  it("a search whose first page holds only active jobs, with pages remaining, announces no match only once the last page has loaded", async () => {
+    await render([job("done", 5)]);
+    matching = Array.from({ length: 25 }, (_, index) => job(`cat${index}`, 200 - index, "queued"));
+    await search("cat");
+    const status = () => container!.querySelector<HTMLElement>(".gallery-no-match-status")!.textContent;
+    expect(gridKeys()).toEqual([]);
+    expect(container!.textContent).toContain("Loading jobs…");
+    expect(container!.textContent).not.toContain("No images match these filters.");
+    expect(status()).toBe("");
+    await click(loadMore());
+    expect(listReads().at(-1)).toBe("GET /jobs?before=cat23&limit=24&q=cat");
+    expect(container!.textContent).toContain("No images match these filters.");
+    expect(container!.textContent).not.toContain("Loading jobs…");
+    expect(status()).toBe("No images match these filters.");
+  });
+
   it("a job that settles joins the grid at its place without a list request, whether the list held its active copy or not, and failed and lost jobs land in the grid too", async () => {
     await render([job("q2", 9, "queued"), job("r1", 8, "running"), job("done", 5)]);
     expect(gridKeys()).toEqual(["job:done"]);
