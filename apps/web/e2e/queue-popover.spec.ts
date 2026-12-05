@@ -147,6 +147,69 @@ for (const run of runs) {
       await expect(page.getByRole("region", { name: "Generation queue" })).toHaveCount(0);
     });
 
+    test("with a row expanded the popover still fits the viewport, only its list scrolls, and Reuse settings fills the form and closes it", async ({ page, baseURL }) => {
+      if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
+      // One job holds long prompts and two characters, so its details are taller than the popover's list.
+      const long = `1girl, ${"silver hair, cherry blossoms, ".repeat(40)}smiling`;
+      const jobs = activeJobs(8).map((value): Schemas["Job"] => value.id !== "active-5" ? value : {
+        ...value,
+        inputs: { prompt: long, negative_prompt: long, seed: 817, steps: 30, cfg: 6, width: 832, height: 1216 },
+        settings: {
+          version: 2, prompt: long, negative_prompt: long, negative_tags: [], style_tags: [], tag_groups: [], rating: "safe",
+          characters: [{ id: "c1", name: "Rin", tags: "1girl", weight: 1 }, { id: "c2", name: "Yui", tags: "1girl", weight: 0.8 }],
+        },
+      });
+      unmocked = await mockApi(page, new URL(baseURL).origin, { active: jobs, finished: finishedJobs(6) });
+      await page.goto("/");
+      await openAllJobs(page);
+      await expect(badge(page)).toHaveText("8");
+      const viewport = page.viewportSize()!;
+      const screen = { x: 0, y: 0, width: viewport.width, height: viewport.height };
+      await press(badge(page));
+      const popover = page.getByRole("dialog", { name: "Active jobs" });
+      await expect(popover).toBeVisible();
+      const list = popover.locator("ul");
+      const row = popover.locator('[data-popover-row="active-5"]');
+      await press(row.getByRole("button", { name: /^Details: / }));
+      await expect(row.getByRole("button", { name: /^Details: / })).toHaveAttribute("aria-expanded", "true");
+      await expect(row.locator(".studio-queue-popover__details")).toContainText("Character: Rin");
+
+      // The popover fits the viewport, the list alone scrolls, and nothing scrolls sideways.
+      const popoverBox = await box(popover);
+      expect(inside(popoverBox, screen), JSON.stringify(popoverBox)).toBe(true);
+      const { scrollHeight, clientHeight } = await list.evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+      expect(scrollHeight, "the expanded details are taller than the list").toBeGreaterThan(clientHeight);
+      expect(await popover.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+      expect(await popover.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      expect(await page.evaluate(() => window.scrollX)).toBe(0);
+      // The heading and the batch controls stay above the list while it scrolls to the end of the details.
+      const head = await box(popover.locator(".studio-queue-popover__head"));
+      await list.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      const reuse = row.getByRole("button", { name: "Reuse settings" });
+      await expect.poll(async () => inside(await box(reuse), await box(list))).toBe(true);
+      expect(await box(popover.locator(".studio-queue-popover__head"))).toEqual(head);
+      const details = await box(row.locator(".studio-queue-popover__details"));
+      expect(details.x + details.width, "the details stay inside the list").toBeLessThanOrEqual((await box(list)).x + (await box(list)).width + 0.5);
+      test.info().annotations.push({ type: "geometry", description: `popover ${JSON.stringify(popoverBox)}, list ${clientHeight} of ${scrollHeight}` });
+
+      // Expanding another row collapses this one, and the popover still fits.
+      await list.evaluate((element) => { element.scrollTop = 0; });
+      await press(popover.locator('[data-popover-row="active-7"]').getByRole("button", { name: /^Details: / }));
+      await expect(popover.locator(".studio-queue-popover__details")).toHaveCount(1);
+      expect(inside(await box(popover), screen)).toBe(true);
+      await press(popover.locator('[data-popover-row="active-5"]').getByRole("button", { name: /^Details: / }));
+
+      // Reuse settings fills the Create form with the job's prompt and closes the popover; the job stays queued.
+      await list.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      await press(reuse);
+      await expect(popover).toBeHidden();
+      const form = run.touch ? page.getByTestId("create-drawer") : page.locator("[data-layout-column=form]");
+      await expect(form.locator("#prompt")).toHaveValue(long);
+      await expect(badge(page)).toHaveText("8");
+    });
+
     test("the gallery's top stays where it is as jobs end", async ({ page, baseURL }) => {
       await load(page, baseURL, 3);
       const toolbar = page.locator(".gallery-toolbar");
