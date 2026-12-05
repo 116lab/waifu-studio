@@ -283,6 +283,23 @@
   white-space: nowrap;
 }
 
+/* The details button and the state beside it share the line with Cancel; the state gives way first. */
+.studio-queue-popover__summary {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* An expanded row's details are as small as the row's own text, and wrap inside the popover, never past it. */
+.studio-queue-popover__details {
+  min-width: 0;
+  padding-block: var(--mantine-spacing-xs);
+  overflow-wrap: anywhere;
+}
+
+.studio-queue-popover__details .mantine-Text-root {
+  font-size: var(--mantine-font-size-sm);
+}
+
 @media (min-width: 48em) {
   .studio-topbar.mantine-Group-root {
     height: calc(52px + env(safe-area-inset-top, 0px));

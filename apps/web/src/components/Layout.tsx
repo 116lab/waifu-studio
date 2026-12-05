@@ -29,12 +29,14 @@ interface LayoutProps extends PropsWithChildren {
   failureNotice?: JobFailureNoticeState | null;
   onDismissFailureNotice?: () => void;
   onViewFailure?: (job: Job) => void;
+  /** Reuse settings from a job of the queue popover. */
+  onReuse?: (job: Job) => void;
 }
 
 /** What opening the panel puts focus on, once the form is on screen. */
 type PanelFocus = "prompt" | "invalid";
 
-export default function Layout({ children, gallery, failureNotice, onDismissFailureNotice, onViewFailure }: LayoutProps) {
+export default function Layout({ children, gallery, failureNotice, onDismissFailureNotice, onViewFailure, onReuse }: LayoutProps) {
   const { t } = useI18n();
   const [systemStatusOpened, setSystemStatusOpened] = useState(false);
   const [modelsOpened, setModelsOpened] = useState(false);
@@ -325,6 +327,7 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
         failureNotice={failureNotice ?? null}
         onDismissFailureNotice={onDismissFailureNotice}
         onViewFailure={onViewFailure}
+        onReuse={onReuse}
         onOpenModels={openModels}
         onOpenSystem={openSystemStatus}
         onOpenReverseTags={openReverseTags}

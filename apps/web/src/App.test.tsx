@@ -237,6 +237,7 @@ async function reuseGalleryJob(target: HTMLDivElement, id: string): Promise<void
     card.click();
     await Promise.resolve();
   });
+  await vi.waitFor(() => expect(dialogContaining("Image viewer")).not.toBeNull());
 
   const dialog = dialogContaining("Image viewer");
   const reuseButton = Array.from(
@@ -898,6 +899,77 @@ describe("App", () => {
     expect(target.querySelector<HTMLTextAreaElement>("#prompt")?.value).toBe(
       "a fox under the moon",
     );
+  });
+
+  it("Reuse settings from a job of the queue popover fills the form as the viewer's Reuse settings does, posts nothing, closes the popover and keeps the job queued", async () => {
+    const recipe = {
+      negative_prompt: "low contrast", prompt: "a fox under the moon", seed: 817, steps: 42, width: 640, height: 384,
+    };
+    // The same recipe as a queued job in the queue and as a settled job in the gallery.
+    const queued = job("queued", { id: "queued-job", preset: "test-preset", inputs: recipe });
+    const settled = job("succeeded", { id: "settled-job", preset: "test-preset", inputs: recipe, images: [makeJobImage(0)] });
+    const fetchMock = vi.fn<FetchMock>(async () => jsonResponse({ detail: "unexpected request" }, 404));
+    vi.stubGlobal("fetch", fetchMock);
+    const target = await renderApp({ jobs: (input) => isActiveRead(input) ? [queued] : [settled] });
+    const form = () => ({
+      prompt: target.querySelector<HTMLTextAreaElement>("#prompt")?.value,
+      negative: target.querySelector<HTMLTextAreaElement>("#negative-prompt")?.value,
+      steps: target.querySelector<HTMLInputElement>("#steps")?.value,
+      seed: target.querySelector<HTMLInputElement>("#seed")?.value,
+      width: target.querySelector<HTMLInputElement>("#width")?.value,
+      height: target.querySelector<HTMLInputElement>("#height")?.value,
+      seedMode: target.querySelector<HTMLInputElement>('input[type="radio"][value="fixed"]')?.checked,
+    });
+    const before = form();
+    const requestsBefore = fetchMock.mock.calls.length;
+
+    const popover = await openQueuePopover(target);
+    await act(async () => popover.querySelector<HTMLButtonElement>('[data-popover-row="queued-job"] button[aria-expanded]')!.click());
+    await act(async () => buttonWithText(popover, "Reuse settings").click());
+    await flushRequests();
+    const fromPopover = form();
+    expect(fromPopover).toMatchObject({ prompt: "a fox under the moon", negative: "low contrast", steps: "42", seed: "817", seedMode: true });
+    expect(fromPopover).not.toEqual(before);
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="queue-popover"]')).toBeNull());
+    // Nothing was sent, and the job is still queued.
+    expect(fetchMock.mock.calls.slice(requestsBefore).filter(([, init]) => (init?.method ?? "GET") !== "GET")).toEqual([]);
+    expect(target.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe("Generation queue: 1 active job");
+    expect((await openQueuePopover(target)).querySelector('[data-popover-row="queued-job"]')).not.toBeNull();
+
+    // The same recipe reused from the viewer fills the form with the same values.
+    await act(async () => { changeTextField(target, "prompt", "edited prompt"); });
+    await act(async () => { changeTextField(target, "negative-prompt", "edited negative"); });
+    expect(form()).not.toEqual(fromPopover);
+    await act(async () => target.querySelector<HTMLElement>('[data-testid="queue-badge"]')!.click());
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="queue-popover"]')).toBeNull());
+    await reuseGalleryJob(target, settled.id);
+    expect(form()).toEqual(fromPopover);
+  });
+
+  it("Reuse settings from the queue popover opens the Create drawer on a phone, with the form filled", async () => {
+    vi.stubGlobal("matchMedia", ((media: string) => ({
+      matches: media.includes("max-width: 63.999em"),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia);
+    const queued = job("queued", { id: "queued-job", preset: "test-preset", inputs: { prompt: "a fox under the moon", seed: 817, steps: 42 } });
+    const target = await renderApp({ jobs: (input) => isActiveRead(input) ? [queued] : [] });
+    const createButton = target.querySelector<HTMLButtonElement>('[data-testid="open-create-drawer"]')!;
+    expect(createButton.getAttribute("aria-expanded")).toBe("false");
+    const popover = await openQueuePopover(target);
+    await act(async () => popover.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click());
+    await act(async () => buttonWithText(popover, "Reuse settings").click());
+    await flushRequests();
+    expect(createButton.getAttribute("aria-expanded")).toBe("true");
+    const drawer = document.body.querySelector<HTMLElement>('[data-testid="create-drawer"]')!;
+    expect(drawer.querySelector<HTMLTextAreaElement>("#prompt")?.value).toBe("a fox under the moon");
+    expect(drawer.querySelector<HTMLInputElement>("#steps")?.value).toBe("42");
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="queue-popover"]')).toBeNull());
   });
 
   it("routes a gallery source-image action to the panel and shows the no-preset notice", async () => {

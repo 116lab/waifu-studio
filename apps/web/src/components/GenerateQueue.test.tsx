@@ -545,7 +545,7 @@ describe("Generation queue batch cancel", () => {
     const runningColumn = popover().querySelector('[data-popover-row="run"] .studio-queue-popover__select');
     expect(runningColumn).not.toBeNull();
     expect(runningColumn!.childElementCount).toBe(0);
-    expect(popover().querySelector('[data-popover-row="run"] button')?.textContent).toBe("Cancel generation");
+    expect([...popover().querySelectorAll('[data-popover-row="run"] button')].map((found) => found.textContent)).toEqual(["Details", "Cancel generation"]);
     expect(checkboxes()).toEqual(["Select: prompt-a", "Select: prompt-b", "Select: prompt-c"]);
     expect(buttonNamed("Cancel all queued (3)")).toBeDefined();
     expect(buttonNamed("Clear selection")).toBeUndefined();
@@ -562,7 +562,7 @@ describe("Generation queue batch cancel", () => {
     vi.mocked(listJobs).mockResolvedValueOnce([ordered("run", 0, "running"), ordered("a", 1)]);
     await renderPopover();
     expect(checkboxes()).toEqual(["Select: prompt-a"]);
-    expect([...popover().querySelectorAll("button")].map((found) => found.textContent)).toEqual(["Cancel generation", "Cancel generation"]);
+    expect([...popover().querySelectorAll("button")].map((found) => found.textContent)).toEqual(["Details", "Cancel generation", "Details", "Cancel generation"]);
     // With no batch control to show, the head holds the heading and the empty result line alone.
     const head = popover().querySelector(".studio-queue-popover__head")!;
     expect(head.childElementCount).toBe(2);
@@ -887,9 +887,10 @@ describe("Generation queue batch cancel", () => {
       .filter((found) => found.textContent === "Keep jobs" || found.textContent === "Cancel and delete");
     expect(dialogButtons.map((found) => found.disabled)).toEqual([true, true]);
     expect(buttonNamed("Cancel and delete")?.getAttribute("data-loading")).toBe("true");
+    // Expanding a row changes nothing a batch is doing, so the details buttons stay available.
     expect([...popover().querySelectorAll("button")].map((found) => [found.textContent, found.disabled])).toEqual([
       ["Cancel selected (1)", true], ["Clear selection", true], ["Cancel all queued (2)", true],
-      ["Cancel generation", true], ["Cancel generation", true], ["Cancel generation", true],
+      ["Details", false], ["Cancel generation", true], ["Details", false], ["Cancel generation", true], ["Details", false], ["Cancel generation", true],
     ]);
     expect(checkbox("prompt-a")?.disabled).toBe(true);
     await act(async () => root.unmount());

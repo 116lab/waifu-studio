@@ -42,6 +42,9 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
     const version = ++failureNoticeVersion.current;
     setFailureNotice(current => ({ jobs: [...(current?.jobs ?? []), job], version }));
   }, []);
+  // Reuse settings, from the viewer and from a job of the queue popover: a new object each time, so reusing the
+  // same job again reapplies its settings.
+  const reuseSettings = useCallback((job: Job) => setReuseJob({ ...job }), []);
   const onViewFailure = useCallback((job: Job) => setFailureJobToView(job), []);
   const onFailureJobViewed = useCallback(() => setFailureJobToView(null), []);
   const dismissFailureNotice = useCallback(() => setFailureNotice(null), []);
@@ -54,12 +57,13 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
       failureNotice={failureNotice}
       onDismissFailureNotice={dismissFailureNotice}
       onViewFailure={onViewFailure}
+      onReuse={reuseSettings}
       gallery={
         <GalleryArea
           settledJobs={settledJobs}
           filedImages={filedImages}
           queueDeletedJobIds={queueDeletedJobIds}
-          onReuse={(job) => setReuseJob({ ...job })}
+          onReuse={reuseSettings}
           onRegenerate={(job) => setRegenerateJob({ ...job })}
           onGenerateVariations={(job) => setVariationsJob({ ...job })}
           onUseSource={setSourceSelection}
