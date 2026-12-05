@@ -14,6 +14,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: tr
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 let requests: string[] = [];
+// Whether the album list answers; a failed read leaves the names unknown.
+let albumsFail = false;
 
 const LONG_PROMPT = `1girl, silver hair, ${"cherry blossoms, ".repeat(8)}smiling`;
 const CREATED = "2026-03-04T05:06:00Z";
@@ -52,6 +54,7 @@ async function render(jobs: Job[]): Promise<void> {
   if (container === undefined) {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       requests.push(String(input));
+      if (String(input) === "/albums" && albumsFail) throw new TypeError("offline");
       if (String(input) === "/albums") return { ok: true, status: 200, json: async () => [{ id: "a1", name: "Keep", item_count: 0, created_at: "2026-01-01", updated_at: "2026-01-01", cover: null }] };
       return { ok: false, status: 503, json: async () => ({ detail: "unavailable" }) };
     }));
@@ -70,6 +73,7 @@ afterEach(async () => {
   container?.remove();
   container = undefined;
   requests = [];
+  albumsFail = false;
   onReuse.mockReset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -193,6 +197,28 @@ describe("The queue popover's expanded rows", () => {
     expect(text).toContain(`Created: ${new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(CREATED))}`);
     // The album list was read once, for the one job that has targets.
     expect(requests.filter(request => request === "/albums")).toHaveLength(1);
+  });
+
+  it("says the album names are unavailable when the album list cannot be read, and shows the rest of the details", async () => {
+    albumsFail = true;
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+    await render([FULL]);
+    await openPopover();
+    await press(toggle("full"));
+    await vi.waitFor(() => expect(row("full").textContent).toContain("Filed to: names unavailable"));
+    expect(row("full").textContent).not.toContain("Keep");
+    expect(row("full").textContent).toContain("State: queued");
+    expect(row("full").textContent).toContain("Seed: 817");
+    // The same in Traditional Chinese.
+    await act(async () => root!.unmount());
+    root = undefined;
+    container!.remove();
+    container = undefined;
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    await render([FULL]);
+    await openPopover();
+    await press(toggle("full"));
+    await vi.waitFor(() => expect(row("full").textContent).toContain("歸檔到： 無法取得名稱"));
   });
 
   it("reads no album list for a job without target albums, which it says are none", async () => {

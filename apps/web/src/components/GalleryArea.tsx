@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   Badge, Box, Button, Card, Center, Group, Modal, Paper,
   SegmentedControl, Slider, Stack, Switch, Text, Title, UnstyledButton, VisuallyHidden,
@@ -1539,7 +1539,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // is cleared when results show or the view or search changes.
   const noMatchShown = filters.any && !isFavoritesView && !isAlbumsView && (albumId !== null
     ? itemsError === null && !itemsLoading && items.length === 0
-    : !(loading && gridJobs.length === 0) && gridJobs.length === 0 && error === null);
+    : !(loading && gridJobs.length === 0) && gridJobs.length === 0 && error === null && !hasMore);
   const resultsShown = isFavoritesView || isAlbumsView || (albumId !== null ? items.length > 0 : gridJobs.length > 0);
   useEffect(() => {
     if (noMatchShown) setNoMatchFor(currentView);
@@ -1823,10 +1823,11 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
                   {items.length === 0 && (noMatch ?? <Text>{t("gallery.albumEmpty")}</Text>)}
                 </Box>
           ) : loading && gridJobs.length === 0 ? <Center mih={240}><Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text></Center>
+            // Pages that remain may hold what this one lacks, as a first page of only active jobs does: nothing is
+            // said to be empty or unmatched until the last page has loaded.
+            : gridJobs.length === 0 && error === null && hasMore ? <Center mih={240}><Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text></Center>
             : gridJobs.length === 0 && error === null && noMatch ? noMatch
-            : gridJobs.length === 0 && error === null && isUnfiledView ? <Center mih={240}>{hasMore
-              ? <Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text>
-              : <Text fw={600}>{t("gallery.unfiledEmpty")}</Text>}</Center>
+            : gridJobs.length === 0 && error === null && isUnfiledView ? <Center mih={240}><Text fw={600}>{t("gallery.unfiledEmpty")}</Text></Center>
             : gridJobs.length === 0 && error === null ? <Center mih={240} p="xl" style={{ border: "1px dashed var(--mantine-color-dark-4)", borderRadius: "var(--mantine-radius-md)" }}>
               <Stack align="center" gap="xs"><Box aria-hidden="true" w={48} h={48} style={{ borderRadius: "var(--mantine-radius-xl)", background: "var(--mantine-color-violet-light)" }} />
                 <Text fw={600}>{isTrashView ? t("gallery.trashEmpty") : t("gallery.empty")}</Text>

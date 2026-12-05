@@ -212,7 +212,8 @@ const QueueRow = memo(function QueueRow({ job, selected, expanded, batchRunning,
 function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | null; onReuse?: (job: Job) => void }) {
   const { t } = useI18n();
   const [opened, setOpened] = useState(false);
-  // The one row that is expanded, by job; it stays while the job is in the queue and goes with it.
+  // The one row that is expanded, by job id. It is not cleared when its job leaves the queue: ids are unique, so no
+  // other row matches it, and closing the popover resets it.
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const titleId = useId();
   const badgeRef = useRef<HTMLButtonElement>(null);
