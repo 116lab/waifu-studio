@@ -1,13 +1,14 @@
-import { memo, useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { ActionIcon, Box, Button, CloseButton, Group, Menu, Paper, Popover, Stack, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { IconDots, IconLanguage, IconPlus, IconStack2 } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconDots, IconLanguage, IconPlus, IconStack2 } from "@tabler/icons-react";
 import { LOCALES, useI18n } from "../i18n";
 import { isLocale } from "../i18n/locale";
 import { preloadModelsPanel, preloadReverseTagsDrawer, preloadSystemStatus } from "./lazySurfaces";
 import type { GenerationQueueReport } from "./GenerationQueueContext";
 import type { Job } from "../api/client";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
+import { QueueRowDetails } from "./QueueRowDetails";
 import { CLICK_SWALLOW_MS } from "./queuePopoverTiming";
 
 interface TopBarProps {
@@ -16,6 +17,8 @@ interface TopBarProps {
   failureNotice: JobFailureNoticeState | null;
   onDismissFailureNotice?: () => void;
   onViewFailure?: (job: Job) => void;
+  /** Fills the Create form with a queued or running job's settings, as the viewer's Reuse settings does. */
+  onReuse?: (job: Job) => void;
   onOpenModels: (opener: HTMLElement) => void;
   onOpenSystem: (opener: HTMLElement) => void;
   onOpenReverseTags: (opener: HTMLElement) => void;
@@ -158,14 +161,21 @@ function swallowNextClick(swallowed: () => void): void {
 interface QueueRowProps {
   job: Job;
   selected: boolean;
+  expanded: boolean;
   batchRunning: boolean;
   setSelected: GenerationQueueReport["setSelected"];
   onCancel: (jobId: string) => void;
+  onToggle: (jobId: string) => void;
+  onReuse?: (job: Job) => void;
 }
 
-/** One job of the queue popover. Memoised, so a poll that changes a few jobs renders only their rows. */
-const QueueRow = memo(function QueueRow({ job, selected, batchRunning, setSelected, onCancel }: QueueRowProps) {
+/**
+ * One job of the queue popover, which expands in place to the job's details. Memoised, so a poll that
+ * changes a few jobs renders only their rows, and expanding a row renders that row and the one it closes.
+ */
+const QueueRow = memo(function QueueRow({ job, selected, expanded, batchRunning, setSelected, onCancel, onToggle, onReuse }: QueueRowProps) {
   const { t } = useI18n();
+  const detailsId = useId();
   const prompt = inputText(job.inputs.prompt);
   const excerpt = prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt;
   return (
@@ -177,22 +187,33 @@ const QueueRow = memo(function QueueRow({ job, selected, batchRunning, setSelect
       <Stack gap={4} className="studio-queue-popover__body">
         <Text size="sm" className="studio-queue-popover__prompt" title={prompt}>{excerpt}</Text>
         <Group justify="space-between" gap="xs" wrap="nowrap">
-          <Text size="xs" c="dimmed">
-            {job.preset ?? t("queue.preset.none")} · {job.state === "running"
-              ? t("queue.state.running") : t("queue.state.queued")}
-          </Text>
+          <Group gap={4} wrap="nowrap" className="studio-queue-popover__summary">
+            <Button size="xs" variant="subtle" color="gray" aria-expanded={expanded} aria-controls={expanded ? detailsId : undefined}
+              aria-label={t("queue.details.label", { prompt: excerpt === "" ? job.id : excerpt })}
+              rightSection={expanded ? <IconChevronUp size={14} aria-hidden="true" /> : <IconChevronDown size={14} aria-hidden="true" />}
+              onClick={() => onToggle(job.id)}>
+              {t("queue.details.toggle")}
+            </Button>
+            <Text size="xs" c="dimmed" truncate>
+              {job.preset ?? t("queue.preset.none")} · {job.state === "running"
+                ? t("queue.state.running") : t("queue.state.queued")}
+            </Text>
+          </Group>
           <Button size="xs" color="red" variant="light" disabled={batchRunning} onClick={() => onCancel(job.id)}>
             {t("queue.cancel")}
           </Button>
         </Group>
+        {expanded && <QueueRowDetails job={job} id={detailsId} onReuse={onReuse} />}
       </Stack>
     </Box>
   );
 });
 
-function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
+function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | null; onReuse?: (job: Job) => void }) {
   const { t } = useI18n();
   const [opened, setOpened] = useState(false);
+  // The one row that is expanded, by job; it stays while the job is in the queue and goes with it.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const titleId = useId();
   const badgeRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -263,6 +284,14 @@ function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
     setOpened(false);
     requestCancel?.(jobId);
   }, [requestCancel]);
+  const toggleRow = useCallback((jobId: string) => setExpandedId((current) => current === jobId ? null : jobId), []);
+  // Reuse settings only fills the form: the popover closes and the job stays in the queue. Focus is left
+  // to wherever the form takes it, else back to the badge as for any close.
+  const reuseFromPopover = useMemo(() => onReuse === undefined ? undefined : (job: Job) => {
+    setOpened(false);
+    onReuse(job);
+  }, [onReuse]);
+  useEffect(() => { if (!opened) setExpandedId(null); }, [opened]);
   return (
     // While the batch confirmation is open over it, a click there is not a click outside: the popover
     // stays open, so the batch's result line shows in it and focus can come back to it.
@@ -296,8 +325,9 @@ function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
         {count > 0 && queue !== null && (
           <Box component="ul" className="studio-queue-popover__list">
             {jobs.map((job) => (
-              <QueueRow key={job.id} job={job} selected={queue.selectedIds.has(job.id)} batchRunning={queue.batchRunning}
-                setSelected={queue.setSelected} onCancel={cancelFromPopover} />
+              <QueueRow key={job.id} job={job} selected={queue.selectedIds.has(job.id)} expanded={job.id === expandedId}
+                batchRunning={queue.batchRunning} setSelected={queue.setSelected} onCancel={cancelFromPopover}
+                onToggle={toggleRow} onReuse={reuseFromPopover} />
             ))}
           </Box>
         )}
@@ -319,7 +349,7 @@ function LanguageItems() {
   );
 }
 
-export default function TopBar({ queue, compact, failureNotice, onDismissFailureNotice, onViewFailure, onOpenModels, onOpenSystem, onOpenReverseTags, create }: TopBarProps) {
+export default function TopBar({ queue, compact, failureNotice, onDismissFailureNotice, onViewFailure, onReuse, onOpenModels, onOpenSystem, onOpenReverseTags, create }: TopBarProps) {
   const { t, locale } = useI18n();
   const language = t(`language.${locale}`);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -392,7 +422,7 @@ export default function TopBar({ queue, compact, failureNotice, onDismissFailure
             {t("layout.create")}
           </Button>
         )}
-        <QueueBadge queue={queue} />
+        <QueueBadge queue={queue} onReuse={onReuse} />
         {compact ? (
           <Menu position="bottom-end" width={200}>
             <Menu.Target>
