@@ -291,7 +291,8 @@ describe("Gallery batch", () => {
     expect(container.querySelector('[aria-label="Select job j2"]')).toBeNull();
     expect(container.querySelector('[aria-label="Select job j1"]')).toBeNull();
     await click("Move to trash");
-    expect(cards()).toEqual(["j2", "j1"]);
+    // The active jobs have no tile to lose, and the one settled job has left.
+    expect(cards()).toEqual([]);
     expect(container.querySelector(".gallery-toast-status")?.textContent).toContain("1 job moved to the trash");
     expect(requests("POST").filter(([path]) => path.endsWith("/trash"))).toEqual([["/jobs/j3/trash", "POST"]]);
     expect(requests("DELETE")).toHaveLength(0);
