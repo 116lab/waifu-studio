@@ -90,8 +90,9 @@ for (const viewport of viewports) {
       const cancels = popover.getByRole("button", { name: "Cancel generation" });
       await expect(cancels).toHaveCount(15);
       await expect(popover.getByRole("checkbox")).toHaveCount(14);
-      // Cancel all queued, then each row's checkbox, the running row having none, and its Cancel generation.
-      for (let index = 0; index < 1 + 14 + 15; index += 1) await page.keyboard.press("Tab");
+      // Cancel all queued, then each row's checkbox, the running row having none, its Details button and its Cancel generation.
+      await expect(popover.getByRole("button", { name: /^Details: / })).toHaveCount(15);
+      for (let index = 0; index < 1 + 14 + 15 + 15; index += 1) await page.keyboard.press("Tab");
       await expect(cancels.last()).toBeFocused();
       await expectInsideViewport(cancels.last(), viewport);
       await page.keyboard.press("Tab");
