@@ -27,7 +27,7 @@ export function InlineQueue({ queue, headingRef }: InlineQueueProps) {
           const excerpt = inputText(queued.inputs.prompt).slice(0, 80);
           return (
             <List.Item key={queued.id}>
-              <QueueSelectBox queue={queue} job={queued} label={excerpt} />
+              <QueueSelectBox job={queued} label={excerpt} selected={queue.selectedIds.has(queued.id)} disabled={queue.batchRunning} setSelected={queue.setSelected} />
               <Text size="sm">{excerpt} · {queuePreset(queued)} · {queueState(queued)}</Text>
               <Button size="xs" color="red" variant="light" disabled={queue.batchRunning}
                 onClick={() => queue.requestCancel(queued.id)}>{t("queue.cancel")}</Button>
