@@ -404,7 +404,13 @@ describe("Regenerate", () => {
     ];
     const target = await renderApp();
     const offered: Record<string, { viewer: boolean; menu: boolean }> = {};
-    for (const { id } of galleryJobs) {
+    for (const { id, state } of galleryJobs) {
+      // A queued or running job has no tile, so neither the viewer nor the menu is there to offer it.
+      if (state === "queued" || state === "running") {
+        expect(target.querySelector(`[data-tile-key="job:${id}"]`), id).toBeNull();
+        offered[id] = { viewer: false, menu: false };
+        continue;
+      }
       const viewer = await openViewer(target, id);
       const inViewer = buttonNamed(viewer, "Regenerate") !== null;
       await click(buttonNamed(viewer, "Close"));
