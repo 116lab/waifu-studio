@@ -2,12 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWi
 import { createPortal } from "react-dom";
 import type { Job } from "../api/client";
 import { Button, CloseButton, Container, Drawer, Paper, Stack, Title } from "@mantine/core";
-import {
-  GenerationQueueJobsContext,
-  GenerationQueueReportContext,
-  steadyQueueJobs,
-  type GenerationQueueReport,
-} from "./GenerationQueueContext";
+import { GenerationQueueReportContext, type GenerationQueueReport } from "./GenerationQueueContext";
 import {
   CreateDrawerContext,
   OpenCreateDrawerContext,
@@ -56,10 +51,6 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
   const [panelOpen, setPanelOpen] = useState(readCreateOpen);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [queue, setQueue] = useState<GenerationQueueReport | null>(null);
-  // The gallery reads the queue's jobs; a report that changed none of them, as most polls do, keeps
-  // the same value, so the gallery does not render again for it.
-  const queueJobs = useRef<Job[] | null>(null);
-  queueJobs.current = steadyQueueJobs(queueJobs.current, queue?.jobs ?? null);
   const tier = useCreateTier();
   const docked = tier === "panel";
   const isPhone = tier === "phone";
@@ -341,74 +332,72 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
       />
       <Container component="main" fluid px={{ base: "md", md: "xl" }} py="md" className="studio-layout">
         <GenerationQueueReportContext.Provider value={setQueue}>
-          <GenerationQueueJobsContext.Provider value={queueJobs.current}>
-            {/* One tree at every width: the gallery's column is the same element in the same place whether or not the panel is
-                docked, so crossing 64em keeps the gallery's view, search, selection and open viewer. Only the panel's
-                section is added after it, and the stylesheet lays the column out for the width. */}
-            <div className="studio-grid" data-docked={docked} data-open={panelShown}>
-              <div ref={galleryColumn} data-layout-column="gallery" className="studio-gallery-column">
-                <Stack gap="sm" h="100%">
-                  <div data-layout-gallery-content>{gallery}</div>
-                </Stack>
-              </div>
-              {/* Hidden, not removed, while closed: the form stays in the page, so a Regenerate can still submit it. */}
-              {docked && (
-                <section ref={panelRef} data-layout-column="form" className="studio-form-column" aria-label={t("layout.createTitle")} hidden={!panelOpen}>
-                  <Paper withBorder shadow="sm" radius="lg" className="studio-form-paper">
-                    <div className="studio-create-column">
-                      {panelHeader}
-                      <div ref={setPanelSlot} className="studio-create-slot" />
-                    </div>
-                  </Paper>
-                </section>
-              )}
+          {/* One tree at every width: the gallery's column is the same element in the same place whether or not the panel is
+              docked, so crossing 64em keeps the gallery's view, search, selection and open viewer. Only the panel's
+              section is added after it, and the stylesheet lays the column out for the width. */}
+          <div className="studio-grid" data-docked={docked} data-open={panelShown}>
+            <div ref={galleryColumn} data-layout-column="gallery" className="studio-gallery-column">
+              <Stack gap="sm" h="100%">
+                <div data-layout-gallery-content>{gallery}</div>
+              </Stack>
             </div>
-
-            {createPortal(form, panelHost)}
-
-            {!docked && (
-              <>
-                <Button
-                  className="studio-create-button"
-                  size="md"
-                  ref={createFab}
-                  onClick={() => setDrawerOpen(true)}
-                  aria-expanded={drawerOpen}
-                  data-testid="open-create-drawer"
-                >
-                  {t("layout.create")}
-                </Button>
-                {/* Built from its parts, its header holding only the title, which names the dialog, and Close. */}
-                <Drawer.Root
-                  opened={drawerOpen}
-                  onClose={() => setDrawerOpen(false)}
-                  // Escape is handled with the panel's (above), so one pressed in an overlay the form opened closes that
-                  // overlay alone: Mantine's own listener is on the window and would close this drawer with it.
-                  closeOnEscape={false}
-                  position={isPhone ? "bottom" : "right"}
-                  size={isPhone ? "92dvh" : 400}
-                  keepMounted
-                  keepMountedMode="display-none"
-                  className="studio-create-drawer"
-                  // One under the other drawers and dialogs (200), which the form opens and which are in the page before this
-                  // drawer is, since the form is: they must stand above it whatever the order of their elements.
-                  zIndex={199}
-                  data-tier={tier}
-                  data-testid="create-drawer"
-                >
-                  <Drawer.Overlay />
-                  <Drawer.Content>
-                    <Drawer.Header>
-                      <Drawer.Title>{t("layout.createTitle")}</Drawer.Title>
-                      {/* Opening focuses Close. */}
-                      <Drawer.CloseButton aria-label={t("common.close")} data-autofocus />
-                    </Drawer.Header>
-                    <Drawer.Body><div ref={setDrawerSlot} className="studio-create-slot" /></Drawer.Body>
-                  </Drawer.Content>
-                </Drawer.Root>
-              </>
+            {/* Hidden, not removed, while closed: the form stays in the page, so a Regenerate can still submit it. */}
+            {docked && (
+              <section ref={panelRef} data-layout-column="form" className="studio-form-column" aria-label={t("layout.createTitle")} hidden={!panelOpen}>
+                <Paper withBorder shadow="sm" radius="lg" className="studio-form-paper">
+                  <div className="studio-create-column">
+                    {panelHeader}
+                    <div ref={setPanelSlot} className="studio-create-slot" />
+                  </div>
+                </Paper>
+              </section>
             )}
-          </GenerationQueueJobsContext.Provider>
+          </div>
+
+          {createPortal(form, panelHost)}
+
+          {!docked && (
+            <>
+              <Button
+                className="studio-create-button"
+                size="md"
+                ref={createFab}
+                onClick={() => setDrawerOpen(true)}
+                aria-expanded={drawerOpen}
+                data-testid="open-create-drawer"
+              >
+                {t("layout.create")}
+              </Button>
+              {/* Built from its parts, its header holding only the title, which names the dialog, and Close. */}
+              <Drawer.Root
+                opened={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                // Escape is handled with the panel's (above), so one pressed in an overlay the form opened closes that
+                // overlay alone: Mantine's own listener is on the window and would close this drawer with it.
+                closeOnEscape={false}
+                position={isPhone ? "bottom" : "right"}
+                size={isPhone ? "92dvh" : 400}
+                keepMounted
+                keepMountedMode="display-none"
+                className="studio-create-drawer"
+                // One under the other drawers and dialogs (200), which the form opens and which are in the page before this
+                // drawer is, since the form is: they must stand above it whatever the order of their elements.
+                zIndex={199}
+                data-tier={tier}
+                data-testid="create-drawer"
+              >
+                <Drawer.Overlay />
+                <Drawer.Content>
+                  <Drawer.Header>
+                    <Drawer.Title>{t("layout.createTitle")}</Drawer.Title>
+                    {/* Opening focuses Close. */}
+                    <Drawer.CloseButton aria-label={t("common.close")} data-autofocus />
+                  </Drawer.Header>
+                  <Drawer.Body><div ref={setDrawerSlot} className="studio-create-slot" /></Drawer.Body>
+                </Drawer.Content>
+              </Drawer.Root>
+            </>
+          )}
         </GenerationQueueReportContext.Provider>
       </Container>
 

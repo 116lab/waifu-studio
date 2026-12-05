@@ -36,19 +36,3 @@ export function queuedSelection(report: Pick<GenerationQueueReport, "jobs" | "se
 export const GenerationQueueReportContext = createContext<
   ((report: GenerationQueueReport | null) => void) | null
 >(null);
-
-/**
- * The queue's active jobs, oldest first, as the panel last reported them, so the gallery can show
- * them in its Generating row with their current state; null while no panel reports.
- */
-export const GenerationQueueJobsContext = createContext<Job[] | null>(null);
-
-/**
- * The queue's jobs to hand on: `previous` itself while `next` holds the same jobs in the same order
- * with the same states, so a poll that changed nothing re-renders nothing that reads them; `next`
- * otherwise. A job's other fields do not change while it waits or runs.
- */
-export function steadyQueueJobs(previous: Job[] | null, next: Job[] | null): Job[] | null {
-  if (previous === null || next === null || previous.length !== next.length) return next;
-  return next.every((job, index) => job.id === previous[index]!.id && job.state === previous[index]!.state) ? previous : next;
-}

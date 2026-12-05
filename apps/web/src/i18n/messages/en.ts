@@ -101,7 +101,6 @@ export const en = {
   "gallery.empty": "No jobs yet",
   "gallery.emptyHint": "Generate an image to see it here.",
   "gallery.allJobsGrid": "All jobs grid",
-  "gallery.generating.title": "Generating ({count})",
   "gallery.trashGrid": "Trash jobs grid",
   "gallery.loadMore": "Load more",
   "gallery.loadingMore": "Loading more…",

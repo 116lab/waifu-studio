@@ -221,6 +221,25 @@ describe("GalleryImageViewer shortcuts", () => {
     }
   });
 
+  it("offers no Move to trash in the viewer for a queued or running job, by its button, Delete, Backspace or the shortcuts panel", async () => {
+    for (const state of ["queued", "running"] as const) {
+      const active = makeJob({ id: `keys-${state}`, state });
+      const spies = await renderViewer({ entries: entriesOf(active) });
+      expect(Array.from(viewer().querySelectorAll("button"), button => button.textContent).includes("Move to trash"), state).toBe(false);
+      expect(buttonWithText(viewer(), "Reuse settings")).toBeDefined();
+      await press("?");
+      const rows = shortcutRows(dialogTitled("Keyboard shortcuts")!);
+      expect(rows.some(row => row.endsWith("= Move to trash")), state).toBe(false);
+      expect(rows).toContain("R = Reuse settings");
+      await act(async () => { dialogTitled("Keyboard shortcuts")!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(); await flushRequests(); });
+      for (const key of ["Delete", "Backspace"]) expect((await press(key)).defaultPrevented, `${state} ${key}`).toBe(false);
+      expect(spies.onTrash, state).not.toHaveBeenCalled();
+      expect(viewer().querySelector('[role="alert"]'), state).toBeNull();
+      await act(async () => root?.unmount());
+      root = undefined;
+    }
+  });
+
   it("in Trash, Delete and Backspace open the Delete permanently confirmation for the job shown and never delete or restore", async () => {
     for (const key of ["Delete", "Backspace"]) {
       const spies = await renderViewer({ entries: entriesOf(trash(multi), trash(single)), start: 2, sourceView: "trash" });

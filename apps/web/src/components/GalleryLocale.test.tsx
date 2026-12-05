@@ -303,11 +303,8 @@ describe("gallery screens in Traditional Chinese", () => {
     expect(grid.querySelector('[role="checkbox"][aria-label="選取工作 j1"]')).not.toBeNull();
     expect(grid.querySelector('img[alt="工作 j1 的第一張圖片"]')).not.toBeNull();
     expect(buttonNamed("j2 失敗，檢視詳細資料", grid)?.textContent).toContain("失敗");
-    // A running job shows in the Generating row above the grid, under its translated heading.
-    const generating = gallery.querySelector<HTMLElement>(".gallery-generating")!;
-    expect(generating.querySelector("h3")?.textContent).toBe("生成中（1）");
-    expect(buttonNamed("j3 生成中，檢視詳細資料", generating)?.textContent).toContain("生成中");
-    expect(buttonNamed("j3 生成中，檢視詳細資料", grid)).toBeUndefined();
+    // A running job shows nowhere in the gallery.
+    expect(buttonNamed("j3 生成中，檢視詳細資料", gallery)).toBeUndefined();
     expect(buttonNamed("j4 已完成，檢視詳細資料", grid)?.textContent).toContain("已完成");
     expect(buttonNamed("載入更多", gallery)).toBeDefined();
     expect(englishWords(gallery)).toEqual([]);

@@ -100,7 +100,6 @@ export const zhHant: Catalog = {
   "gallery.empty": "還沒有任何工作",
   "gallery.emptyHint": "生成圖片後，就會顯示在這裡。",
   "gallery.allJobsGrid": "全部工作縮圖",
-  "gallery.generating.title": "生成中（{count}）",
   "gallery.trashGrid": "垃圾桶縮圖",
   "gallery.loadMore": "載入更多",
   "gallery.loadingMore": "正在載入更多…",

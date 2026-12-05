@@ -353,8 +353,10 @@ describe("App", () => {
     expect((await openQueuePopover(target)).querySelector('[data-popover-row="active-job"]')?.textContent).toContain("running prompt");
   });
 
-  it("queue cancellation drops the gallery card and stale refresh cannot restore it", async () => {
+  it("queue cancellation drops the job from the queue and the gallery's copy, and a stale refresh cannot bring it back", async () => {
     const active = job("running", { inputs: { prompt: "cancel me" } });
+    // The api's list, which a stale answer shows the cancelled job settled after the cancellation.
+    let listed: Job[] = [active];
     const pending = { resolve: (_: Response) => {} };
     const deletion = new Promise<Response>(resolve => { pending.resolve = resolve; });
     const fetchMock = vi.fn<FetchMock>(async (_input, init) => {
@@ -362,23 +364,22 @@ describe("App", () => {
       return jsonResponse(active);
     });
     vi.stubGlobal("fetch", fetchMock);
-    const target = await renderApp({ jobs: [active] });
+    const target = await renderApp({ jobs: (input) => isActiveRead(input) ? listed.filter(value => value.state === "running") : listed });
     const click = async (label: string) => {
       await act(async () => { buttonWithText(document.body, label).click(); });
       await flushRequests();
     };
-    expect(target.querySelector('[aria-label^="job-1 running, "]')).not.toBeNull();
     await openQueuePopover(target);
     await click("Cancel generation"); await click("Cancel and delete");
-    expect(target.querySelector('[aria-label^="job-1 running, "]')).not.toBeNull();
+    expect(target.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe("Generation queue: 1 active job");
     await act(async () => pending.resolve(jsonResponse(undefined, 204)));
     await flushRequests();
     expect(target.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe("Generation queue: nothing generating");
-    expect(target.querySelector('[aria-label^="job-1 running, "]')).toBeNull();
     expect(target.querySelector('[data-testid="job-failure-notice"]')).toBeNull();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => String(url))).toEqual(["/jobs/job-1"]);
+    listed = [{ ...active, state: "succeeded" }];
     await click("Refresh");
-    expect(target.querySelector('[aria-label^="job-1 succeeded, "]')).toBeNull();
+    expect(target.querySelector('[aria-label^="job-1 "]')).toBeNull();
   });
 
   it("with active jobs the queue is in the badge popover, not the gallery or Create form", async () => {
@@ -731,7 +732,7 @@ describe("App", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("a submitted job shows in the gallery's Generating row from the queue until it settles into the grid, without reloading the job list", async () => {
+  it("a submitted job shows nowhere in the gallery while it is queued or running, and joins the grid once it settles, without reloading the job list", async () => {
     vi.useFakeTimers();
     const listRequests: string[] = [];
     const fetchMock = vi.fn<FetchMock>()
@@ -745,29 +746,30 @@ describe("App", () => {
       // The gallery's page alone: the panel's restore and polls read the active jobs.
       onJobsRequest: (input) => { if (!isActiveRead(input)) listRequests.push(String(input).split("?")[0]); },
     });
-    expect(target.querySelector(".gallery-generating")).toBeNull();
+    const badge = () => target.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label");
+    const jobShown = () => target.querySelector('.gallery-main [aria-label^="job-1 "]') !== null;
     await submitForm(target);
     await flushRequests();
-    const row = () => target.querySelector<HTMLElement>(".gallery-generating");
-    expect(row()?.querySelector("h3")?.textContent).toBe("Generating (1)");
-    expect(row()?.querySelector('[aria-label^="job-1 queued, "]')).not.toBeNull();
+    expect(badge()).toBe("Generation queue: 1 active job");
+    expect(jobShown()).toBe(false);
 
-    // The queue's poll moves the row tile to running, then into the grid once the job has settled.
+    // The queue's poll moves the job to running, and it joins the grid once it has settled.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
     await flushRequests();
-    expect(row()?.querySelector('[aria-label^="job-1 running, "]')).not.toBeNull();
+    expect(badge()).toBe("Generation queue: 1 active job");
+    expect(jobShown()).toBe(false);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
     await flushRequests();
-    expect(row()).toBeNull();
+    expect(badge()).toBe("Generation queue: nothing generating");
     expect(target.querySelector('.gallery-grid [aria-label^="job-1 succeeded, "]')).not.toBeNull();
     expect(listRequests).toEqual(["/jobs"]);
   });
 
-  it("a job that settles between the gallery's first page and the panel's restore stays in the Generating row until Refresh puts it in the grid", async () => {
+  it("a job that settles between the gallery's first page and the panel's restore stays out of the gallery until Refresh puts it in the grid", async () => {
     vi.useFakeTimers();
     let settled = false;
     const listed: string[] = [];
@@ -787,30 +789,28 @@ describe("App", () => {
     });
     // Each read once; which is sent first does not matter, only that their answers disagree.
     expect(listed.map(url => url.includes("limit=24") ? "gallery" : "panel").sort()).toEqual(["gallery", "panel"]);
-    const row = () => target.querySelector<HTMLElement>(".gallery-generating");
-    // The queue never had the job, so no settled report comes, and its last state from the list stays.
+    const raced = () => target.querySelector('.gallery-main [aria-label^="raced "]');
+    // The queue never had the job, so no settled report comes, and the list's running copy stays, out of sight.
     expect(target.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe("Generation queue: nothing generating");
-    expect(row()?.querySelector('[aria-label^="raced running, "]')).not.toBeNull();
+    expect(raced()).toBeNull();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
     await flushRequests();
-    expect(row()?.querySelector('[aria-label^="raced running, "]')).not.toBeNull();
+    expect(raced()).toBeNull();
 
     // Refresh merges the first page, whose settled copy takes the running one's place.
     const refresh = target.querySelector<HTMLButtonElement>(".gallery-toolbar-refresh")!;
     await act(async () => { refresh.click(); });
     await flushRequests();
-    expect(row()).toBeNull();
     expect(target.querySelector('.gallery-grid [aria-label^="raced succeeded, "]')).not.toBeNull();
   });
 
-  it("a listed job the queue's poll finds gone leaves the Generating row and the badge's count, without a Refresh", async () => {
+  it("a listed job the queue's poll finds gone leaves the badge's count, without a Refresh", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", vi.fn<FetchMock>(async () => jsonResponse({ detail: "Job no longer exists.", code: "job_not_found" }, 404)));
     // The gallery lists the job, and the panel restores it from the same list and polls it.
     const target = await renderApp({ jobs: [job("queued", { id: "gone" })] });
-    expect(target.querySelector('.gallery-generating [aria-label^="gone queued, "]')).not.toBeNull();
     const badge = target.querySelector<HTMLButtonElement>('[data-testid="queue-badge"]')!;
     expect(badge.getAttribute("aria-label")).toBe("Generation queue: 1 active job");
     await act(async () => {
@@ -818,7 +818,6 @@ describe("App", () => {
     });
     await flushRequests();
     expect(badge.getAttribute("aria-label")).toBe("Generation queue: nothing generating");
-    expect(target.querySelector(".gallery-generating")).toBeNull();
     expect(target.querySelector('[aria-label^="gone "]')).toBeNull();
   });
 

@@ -139,10 +139,10 @@ for (const run of runs) {
       await press(form.getByRole("button", { name: "Generate", exact: true }));
       await expect(badge(page)).toHaveText("1");
       if (run.touch) await expect(page.getByTestId("create-drawer").getByRole("dialog")).toBeHidden();
-      const tile = page.locator("section.gallery-generating .gallery-tile-image");
-      await expect(tile).toHaveAttribute("data-state", "queued");
       expect((await box(toolbar)).y).toBe(top);
-      await expect(tile).toHaveAttribute("data-state", "running", { timeout: 10_000 });
+      // The job's own second read answers running; the gallery shows neither state.
+      await expect.poll(() => reads, { timeout: 10_000 }).toBeGreaterThan(1);
+      expect(await page.locator(".gallery-main").getByText("started-1").count()).toBe(0);
       expect((await box(toolbar)).y).toBe(top);
       await expect(page.getByRole("region", { name: "Generation queue" })).toHaveCount(0);
     });

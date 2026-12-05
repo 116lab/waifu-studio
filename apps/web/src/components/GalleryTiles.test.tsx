@@ -33,7 +33,7 @@ function job(id: string, second: number, overrides: Partial<Job> = {}): Job {
   });
 }
 
-// All jobs: a succeeded job, a failed one, a succeeded one without an image and a running one.
+// All jobs: a succeeded job, a failed one, a succeeded one without an image and a running one, which has no tile.
 const LIVE: Job[] = [
   job("j4", 4),
   job("j3", 3, { state: "failed", images: [] }),
@@ -106,14 +106,13 @@ function grid(): HTMLElement {
   return container!.querySelector<HTMLElement>(".gallery-grid")!;
 }
 
-// The grid and, in All jobs, the Generating row above it, which holds the queued and running jobs.
 function gallery(): HTMLElement {
   return container!.querySelector<HTMLElement>(".gallery-main")!;
 }
 
-/** The view's tiles: the grid's, then the Generating row's. */
+/** The view's tiles. */
 function tiles(): HTMLElement[] {
-  return [...Array.from(grid().querySelectorAll<HTMLElement>(".gallery-tile")), ...Array.from(gallery().querySelectorAll<HTMLElement>(".gallery-generating .gallery-tile"))];
+  return Array.from(grid().querySelectorAll<HTMLElement>(".gallery-tile"));
 }
 
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role="checkbox"], [role="button"], [tabindex]';
@@ -198,9 +197,10 @@ describe("Gallery tiles", () => {
         }
       }
     }
-    // Only a running job, the Generating row's tile, has no checkbox.
+    // A running job has no tile to select, add or trash.
     await openView("All jobs");
-    expect(tiles().map(tile => tile.querySelector('[role="checkbox"]') !== null)).toEqual([true, true, true, false]);
+    expect(tiles().map(tile => tile.querySelector('[role="checkbox"]') !== null)).toEqual([true, true, true]);
+    expect(container!.querySelector('[data-tile-key="job:j1"]')).toBeNull();
   });
 
   it("the More actions menu offers Select or Deselect and Open in All jobs, an album, Unfiled and Trash, and each does what it says", async () => {
@@ -235,10 +235,6 @@ describe("Gallery tiles", () => {
       await closeViewer();
       expect(viewer(), view.name).toBeNull();
     }
-    // A running job can be neither selected, added nor moved to the trash, so its menu offers Open alone.
-    await openView("All jobs");
-    const menu = await openMenu(tiles()[3]!);
-    expect(menuItems(menu).map(item => item.textContent?.trim())).toEqual(["Open"]);
   });
 
   it("Select from the menu enters selection, so a plain click then toggles another tile, while the menu's Open still opens the viewer", async () => {
@@ -378,12 +374,10 @@ describe("Gallery tiles", () => {
         ["j4 succeeded, view details", "More actions for job j4"],
         ["j3 failed, view details", "More actions for job j3"],
         ["j2 succeeded, no image available, view details", "More actions for job j2"],
-        ["j1 running, view details", "More actions for job j1"],
       ], [
         ["j4 已完成，檢視詳細資料", "工作 j4 的更多動作"],
         ["j3 失敗，檢視詳細資料", "工作 j3 的更多動作"],
         ["j2 已完成，沒有可用的圖片，檢視詳細資料", "工作 j2 的更多動作"],
-        ["j1 生成中，檢視詳細資料", "工作 j1 的更多動作"],
       ]],
       [ALBUM, [
         ["View image 2 for job a", "More actions for image 2 of job a"],
@@ -471,14 +465,13 @@ describe("Gallery tiles' prompt line", () => {
       job("p3", 4, { preset: "anime", inputs: { prompt: "1girl, smile, style" }, settings: settings("1girl,\n  smile") }),
       // A job without settings shows its composed prompt; a long one is cut short by the tile alone.
       job("p2", 3, { inputs: { prompt: LONG } }),
-      job("p1", 2, { state: "running", images: [], preset: "anime" }),
+      job("p1", 2, { state: "failed", images: [], preset: "anime" }),
       job("p0", 1),
     ];
     trashJobs = [{ ...TRASH[0]!, preset: "real", inputs: { prompt: "rain" } }];
     unfiledJobs = [{ ...UNFILED[0]!, preset: "anime", inputs: { prompt: "rain" } }];
     await render();
-    // The running job is the Generating row's tile, after the grid's.
-    const [p3, p2, p0, p1] = tiles();
+    const [p3, p2, p1, p0] = tiles();
     expect(line(p3!)?.textContent).toBe("anime · 1girl, smile");
     expect(line(p3!)?.getAttribute("title")).toBe("anime · 1girl, smile");
     expect(line(p3!)?.getAttribute("data-truncate")).toBe("end");
@@ -492,8 +485,8 @@ describe("Gallery tiles' prompt line", () => {
     expect(names()).toEqual([
       "p3 succeeded, anime · 1girl, smile, view details",
       `p2 succeeded, ${LONG}, view details`,
+      "p1 failed, anime, view details",
       "p0 succeeded, view details",
-      "p1 running, anime, view details",
     ]);
     expect(namesNotStartingWithVisibleText(gallery())).toEqual([]);
     await openTrash();
@@ -510,8 +503,8 @@ describe("Gallery tiles' prompt line", () => {
     expect(names()).toEqual([
       "p3 已完成，anime · 1girl, smile，檢視詳細資料",
       `p2 已完成，${LONG}，檢視詳細資料`,
+      "p1 失敗，anime，檢視詳細資料",
       "p0 已完成，檢視詳細資料",
-      "p1 生成中，anime，檢視詳細資料",
     ]);
     expect(namesNotStartingWithVisibleText(gallery())).toEqual([]);
     await openView("垃圾桶");

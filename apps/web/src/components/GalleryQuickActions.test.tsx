@@ -203,17 +203,12 @@ function grid(): HTMLElement | null {
   return container!.querySelector<HTMLElement>(".gallery-grid");
 }
 
-// A tile of the grid or of the Generating row above it, which holds the queued and running jobs.
 function tile(key: string): HTMLElement | null {
   return container!.querySelector<HTMLElement>(`[data-tile-key="${key}"]`);
 }
 
 function tileKeys(): string[] {
   return Array.from(grid()?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).map(element => element.dataset.tileKey!);
-}
-
-function generatingKeys(): string[] {
-  return Array.from(container!.querySelectorAll<HTMLElement>(".gallery-generating [data-tile-key]")).map(element => element.dataset.tileKey!);
 }
 
 function openButton(key: string): HTMLElement {
@@ -296,18 +291,16 @@ function expectDisabled(element: HTMLElement, name: string) {
 }
 
 describe("Gallery quick actions", () => {
-  it("in All jobs a job offers Add to album… and Move to trash, named with its images where it has several, and a queued or running job offers neither", async () => {
+  it("in All jobs a job offers Add to album… and Move to trash, named with its images where it has several, and a queued or running job has no tile to offer them", async () => {
     await render();
+    // The queued and running jobs have no tile at all.
     expect(tileKeys()).toEqual(["job:m3", "job:s1", "job:f1"]);
-    // The queued and running jobs are tiles of the Generating row above the grid, the running one first.
-    expect(generatingKeys()).toEqual(["job:r1", "job:q1"]);
+    expect(tile("job:r1")).toBeNull();
+    expect(tile("job:q1")).toBeNull();
     expect(labels(await openMenu("job:m3"))).toEqual(["Select", "Open", "Add to album…", "Favorites…", "Move job to trash (3 images)"]);
     expect(labels(await openMenu("job:s1"))).toEqual(["Select", "Open", "Add to album…", "Add to favorites", "Move to trash"]);
     // A failed job without images has nothing to add, and can go to the trash.
     expect(labels(await openMenu("job:f1"))).toEqual(["Select", "Open", "Move to trash"]);
-    // The api refuses to trash a queued or running job, so neither entry is offered, not even disabled.
-    expect(labels(await openMenu("job:q1"))).toEqual(["Open"]);
-    expect(labels(await openMenu("job:r1"))).toEqual(["Open"]);
     expect(changes).toEqual([]);
   });
 
@@ -632,7 +625,7 @@ describe("Gallery tile Add to album button", () => {
 
   it("is absent where a tile offers no filing: a job without images, a queued or running one, an album, Trash, Select mode and a selection", async () => {
     await render();
-    expect(generatingKeys()).toEqual(["job:r1", "job:q1"]);
+    expect(tile("job:r1")).toBeNull();
     expect(albumButtonKeys()).toEqual(["job:m3", "job:s1"]);
 
     await click(Array.from(container!.querySelectorAll<HTMLButtonElement>("button")).find(button => button.textContent === "Select"));

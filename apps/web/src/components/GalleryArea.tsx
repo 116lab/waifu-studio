@@ -22,7 +22,6 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
-import { GeneratingTile } from "./GalleryGeneratingTile";
 import { canRegenerate } from "./generate/regenerate";
 import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "./GalleryTileAlbumPicker";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
@@ -35,10 +34,9 @@ import { formatNotice, NoticeError, useI18n, type Notice } from "../i18n";
 import type { FiledImage } from "./GeneratePanel";
 import { useLogReader, type JobLog } from "./jobLog";
 import { useCoalescedRefresh } from "./useCoalescedRefresh";
-import { GenerationQueueJobsContext } from "./GenerationQueueContext";
 import {
   NO_FILTERS, PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,
-  deleteRace, generatingOrder, imageTargetKey, isActiveJob, jobSelectionKey, jobStateLabel, remainingDays, tileJobId, unfiledImages,
+  deleteRace, imageTargetKey, isActiveJob, jobSelectionKey, jobStateLabel, remainingDays, tileJobId, unfiledImages,
   withoutFiled, type ImageTarget, type TileFocus,
 } from "./galleryKeys";
 import { useGalleryMeasurements } from "./useGalleryMeasurements";
@@ -116,13 +114,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const trashedFavorites = useRef(new Map<string, FavoriteItem[]>());
   // The search applies in whichever view is shown and stays when the view changes, for the session.
   const filters = useGalleryFilters();
-  // The queue's active jobs with their current state, oldest first; null without a generate panel.
-  const queueJobs = useContext(GenerationQueueJobsContext);
-  const queueJobsRef = useRef(queueJobs);
-  queueJobsRef.current = queueJobs;
-  // The queue's jobs when the job list's first page last started to load: that page says whether a
-  // searched list holds them, and a job the queue reports later asks for the first page again.
-  const queueAtFirstPage = useRef(new Set<string>());
   const removedJobs = useRef(new Map<string, RemovedJob>());
   // The Unfiled list's job ids when a job left it by filing, so unfiling puts it back in its place.
   const unfiledPlaces = useRef(new Map<string, string[]>());
@@ -234,8 +225,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const focusResultsAfterLoad = useRef<"start" | "end" | null>(null);
 
   const {
-    selectionBarHeight, bandHeight, bandNarrow, gridWidth, generatingRowWidth,
-    observeSelectionBar, observeBand, observeGrid, observeGeneratingRow,
+    selectionBarHeight, bandHeight, bandNarrow, gridWidth,
+    observeSelectionBar, observeBand, observeGrid,
   } = useGalleryMeasurements(gridElement);
 
   function refreshAlbums() { setAlbumToken(value => value + 1); }
@@ -412,11 +403,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     listToken, reloadToken, setReloadToken, jobsRef, deletedIds, trashedIds, isTrashView, isUnfiledView,
     filters: filters.request, filterKey: filters.key, setItems, enabled: !isFavoritesView,
     onLoadStart: () => { loadFrom.current = new Set(tileOrderRef.current); },
-    onFirstPageStart: () => {
-      queueAtFirstPage.current = new Set((queueJobsRef.current ?? []).map(job => job.id));
-      // A load of a later page that this one ends takes no focus with it, however the renders fall.
-      loadFrom.current = null;
-    },
+    // A load of a later page that this one ends takes no focus with it, however the renders fall.
+    onFirstPageStart: () => { loadFrom.current = null; },
   });
   // Favorites takes no search: the api does not filter it.
   const favorites = useFavoritePages({
@@ -496,8 +484,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
    * Unfiled, where all images of a new job are unfiled, a succeeded job with images. Trash never
    * holds a job that has just settled, and Favorites none that has no mark. Only the api can tell
    * whether a searched list holds the job, so a searched All jobs or Unfiled reloads its first page,
-   * once for a burst of settled jobs; a searched All jobs that already lists the job, in its
-   * Generating row, puts the settled job in that copy's place at once.
+   * once for a burst of settled jobs; a searched All jobs that already lists the job, as the queued
+   * or running copy it holds, puts the settled job in that copy's place at once.
    */
   function placeSettledJob(job: Job) {
     if (deletedIds.current.has(job.id) || trashedIds.current.has(job.id) || job.trashed_at !== null) return;
@@ -605,14 +593,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     // An auto-add burst under way reads the album list when it drains, for these jobs too.
     if (!autoAddRun.current) scheduleAlbumRefresh();
   });
-  // A searched All jobs cannot tell whether a job the queue reports after its first page started to
-  // load matches the search, as with a settled job, so it loads its first page again, once for a burst.
   const isJobsView = albumId === null && !isTrashView && !isUnfiledView && !isFavoritesView && !isAlbumsView;
-  useEffect(() => {
-    if (!isJobsView || filters.key === NO_FILTERS || queueJobs === null) return;
-    const listed = new Set(jobsRef.current.map(job => job.id));
-    if (queueJobs.some(job => !queueAtFirstPage.current.has(job.id) && !listed.has(job.id))) scheduleListRefresh();
-  }, [queueJobs, isJobsView, filters.key]);
   useLogReader(filedImages, filed => {
     for (const image of filed) showFiled(image.albumId, image.job, [image.index]);
     scheduleAlbumRefresh();
@@ -723,8 +704,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   function openJobViewer(selectedJob: Job, sourceOverride?: GalleryViewerSource) {
     pendingFailureViewer.current = null;
     const source: GalleryViewerSource = sourceOverride ?? (isTrashView ? "trash" : "all");
-    // In All jobs the viewer goes through the jobs as shown: the Generating row, then the grid.
-    const entries = jobEntries(isJobsView ? [...generatingJobs, ...gridJobs] : jobs);
+    const entries = jobEntries(gridJobs);
     let index = entries.findIndex(entry => entry.jobId === selectedJob.id);
     if (index < 0) {
       const selectedEntries = jobEntries([selectedJob]);
@@ -733,12 +713,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     }
     setViewer({ id: ++viewerSessionId.current, entries, index, source, opener: jobSelectionKey(selectedJob.id) });
   }
-
-  // The Generating row's tiles keep one callback, so an unchanged tile is not rendered again; it opens the viewer
-  // as this render's openJobViewer would, from the state at the time of the press.
-  const openJobViewerRef = useRef(openJobViewer);
-  openJobViewerRef.current = openJobViewer;
-  const openGeneratingJob = useCallback((job: Job) => openJobViewerRef.current(job), []);
 
   useEffect(() => {
     if (failureJobToView == null) return;
@@ -1151,7 +1125,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
 
   // When the viewer closes, by any way, its focused control goes with it and focus would fall to the
   // page body. It goes back to the open button of the tile that opened the viewer while that tile is
-  // shown, in the grid or the Generating row, else to the grid, else to the gallery; focus already
+  // shown, else to the grid, else to the gallery; focus already
   // elsewhere, as in a drawer that Reuse settings opened, stays where it is.
   const viewerOpener = useRef<string | null>(null);
   useEffect(() => {
@@ -1297,17 +1271,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const isAllJobsView = albumId === null && !isTrashView;
   const addAlbumMenu = isAllJobsView && selectedKeys.size > 0;
   const jobsById = new Map(jobs.map(job => [job.id, job]));
-  // In All jobs the queued and running jobs show in the Generating row above the grid, not in it. The
-  // loaded list keeps them in the api's order, so the cursor, paging and sections are as before. A
-  // listed job takes the queue's current state; the queue's other jobs join it without a search, where
-  // All jobs lists every job, while a searched list shows only those its pages list (see above).
-  // A job the gallery has found deleted, as a Load more cursor the api no longer has, stays out while
-  // the queue still reports it, until the queue's next poll finds it gone too.
-  const queueById = new Map((queueJobs ?? []).map(job => [job.id, job]));
-  const generatingJobs = !isJobsView ? [] : [
-    ...jobs.filter(isActiveJob).map(job => queueById.get(job.id) ?? job),
-    ...(filters.key !== NO_FILTERS ? [] : (queueJobs ?? []).filter(job => !jobsById.has(job.id) && !deletedIds.current.has(job.id))),
-  ].sort(generatingOrder);
+  // All jobs shows only settled jobs: the loaded list keeps the queued and running ones in the api's
+  // order, so the cursor, paging and sections are as before, but they are shown nowhere until they settle.
   const gridJobs = isJobsView ? jobs.filter(job => !isActiveJob(job)) : jobs;
   useEffect(() => {
     const pending = pendingFailureViewer.current;
@@ -1316,7 +1281,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       if (error !== null && !loading) pendingFailureViewer.current = null;
       return;
     }
-    const entries = jobEntries([...generatingJobs, ...gridJobs]);
+    const entries = jobEntries(gridJobs);
     let index = entries.findIndex(entry => entry.jobId === pending.jobId);
     if (index < 0) {
       entries.push(...jobEntries([pending.job]));
@@ -1324,9 +1289,9 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     }
     if (viewer?.id === pending.sessionId) setViewer({ ...viewer, entries, index, source: "all" });
     pendingFailureViewer.current = null;
-  }, [isJobsView, paging.requestStamp, paging.loadedStamp, error, loading, jobs, queueJobs, viewer]);
+  }, [isJobsView, paging.requestStamp, paging.loadedStamp, error, loading, jobs, viewer]);
   // Every tile of the view in order, also those that cannot be selected, for focus after a removal.
-  const tileOrder = isFavoritesView ? favoriteKeys : albumId !== null ? itemKeys : isUnfiledView ? unfiledKeys : jobs.map(job => jobSelectionKey(job.id));
+  const tileOrder = isFavoritesView ? favoriteKeys : albumId !== null ? itemKeys : isUnfiledView ? unfiledKeys : gridJobs.map(job => jobSelectionKey(job.id));
 
   // A tile's Add to album or Favorites… picker closes once its tile has left the view, by a Refresh
   // that no longer lists the job, a deletion elsewhere or any other way, since the api would refuse
@@ -1518,7 +1483,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       <IconLibraryPlus size={18} aria-hidden="true" />
     </UnstyledButton>;
   }
-  /** A job's tile, in the grid of All jobs or Trash and in the Generating row. */
+  /** A job's tile, in the grid of All jobs or Trash. */
   function jobTile(job: Job): ReactNode {
     const key = jobSelectionKey(job.id);
     const selectable = selectableJob(job);
@@ -1561,21 +1526,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       <GalleryTileMenu label={t("gallery.tile.moreJob", { job: job.id })} actions={tileActions(selectable ? key : null, () => openJobViewer(job), busy, jobQuickActions(job, key))} />
     </Box>;
   }
-  // The Generating row: one line of tiles as wide as the grid's, scrolling sideways when it overflows.
-  // It is not part of the grid, so selection, Ctrl/⌘+A and Shift ranges never reach its tiles.
-  const generatingTileWidth = isPhone ? (generatingRowWidth > 0 ? (generatingRowWidth - 8 * (columns - 1)) / columns : cssTileSize)
-    : generatingRowWidth > 0 ? galleryTileWidth(generatingRowWidth, tileSize) : tileSize;
-  const generatingRow = generatingJobs.length > 0
-    ? <Box component="section" className="gallery-generating" aria-labelledby="gallery-generating-title">
-      <Title order={3} id="gallery-generating-title" className="gallery-generating-title">{t("gallery.generating.title", { count: generatingJobs.length })}</Title>
-      <Box ref={observeGeneratingRow} className="gallery-generating-row" data-columns={isPhone ? columns : undefined}
-        style={{ "--gallery-generating-tile": `${generatingTileWidth}px`, "--gallery-generating-gap": `${isPhone ? 8 : GALLERY_GRID_GAP}px` } as CSSProperties}>
-        {generatingJobs.map(job => isActiveJob(job)
-          ? <GeneratingTile key={job.id} job={job} busy={busy} selecting={selectMode || selectedKeys.size > 0} onOpen={openGeneratingJob} />
-          : jobTile(job))}
-      </Box>
-    </Box>
-    : null;
   // With a search applied, an empty view says that nothing matches and offers to clear the search.
   const noMatch = filters.any
     ? <Center mih={160} p="md"><Stack align="center" gap="xs">
@@ -1589,8 +1539,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // is cleared when results show or the view or search changes.
   const noMatchShown = filters.any && !isFavoritesView && !isAlbumsView && (albumId !== null
     ? itemsError === null && !itemsLoading && items.length === 0
-    : !(loading && jobs.length === 0) && jobs.length === 0 && error === null);
-  const resultsShown = isFavoritesView || isAlbumsView || (albumId !== null ? items.length > 0 : jobs.length > 0);
+    : !(loading && gridJobs.length === 0) && gridJobs.length === 0 && error === null);
+  const resultsShown = isFavoritesView || isAlbumsView || (albumId !== null ? items.length > 0 : gridJobs.length > 0);
   useEffect(() => {
     if (noMatchShown) setNoMatchFor(currentView);
     else if (resultsShown) setNoMatchFor(null);
@@ -1787,7 +1737,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       <Box className="gallery-workspace" data-select-mode={selectMode || selectedKeys.size > 0}>
         <Box className="gallery-main" ref={mainElement} tabIndex={-1}>
           {isFavoritesView ? loading && favorites.items.length > 0 && <Text role="status" size="sm">{t("gallery.refreshingFavorites")}</Text>
-            : !isAlbumsView && loading && jobs.length > 0 && <Text role="status" size="sm">{t("gallery.refreshing")}</Text>}
+            : !isAlbumsView && loading && gridJobs.length > 0 && <Text role="status" size="sm">{t("gallery.refreshing")}</Text>}
           {albumId !== null && <AlbumHeader album={albums.find(album => album.id === albumId)} name={albumName} editor={albumEditor} buttons={albumOptionButtons.current}
             loadError={albumErrorMessage} onRetry={() => setAlbumsRetryToken(value => value + 1)}
             onBack={() => { pendingFocus.current = { kind: "card", albumId }; showView("albums"); }} />}
@@ -1815,7 +1765,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
           {(operationErrors.length > 0 || skippedJobs > 0) && <GalleryErrorList errors={operationErrors} skipped={skippedJobs}
             previousFocus={errorsPreviousFocus} returnFocus={returnFocusRef} onClear={() => { setOperationErrors([]); setSkippedJobs(0); }} />}
           {error !== null && !isAlbumsView && <Text role="alert" c="red">{formatNotice(t, error)}</Text>}
-          {generatingRow}
           {isAlbumsView ? <AlbumCards albums={albums} editor={albumEditor} buttons={albumOptionButtons.current} onOpen={album => { pendingFocus.current = { kind: "name" }; selectAlbum(album.id); }}
             loadError={albumErrorMessage} onRetry={() => setAlbumsRetryToken(value => value + 1)} />
           : isFavoritesView ? (
@@ -1873,12 +1822,12 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
                   })}
                   {items.length === 0 && (noMatch ?? <Text>{t("gallery.albumEmpty")}</Text>)}
                 </Box>
-          ) : loading && jobs.length === 0 ? <Center mih={240}><Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text></Center>
-            : jobs.length === 0 && error === null && noMatch ? noMatch
-            : jobs.length === 0 && error === null && isUnfiledView ? <Center mih={240}>{hasMore
+          ) : loading && gridJobs.length === 0 ? <Center mih={240}><Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text></Center>
+            : gridJobs.length === 0 && error === null && noMatch ? noMatch
+            : gridJobs.length === 0 && error === null && isUnfiledView ? <Center mih={240}>{hasMore
               ? <Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text>
               : <Text fw={600}>{t("gallery.unfiledEmpty")}</Text>}</Center>
-            : jobs.length === 0 && error === null && generatingJobs.length === 0 ? <Center mih={240} p="xl" style={{ border: "1px dashed var(--mantine-color-dark-4)", borderRadius: "var(--mantine-radius-md)" }}>
+            : gridJobs.length === 0 && error === null ? <Center mih={240} p="xl" style={{ border: "1px dashed var(--mantine-color-dark-4)", borderRadius: "var(--mantine-radius-md)" }}>
               <Stack align="center" gap="xs"><Box aria-hidden="true" w={48} h={48} style={{ borderRadius: "var(--mantine-radius-xl)", background: "var(--mantine-color-violet-light)" }} />
                 <Text fw={600}>{isTrashView ? t("gallery.trashEmpty") : t("gallery.empty")}</Text>
                 {!isTrashView && <Text c="dimmed" size="sm" ta="center">{t("gallery.emptyHint")}</Text>}
