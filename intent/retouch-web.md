@@ -147,6 +147,16 @@ subject: apps/web/src/components/retouch/RetouchLocale.test.tsx
   - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor canvas interaction > keeps toolbar sliders grouped and actions marked for wrapped touch targets`
   - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor canvas interaction > keeps the drawing surface free of browser touch gestures so a finger paints instead of scrolling`
 
+- The mask editor asks before it throws strokes away. Escape, its close button and Cancel, when the mask has been edited since the editor opened (its history is not empty, or a stroke is under way), open a confirmation instead of closing: “Discard this mask?” / 「要捨棄這個遮罩嗎？」, saying that strokes not saved with Done will be lost, with “Keep editing” / 「繼續編輯」 on the left, the default style and the initial focus (`data-autofocus`), and “Discard mask” / 「捨棄遮罩」 on the right, in red. Keep editing, Escape and the question's close button return to the editor; Discard mask closes the editor as Cancel did. Escape does not also close the editor under the question. A mask that was not edited, or whose strokes were all undone, closes at once as before. Ctrl/⌘+Z undoes and Ctrl/⌘+Shift+Z and Ctrl+Y redo, as the Undo and Redo buttons do; they do nothing while typing in a field, while a stroke is under way or while the question is open.
+  This is a coordinator call, not an owner decision, under the owner's 2026-12-08 decision D2 for the confirmation's layout (safe action left and focused, destructive action right and red).
+  Escape threw the mask away with no way back and a mask is minutes of careful brushing; a confirmation only where something would be lost leaves the common open-and-close cheap, and the question follows the layout of the queue's confirmations.
+  - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > Escape, the close button and Cancel leave an untouched mask at once`
+  - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > with strokes drawn, Escape, the close button and Cancel ask first, keeping the mask is the default and discarding closes`
+  - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > a mask whose strokes were all undone closes without asking`
+  - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > Ctrl+Z and Cmd+Z undo, Ctrl+Shift+Z, Cmd+Shift+Z and Ctrl+Y redo`
+  - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > the history shortcuts leave a field's own undo alone, wait for a stroke to end and stand still under the question`
+  - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > asks in Traditional Chinese when the language is`
+
 - The client exposes the upload and earlier mask request type and builds the configured API URL for a job mask.
   This is a coordinator call, not an owner decision.
   Reuse loads the stored mask from the API's own origin, like the stored source image.
