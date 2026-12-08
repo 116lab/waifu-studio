@@ -183,13 +183,14 @@ export default function ModelsPanel({
   const stacked = useMediaQuery("(max-width: 61.999em)", undefined, { getInitialValueInEffect: false });
   const cardId = useId();
 
-  const fetchModels = useCallback((clear = false, force = false) => {
+  // `keepError` keeps a shown load failure on the page while it is asked again, so its Retry keeps focus.
+  const fetchModels = useCallback((clear = false, force = false, keepError = false) => {
     if (!clear && !force && silentRequestId.current !== null) return;
     const thisRequest = ++requestId.current;
     if (clear) {
       setModels(null);
       setLoading(true);
-      setLoadError(false);
+      if (!keepError) setLoadError(false);
       pollFailures.current = 0;
       setPollFailureCount(0);
     } else {
@@ -428,10 +429,10 @@ export default function ModelsPanel({
                 {t("models.pollFailed")}
               </Alert>
             )}
-            {loading ? (
+            {loadError ? (
+              <StatusBlock kind="error" retrying={loading} onRetry={() => fetchModels(true, false, true)}>{t("models.loadFailed")}</StatusBlock>
+            ) : loading ? (
               <StatusBlock kind="loading">{t("models.loading")}</StatusBlock>
-            ) : loadError ? (
-              <StatusBlock kind="error" onRetry={() => fetchModels(true)}>{t("models.loadFailed")}</StatusBlock>
             ) : models !== null && models.models.length === 0 ? (
               <Text>{t("models.empty")}</Text>
             ) : models !== null ? (

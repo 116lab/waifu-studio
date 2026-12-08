@@ -60,5 +60,5 @@ export function useTimedNotice({ notice, ms, onExpire, active = true, clock, onF
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
     },
   };
-  return { paused, pauseProps };
+  return { pauseProps };
 }

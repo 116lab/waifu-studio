@@ -338,6 +338,34 @@ describe("Reverse tags", () => {
     expect(buttonNamed("Retry")).toBeUndefined();
   });
 
+  it("keeps focus on Retry while it sends the image again, ignores a second press, and keeps it when it fails again", async () => {
+    await render();
+    answers.push({ status: 500, body: { detail: "Internal Server Error", code: "internal_error" } });
+    await pick(image());
+    await settle();
+    const retry = buttonNamed("Retry")!;
+    let release!: (answer: { status: number; body: unknown }) => void;
+    answers.push(new Promise((resolve) => { release = resolve; }));
+    await act(async () => retry.focus());
+    await act(async () => { retry.click(); await flush(); });
+    await act(async () => { await vi.waitFor(() => expect(requests).toHaveLength(2)); });
+    // The error stays, with Retry as the same button, busy and still focused, while the status says it is analyzing.
+    expect(buttonNamed("Retry")).toBe(retry);
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(retry);
+    expect(status()).toBe("Analyzing…");
+    await act(async () => { retry.click(); await flush(); });
+    expect(requests).toHaveLength(2);
+
+    await act(async () => { release({ status: 500, body: { detail: "Internal Server Error", code: "internal_error" } }); await flush(); });
+    await settle();
+    expect(drawer().querySelector('[role="alert"]')?.textContent).toBe("Unable to analyze the image.");
+    expect(buttonNamed("Retry")).toBe(retry);
+    expect(retry.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(retry);
+    expect(status()).toBe("");
+  });
+
   it("offers no Retry for an image that was refused before it was sent", async () => {
     await render();
     await pick(image("big.png", "image/png", "x".repeat(8 * 1024 * 1024 + 1)));

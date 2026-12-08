@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppProviders } from "../../theme";
+import { MantineProvider } from "@mantine/core";
+import { I18nProvider } from "../../i18n";
 import { StatusBlock, type StatusBlockProps } from "./StatusBlock";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
@@ -12,7 +13,7 @@ let host: HTMLElement | null = null;
 function render(props: StatusBlockProps): HTMLElement {
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  act(() => { root!.render(<AppProviders><div data-testid="slot"><StatusBlock {...props} /></div></AppProviders>); });
+  act(() => { root!.render(<MantineProvider><I18nProvider><div data-testid="slot"><StatusBlock {...props} /></div></I18nProvider></MantineProvider>); });
   return host.querySelector<HTMLElement>("[data-testid=slot]")!;
 }
 
@@ -38,6 +39,18 @@ describe("StatusBlock", () => {
     const retry = Array.from(page.querySelectorAll("button")).find((button) => button.textContent === "Retry");
     act(() => { retry!.click(); });
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows Retry busy while retrying, keeps it focusable and ignores a press", () => {
+    const onRetry = vi.fn();
+    const page = render({ kind: "error", children: "It failed", onRetry, retrying: true });
+    const retry = page.querySelector("button")!;
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    expect(retry.disabled).toBe(false);
+    expect(retry.querySelector(".mantine-Loader-root")).not.toBeNull();
+    act(() => { retry.focus(); retry.click(); });
+    expect(document.activeElement).toBe(retry);
+    expect(onRetry).not.toHaveBeenCalled();
   });
 
   it("offers no Retry without a way to ask again", () => {

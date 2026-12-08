@@ -397,6 +397,34 @@ describe("Models panel", () => {
     expect(dialog().textContent).not.toContain("Unable to read the model list.");
   });
 
+  it("keeps focus on Retry while it asks again, ignores a second press, and keeps it when the load fails again", async () => {
+    const second = deferred<Response>();
+    let reads = 0;
+    await mountPage(() => {
+      reads += 1;
+      return reads === 2 ? second.promise : Promise.resolve(jsonResponse({}, 503));
+    });
+    await clickButton("Models");
+    await waitForAlertText("Unable to read the model list.");
+    const retry = buttonByName("Retry", dialog());
+    await act(async () => retry.focus());
+    await act(async () => retry.click());
+    expect(modelGets()).toHaveLength(2);
+    // The error stays, with Retry as the same button, busy and still focused.
+    expect(buttonByName("Retry", dialog())).toBe(retry);
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    expect(retry.disabled).toBe(false);
+    expect(document.activeElement).toBe(retry);
+    await act(async () => retry.click());
+    expect(modelGets()).toHaveLength(2);
+
+    await act(async () => second.resolve(jsonResponse({}, 503)));
+    await waitForAlertText("Unable to read the model list.");
+    expect(buttonByName("Retry", dialog())).toBe(retry);
+    expect(retry.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(retry);
+  });
+
   it("stops after three consecutive poll failures and Refresh restarts polling", async () => {
     vi.useFakeTimers();
     let reads = 0;

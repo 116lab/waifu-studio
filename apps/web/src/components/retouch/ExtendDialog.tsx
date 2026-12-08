@@ -314,7 +314,7 @@ export function ExtendDialog({ opened, sourceUrl, maskExists, onApply, onClose }
           />
         </Group>
         {geometry === null || megapixels === null
-          ? <StatusBlock kind="loading" size="xs" data-testid="extend-size">{t("retouch.extend.loading")}</StatusBlock>
+          ? <StatusBlock kind="loading" size="sm" data-testid="extend-size">{t("retouch.extend.loading")}</StatusBlock>
           : <Text size="sm" data-testid="extend-size">
             {t("retouch.extend.size", {
               width: String(image!.naturalWidth),

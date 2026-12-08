@@ -510,7 +510,7 @@ export function TagGroupSelector({
         </Group>
       )}
 
-      {selectorVisible && errorMessage && <StatusBlock kind="error" size="sm" onRetry={errorIsLoad ? () => { void reloadGroups(); } : undefined}>{formatNotice(t, errorMessage)}</StatusBlock>}
+      {selectorVisible && errorMessage && <StatusBlock kind="error" size="sm" retrying={loading} onRetry={errorIsLoad ? () => { void reloadGroups(); } : undefined}>{formatNotice(t, errorMessage)}</StatusBlock>}
       {selectorVisible && packWarning !== null && !packWarningDismissed && (
         <Alert
           color="yellow"

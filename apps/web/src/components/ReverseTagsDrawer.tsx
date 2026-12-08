@@ -126,6 +126,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
 }) {
   const { t, locale } = useI18n();
   const [analysis, setAnalysis] = useState<Analysis>({ kind: "idle" });
+  const [retrying, setRetrying] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   // What the status says: that the tags were found, then what was copied.
   const [announced, setAnnounced] = useState<Notice | null>(null);
@@ -154,12 +155,15 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
     pending.current = null;
     setPreview(null);
     setAnalysis({ kind: "idle" });
+    setRetrying(false);
     setAnnounced(null);
     setCopyError(null);
     setDragging(false);
   }, [opened]);
 
-  async function analyze(file: File | null) {
+  // `again` is a Retry of the image that failed: the error stays on the page, so Retry keeps focus, and the
+  // status says "Analyzing…" until the answer replaces it.
+  async function analyze(file: File | null, again = false) {
     resetFile.current?.();
     if (file === null) return;
     // Only the image chosen last is analyzed: an earlier request is cancelled, and its
@@ -169,13 +173,16 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
     pending.current = null;
     setAnnounced(null);
     setCopyError(null);
+    setRetrying(again);
     if (!ACCEPTED_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES) {
       setPreview(null);
       setAnalysis({ kind: "error", error: { key: ACCEPTED_TYPES.has(file.type) ? "reverseTags.size" : "reverseTags.type" } });
       return;
     }
-    setPreview(URL.createObjectURL(file));
-    setAnalysis({ kind: "analyzing" });
+    if (!again) {
+      setPreview(URL.createObjectURL(file));
+      setAnalysis({ kind: "analyzing" });
+    }
     const controller = new AbortController();
     pending.current = controller;
     try {
@@ -189,7 +196,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
         } catch (error) {
           if (request !== latest.current || !isBusy(error) || retries >= BUSY_RETRIES) throw error;
         }
-        setAnalysis({ kind: "retrying" });
+        if (!again) setAnalysis({ kind: "retrying" });
         // A new image or closing the drawer aborts the wait, and nothing more is sent.
         if (!(await wait(BUSY_RETRY_MS, controller.signal)) || request !== latest.current) return;
       }
@@ -207,6 +214,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
       }
     } finally {
       if (pending.current === controller) pending.current = null;
+      if (request === latest.current) setRetrying(false);
     }
   }
 
@@ -267,13 +275,13 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
         )}
 
         <div aria-live="polite" role="status">
-          {(analysis.kind === "analyzing" || analysis.kind === "retrying") && (
+          {(analysis.kind === "analyzing" || analysis.kind === "retrying" || retrying) && (
             <Group gap="xs">
               <Loader size="sm" aria-hidden="true" />
               <Text size="sm">{t(analysis.kind === "retrying" ? "reverseTags.retrying" : "reverseTags.analyzing")}</Text>
             </Group>
           )}
-          {analysis.kind !== "analyzing" && analysis.kind !== "retrying" && announced !== null && <Text size="sm">{formatNotice(t, announced)}</Text>}
+          {analysis.kind !== "analyzing" && analysis.kind !== "retrying" && !retrying && announced !== null && <Text size="sm">{formatNotice(t, announced)}</Text>}
         </div>
         {copyError !== null && <Text size="sm" c="red" role="alert">{formatNotice(t, copyError)}</Text>}
 
@@ -285,7 +293,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
           </Alert>
         )}
         {analysis.kind === "error" && (
-          <StatusBlock kind="error" size="sm" onRetry={analysis.retry === undefined ? undefined : () => void analyze(analysis.retry!)}>{formatNotice(t, analysis.error)}</StatusBlock>
+          <StatusBlock kind="error" size="sm" retrying={retrying} onRetry={analysis.retry === undefined ? undefined : () => void analyze(analysis.retry!, true)}>{formatNotice(t, analysis.error)}</StatusBlock>
         )}
 
         {result !== null && (
