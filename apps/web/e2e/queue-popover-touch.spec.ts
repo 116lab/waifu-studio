@@ -8,11 +8,11 @@ let unmocked: string[] = [];
 
 test.beforeEach(async ({ page, baseURL }) => {
   if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
-  unmocked = await mockApi(page, new URL(baseURL).origin, { active: activeJobs(3), finished: finishedJobs(6) });
+  unmocked = await mockApi(page, new URL(baseURL).origin, { active: activeJobs(3), finished: finishedJobs(9) });
   await page.goto("/");
   await openAllJobs(page);
   await expect(page.getByTestId("queue-badge")).toHaveText("3");
-  await expect(page.getByRole("region", { name: "All jobs grid" }).locator(".gallery-tile")).toHaveCount(6);
+  await expect(page.getByRole("region", { name: "All jobs grid" }).locator(".gallery-tile")).toHaveCount(9);
 });
 
 test.afterEach(() => {

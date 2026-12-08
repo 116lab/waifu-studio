@@ -180,6 +180,8 @@ type GeneratePanelProps = {
   onReceivedJobConsumed?: (consumed: Job) => void;
   /** The presets each time they are read, for the other parts of the page that need them. */
   onPresetsLoaded?: (presets: Preset[]) => void;
+  /** Whether the selected preset has a retouch workflow, for the viewer's Retouch; true until that is known. */
+  onRetouchOffered?: (offered: boolean) => void;
 };
 
 export default function GeneratePanel({
@@ -200,6 +202,7 @@ export default function GeneratePanel({
   receivedJob = null,
   onReceivedJobConsumed,
   onPresetsLoaded,
+  onRetouchOffered,
 }: GeneratePanelProps) {
   const { t } = useI18n();
   const reportQueue = useContext(GenerationQueueReportContext);
@@ -282,6 +285,8 @@ export default function GeneratePanel({
   const [detailSteps, setDetailSteps] = useState<DetailValue[] | null>(null);
   const presetsLoadedCallback = useRef(onPresetsLoaded);
   presetsLoadedCallback.current = onPresetsLoaded;
+  const retouchOfferedCallback = useRef(onRetouchOffered);
+  retouchOfferedCallback.current = onRetouchOffered;
   const [denoise, setDenoise] = useState<number | null>(null);
   const [ratingLevel, setRatingLevel] = useState(readContentLevel);
   const [ratingReused, setRatingReused] = useState(false);
@@ -740,6 +745,12 @@ export default function GeneratePanel({
   useEffect(() => {
     presetsLoadedCallback.current?.(presets);
   }, [presets]);
+
+  // The viewer's Retouch is offered until the presets are read and the selected one has no retouch workflow.
+  const retouchOffered = presetsLoading || presetError !== null || selectedPreset?.inpaint != null;
+  useEffect(() => {
+    retouchOfferedCallback.current?.(retouchOffered);
+  }, [retouchOffered]);
 
   useEffect(() => {
     let active = true;

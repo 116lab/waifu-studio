@@ -102,3 +102,62 @@ test.describe("the viewer's Retouch with a mouse at 1440x900", () => {
     await expect(page.getByRole("dialog", { name: "Paint mask" })).toBeVisible();
   });
 });
+
+test.describe("the mask editor's Escape with strokes at 1440x900", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  async function openEditorWithStroke(page: import("@playwright/test").Page) {
+    await page.getByRole("button", { name: OPEN, exact: true }).click();
+    const viewer = page.getByRole("dialog", { name: "Image viewer" });
+    await viewer.getByLabel("Details", { exact: true }).getByRole("button", { name: "Retouch image 1" }).click();
+    const editor = page.getByRole("dialog", { name: "Paint mask" });
+    await expect(editor).toBeVisible();
+    const canvas = editor.getByLabel("Mask canvas");
+    await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width)).toBeGreaterThan(0);
+    const canvasBox = await box(canvas);
+    const centre = { x: canvasBox.x + canvasBox.width / 2, y: canvasBox.y + canvasBox.height / 2 };
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 40, centre.y + 10, { steps: 4 });
+    await page.mouse.up();
+    await expect(editor.getByText(/^\d+\.\d% painted$/)).toBeVisible();
+    return editor;
+  }
+  test("Escape asks, Escape again keeps editing with focus inside the editor, and Discard mask closes it", async ({ page }) => {
+    const editor = await openEditorWithStroke(page);
+    const question = page.getByRole("dialog", { name: "Discard this mask?" });
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible();
+    await expect(question.getByRole("button", { name: "Keep editing" })).toBeFocused();
+    // One press does one thing: the question stays open until it is answered.
+    await page.waitForTimeout(300);
+    await expect(question).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(question).toBeHidden();
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+    expect(await editor.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await expect(editor.getByText(/^\d+\.\d% painted$/)).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible();
+    await question.getByRole("button", { name: "Discard mask" }).click();
+    await expect(editor).toBeHidden();
+    await expect(question).toBeHidden();
+  });
+
+  test("Keep editing returns focus into the editor, and a mask with no stroke closes on the first Escape", async ({ page }) => {
+    const editor = await openEditorWithStroke(page);
+    await page.keyboard.press("Escape");
+    const question = page.getByRole("dialog", { name: "Discard this mask?" });
+    await expect(question).toBeVisible();
+    await question.getByRole("button", { name: "Keep editing" }).click();
+    await expect(question).toBeHidden();
+    await expect(editor.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+    await editor.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await expect(question).toHaveCount(0);
+  });
+});

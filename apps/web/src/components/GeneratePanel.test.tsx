@@ -1901,6 +1901,50 @@ describe("GeneratePanel", () => {
     expect(target.querySelector('[data-testid="character-slot-A"]')?.textContent).toBe("A · empty");
   });
 
+  it("gives focus back to the control that opened the draft editor, the character drawer and the tag-group drawer when each closes", async () => {
+    setupPresets([defaultPreset]);
+    installCountingCrypto();
+    const target = await renderPanel();
+    // A press focuses the control it lands on, as in a browser; jsdom's click does not.
+    const press = async (button: HTMLElement) => act(async () => { button.focus(); button.click(); });
+    const focusIs = async (element: Element | null, label = "") => { try { await vi.waitFor(() => expect(document.activeElement).toBe(element)); } catch (error) { throw new Error(`focus step ${label}: active is ${(document.activeElement as HTMLElement | null)?.dataset?.testid ?? document.activeElement?.tagName}`); } };
+    const closeIn = async (testId: string) => {
+      const close = document.body.querySelector<HTMLButtonElement>(`[data-testid="${testId}"] [role="dialog"] button[aria-label="Close"]`);
+      await act(async () => { close!.click(); });
+    };
+
+    const add = target.querySelector<HTMLButtonElement>('[data-testid="btn-open-character-drawer"]')!;
+    await press(add);
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="character-drawer"]')).not.toBeNull());
+    // Done on a draft added from the drawer lands on the drawer's Unsaved character button.
+    const addDraftButton = document.body.querySelector<HTMLButtonElement>('[data-testid="btn-add-draft-character"]')!;
+    await press(addDraftButton);
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="character-modal"]')).not.toBeNull());
+    await clickInModal("btn-apply-draft");
+    await focusIs(addDraftButton, "done-from-drawer");
+    await closeIn("character-drawer");
+    await focusIs(add, "close-drawer");
+
+    // Done, and Escape, on a draft opened from its slot land on the slot's button.
+    const slot = target.querySelector<HTMLButtonElement>('[data-testid="character-draft-edit-A"]')!;
+    await press(slot);
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="character-modal"]')).not.toBeNull());
+    await clickInModal("btn-apply-draft");
+    await focusIs(slot, "done-from-slot");
+    await press(slot);
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="character-modal"]')).not.toBeNull());
+    await act(async () => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="btn-apply-draft"]')).toBeNull());
+    await focusIs(slot, "escape-from-slot");
+
+    // Closing the tag-group drawer lands on the button that opened it.
+    const tags = target.querySelector<HTMLButtonElement>('[data-testid="btn-toggle-tag-groups"]')!;
+    await press(tags);
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="tag-group-selector"]')).not.toBeNull());
+    await closeIn("tags-drawer");
+    await focusIs(tags, "close-tags");
+  });
+
   it("generates with an unsaved character whose tags reach the composed prompt like a card's and records it as a draft", async () => {
     const first = characterCard("char-first", "First", "silver hair");
     vi.mocked(listCharacters).mockResolvedValueOnce([first]);

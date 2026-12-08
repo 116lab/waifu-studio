@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Anchor, Button, Grid, Group, Kbd, Modal, Paper, Stack, Text, VisuallyHidden,
 } from "@mantine/core";
@@ -6,6 +6,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import "./gallery-image-viewer.css";
 import { ApiError, getJob, imageUrl, thumbnailUrl, type Album, type Job, type Preset } from "../api/client";
+import { RetouchOfferedContext } from "./CreateDrawerContext";
 import { LiveStatus } from "./LiveStatus";
 import { LazySurface, OpenAfterMount } from "./LazySurface";
 import { LazyDetailDialog, preloadDetailDialog } from "./lazySurfaces";
@@ -158,6 +159,8 @@ export default function GalleryImageViewer({
   } = useViewerZoom(step);
   const zoomTextId = useId();
   const detailReasonId = useId();
+  const retouchReasonId = useId();
+  const retouchOffered = useContext(RetouchOfferedContext);
 
   const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -383,11 +386,17 @@ export default function GalleryImageViewer({
   // Retouch for the image shown. On a phone it stands in the sheet's strip beside the handle, so it is in
   // reach with the details collapsed, and the details leave theirs out; elsewhere it is in the details.
   const retouchButton = job !== null && sourceIndex !== null
-    ? <Button {...busyAware} variant="light" className="gallery-viewer__retouch" aria-label={t("viewer.retouchLabel", { image: sourceIndex + 1 })} onClick={() => {
-      if (busy) return;
+    // A preset with no retouch workflow leaves it unavailable, focusable like the busy actions, with its reason.
+    ? <Button variant="light" className="gallery-viewer__retouch" aria-label={t("viewer.retouchLabel", { image: sourceIndex + 1 })}
+      aria-disabled={busy || !retouchOffered || undefined} data-disabled={busy || !retouchOffered || undefined}
+      aria-describedby={retouchOffered ? undefined : retouchReasonId} title={retouchOffered ? undefined : t("viewer.retouch.unavailable")} onClick={() => {
+      if (busy || !retouchOffered) return;
       onRetouch?.({ kind: "image", job_id: job.id, index: sourceIndex });
       onClose();
     }}>{t("viewer.retouch")}</Button>
+    : null;
+  const retouchNote = retouchButton !== null && !retouchOffered
+    ? <Text id={retouchReasonId} size="xs" c="dimmed" className="gallery-viewer__retouch-note" data-testid="retouch-unavailable">{t("viewer.retouch.unavailable")}</Text>
     : null;
 
   function reuse(current: Job) {
@@ -597,6 +606,7 @@ export default function GalleryImageViewer({
             }}>{t("viewer.detail")}</Button>}
         </>}
       </Group>
+      {!isPhone && retouchNote}
       {detailOffered && sourceIndex !== null && detailOptions === null
         && <Text id={detailReasonId} size="xs" c="dimmed" data-testid="detail-unavailable">{t("viewer.detail.unavailable")}</Text>}
     </Stack>
@@ -670,6 +680,7 @@ export default function GalleryImageViewer({
             </button>
             {retouchButton}
           </div>
+          {retouchNote}
           {/* The details render while expanded, or while a drag shows them on the way up. */}
           <div id={sheetBodyId} className="gallery-viewer__sheet-body" aria-label={t("viewer.details")} hidden={!infoOpen && sheetHeight === null}>
             {(infoOpen || sheetHeight !== null) && details}

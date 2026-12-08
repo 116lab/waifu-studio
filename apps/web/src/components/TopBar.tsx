@@ -186,19 +186,18 @@ const QueueRow = memo(function QueueRow({ job, selected, expanded, batchRunning,
       </span>
       <Stack gap={4} className="studio-queue-popover__body">
         <Text size="sm" className="studio-queue-popover__prompt" title={prompt}>{excerpt}</Text>
-        <Group justify="space-between" gap="xs" wrap="nowrap">
-          <Group gap={4} wrap="nowrap" className="studio-queue-popover__summary">
-            <Button size="xs" variant="subtle" color="gray" aria-expanded={expanded} aria-controls={expanded ? detailsId : undefined}
-              aria-label={t("queue.details.label", { prompt: excerpt === "" ? job.id : excerpt })}
-              rightSection={expanded ? <IconChevronUp size={14} aria-hidden="true" /> : <IconChevronDown size={14} aria-hidden="true" />}
-              onClick={() => onToggle(job.id)}>
-              {t("queue.details.toggle")}
-            </Button>
-            <Text size="xs" c="dimmed" truncate>
-              {job.preset ?? t("queue.preset.none")} · {job.state === "running"
-                ? t("queue.state.running") : t("queue.state.queued")}
-            </Text>
-          </Group>
+        <Text size="xs" c="dimmed" className="studio-queue-popover__state">
+          {job.preset ?? t("queue.preset.none")} · {job.state === "running"
+            ? t("queue.state.running") : t("queue.state.queued")}
+        </Text>
+        {/* Both buttons keep their labels whole on a line of their own; on a screen too narrow for the two, Cancel generation drops. */}
+        <Group justify="space-between" gap="xs" wrap="wrap" className="studio-queue-popover__actions">
+          <Button size="xs" variant="subtle" color="gray" aria-expanded={expanded} aria-controls={expanded ? detailsId : undefined}
+            aria-label={t("queue.details.label", { prompt: excerpt === "" ? job.id : excerpt })}
+            rightSection={expanded ? <IconChevronUp size={14} aria-hidden="true" /> : <IconChevronDown size={14} aria-hidden="true" />}
+            onClick={() => onToggle(job.id)}>
+            {t("queue.details.toggle")}
+          </Button>
           <Button size="xs" color="red" variant="light" disabled={batchRunning} onClick={() => onCancel(job.id)}>
             {t("queue.cancel")}
           </Button>
