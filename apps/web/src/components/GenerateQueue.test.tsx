@@ -137,7 +137,9 @@ describe("Generation queue", () => {
     await tick();
     vi.mocked(deleteJob).mockRejectedValueOnce(new ApiError(503, ["Cancellation unavailable"]));
     await click("Cancel generation"); await click("Cancel and delete");
-    expect(target.querySelector('[role="alert"]')?.textContent).toContain("Cancellation unavailable");
+    // The failure names the job as its row shows it and sits with the queue; the form, which only submits, has no error.
+    expect(queue().querySelector('[role="alert"]')?.textContent).toBe("Could not cancel “prompt-one” (preset-one): Cancellation unavailable");
+    expect(target.querySelector("form")!.querySelector('[role="alert"]')).toBeNull();
     expect(queue().textContent).toContain("Queue (2)");
     const pending = deferred<void>();
     vi.mocked(deleteJob).mockReturnValueOnce(pending.promise);

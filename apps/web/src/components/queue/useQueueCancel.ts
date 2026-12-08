@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { ApiError, deleteJob, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
 import type { GenerationQueueReport } from "./GenerationQueueContext";
 import type { useActiveJobs } from "./useActiveJobs";
 import { errorMessages } from "../requestError";
+import { rowExcerpt } from "./rowExcerpt";
 
 type QueueCancelOptions = Pick<
   ReturnType<typeof useActiveJobs>,
@@ -31,9 +32,12 @@ export function useQueueCancel({
   const [batchCancelIds, setBatchCancelIds] = useState<readonly string[] | null>(null);
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchNotice, setBatchNotice] = useState<Notice | null>(null);
+  const [cancelFailure, setCancelFailure] = useState<Notice | null>(null);
   const batchOpenerRef = useRef<HTMLElement | null>(null);
   const batchFallbackRef = useRef<() => readonly (HTMLElement | null)[]>(() => []);
   const batchFocusPending = useRef(false);
+  // A line about a job that was in the queue has nothing left to explain once the queue is empty, as a batch's result.
+  useEffect(() => { if (jobs.length === 0) setCancelFailure(null); }, [jobs.length]);
   const queueHeadingRef = useRef<HTMLHeadingElement>(null);
   const setQueueSelected = useCallback((id: string, selected: boolean) => setSelectedQueueIds((previous) => {
     const next = new Set(previous);
@@ -58,6 +62,7 @@ export function useQueueCancel({
     batchConfirming: batchCancelIds !== null,
     batchRunning,
     batchNotice,
+    cancelFailure,
   };
 
   /** Cancels and deletes an active job; a 404 means it is already gone. Only a queued job when asked. */
@@ -77,18 +82,34 @@ export function useQueueCancel({
     deletedCallback.current?.(id);
   }
 
+  /**
+   * The job a failed cancel names, as its popover row shows it: the prompt, or the job's id when it has none, and
+   * the preset. The job is read before the request, since a poll may drop it from the queue while that runs.
+   */
+  function cancelFailureNotice(job: Job | undefined, id: string, error: unknown): Notice {
+    const reasons = errorMessages(error);
+    const reason = reasons.reduce((first, second) => ({ key: "apiError.joined", params: { first, second } }));
+    const excerpt = job === undefined ? "" : rowExcerpt(job);
+    return {
+      key: "queue.cancel.failed",
+      params: { prompt: excerpt === "" ? id : excerpt, preset: job?.preset ?? { key: "queue.preset.none" }, error: reason },
+    };
+  }
+
   async function cancelGeneration() {
     if (cancelId === null || cancellingRef.current) return;
     const id = cancelId;
+    const named = activeJobsRef.current.get(id);
     cancellingRef.current = true;
     setCancelling(true);
-    setErrors([]);
+    setCancelFailure(null);
     try {
       await deleteActiveJob(id);
       if (!mountedRef.current) return;
       forgetDeletedJob(id);
     } catch (error) {
-      if (mountedRef.current) setErrors(errorMessages(error));
+      // Shown with the queue, not in the Create form, which only submits and may be shut.
+      if (mountedRef.current) setCancelFailure(cancelFailureNotice(named, id, error));
     } finally {
       cancellingRef.current = false;
       if (mountedRef.current) { setCancelling(false); setCancelId(null); }
@@ -132,6 +153,7 @@ export function useQueueCancel({
     setBatchRunning(true);
     setErrors([]);
     setBatchNotice(null);
+    setCancelFailure(null);
     let cancelled = 0;
     let kept = 0;
     let failed = 0;
@@ -184,6 +206,7 @@ export function useQueueCancel({
     batchCancelIds,
     batchRunning,
     batchNotice,
+    cancelFailure,
     setBatchNotice,
     batchOpenerRef,
     batchFallbackRef,

@@ -33,6 +33,7 @@ export const zhHant: Catalog = {
   "queue.confirm.title": "要取消這個工作嗎？工作會被刪除。",
   "queue.confirm.keep": "保留工作",
   "queue.confirm.delete": "取消並刪除",
+  "queue.cancel.failed": "無法取消工作「{prompt}」（{preset}）：{error}",
   "queue.select": "選取：{prompt}",
   "queue.details.toggle": "詳細資料",
   "queue.details.label": "詳細資料：{prompt}",

@@ -54,14 +54,16 @@ export function QueueBatchActions({ queue, fallback }: {
 }
 
 /**
- * The last batch's result. It stays mounted with the queue, also while empty, so a result that
+ * The last batch's result, or why the last single cancel failed. It stays mounted with the queue, also while empty, so a result that
  * appears in it is announced; a live region added with its text is often not.
  */
 export function QueueBatchNotice({ queue, className }: { queue: GenerationQueueReport; className?: string }) {
   const { t } = useI18n();
+  const notice = queue.cancelFailure ?? queue.batchNotice;
   return (
-    <Text size="xs" aria-live="polite" aria-atomic="true" className={className}>
-      {queue.batchNotice === null ? null : formatNotice(t, queue.batchNotice)}
+    <Text size="xs" aria-live="polite" aria-atomic="true" role={queue.cancelFailure === null ? undefined : "alert"}
+      c={queue.cancelFailure === null ? undefined : "red"} className={className}>
+      {notice === null ? null : formatNotice(t, notice)}
     </Text>
   );
 }

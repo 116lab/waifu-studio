@@ -34,6 +34,7 @@ export const en = {
   "queue.confirm.title": "Cancel this job? It will be deleted.",
   "queue.confirm.keep": "Keep job",
   "queue.confirm.delete": "Cancel and delete",
+  "queue.cancel.failed": "Could not cancel “{prompt}” ({preset}): {error}",
   "queue.select": "Select: {prompt}",
   "queue.details.toggle": "Details",
   "queue.details.label": "Details: {prompt}",

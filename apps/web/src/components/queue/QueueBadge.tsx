@@ -8,6 +8,7 @@ import { inputText } from "../jobs/inputText";
 import type { GenerationQueueReport } from "./GenerationQueueContext";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
 import { QueueRowDetails } from "./QueueRowDetails";
+import { rowExcerpt } from "./rowExcerpt";
 import { CLICK_SWALLOW_MS } from "./queuePopoverTiming";
 
 /** Restore the badge only when the exiting popover still owns focus or focus fell to the page. */
@@ -85,7 +86,7 @@ const QueueRow = memo(function QueueRow({ job, selected, expanded, batchRunning,
   const { t } = useI18n();
   const detailsId = useId();
   const prompt = inputText(job.inputs.prompt);
-  const excerpt = prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt;
+  const excerpt = rowExcerpt(job);
   return (
     <Box component="li" className="studio-queue-popover__row" data-popover-row={job.id}>
       {/* The running row leaves the checkbox column empty, so the prompts line up. */}
@@ -200,6 +201,10 @@ export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | 
     onReuse(job);
   }, [onReuse]);
   useEffect(() => { if (!opened) setExpandedId(null); }, [opened]);
+  // A cancel that failed says so in the popover, which the confirmation had closed and which a shut Create form cannot
+  // stand in for, so a new failure opens it; focus then goes to its heading, as on any opening.
+  const cancelFailure = queue?.cancelFailure ?? null;
+  useEffect(() => { if (cancelFailure !== null) setOpened(true); }, [cancelFailure]);
   return (
     // While the batch confirmation is open over it, a click there is not a click outside: the popover
     // stays open, so the batch's result line shows in it and focus can come back to it.

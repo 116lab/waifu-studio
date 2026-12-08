@@ -23,6 +23,11 @@ export interface GenerationQueueReport {
   batchRunning: boolean;
   /** The last batch's result when a job was kept or failed, until the next batch or an empty queue. */
   batchNotice: Notice | null;
+  /**
+   * Why the last single-job cancel failed, naming the job as its row shows it, until the next cancel, a batch,
+   * or an empty queue. A new one opens the top bar's popover, so it is seen with the form shut.
+   */
+  cancelFailure: Notice | null;
 }
 
 /** The jobs still queued, oldest first, and those of them ticked: what the batch counts and sends. */
