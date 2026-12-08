@@ -317,7 +317,7 @@ describe("gallery screens in Traditional Chinese", () => {
     expect(englishWords(gallery.querySelector(".gallery-toolbar")!)).toEqual([]);
   });
 
-  it("the selection bar, the Add to album menu and the undo toast are translated", async () => {
+  it("the selection bar, the Add to album dialog and the undo toast are translated", async () => {
     const gallery = await renderGallery();
     await click(buttonNamed("選取", gallery));
     expect(buttonNamed("結束選取", gallery)?.getAttribute("aria-pressed")).toBe("true");
@@ -327,11 +327,13 @@ describe("gallery screens in Traditional Chinese", () => {
     expect(buttonNamed("移到垃圾桶", bar)).toBeDefined();
     expect(buttonNamed("清除", bar)).toBeDefined();
     await click(buttonNamed("加入相簿 ▾", bar));
-    const menu = bar.querySelector<HTMLElement>('[role="menu"][aria-label="加入相簿"]')!;
+    const menu = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(menu.textContent).toContain("加入相簿");
     expect(menu.textContent).toContain("加入 1 個工作的所有圖片");
     expect(buttonNamed(ALBUM, menu)?.getAttribute("title")).toBe(ALBUM);
     expect(buttonNamed("新增相簿…", menu)).toBeDefined();
     expect(englishWords(bar)).toEqual([]);
+    expect(englishWords(menu)).toEqual([]);
 
     await click(buttonNamed(ALBUM, menu));
     const added = Array.from(gallery.querySelectorAll<HTMLElement>('[role="status"]')).map(status => status.textContent);
@@ -541,7 +543,7 @@ describe("gallery messages across a language switch", () => {
     await click(buttonNamed("選取", gallery));
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j4"]'));
     await click(buttonNamed("加入相簿 ▾", gallery));
-    await click(buttonNamed(ALBUM, gallery.querySelector<HTMLElement>('[role="menu"]')!));
+    await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     expect(statuses()).toContain(`已將 1 張圖片加入「${ALBUM}」`);
     await switchLocale();
     expect(statuses()).toContain(`Added 1 image to ${ALBUM}`);
@@ -551,7 +553,7 @@ describe("gallery messages across a language switch", () => {
     albumAddFailure = "empty";
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j5"]'));
     await click(buttonNamed("加入相簿 ▾", gallery));
-    await click(buttonNamed(ALBUM, gallery.querySelector<HTMLElement>('[role="menu"]')!));
+    await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     const alert = () => gallery.querySelector<HTMLElement>('[role="alert"]')?.textContent;
     expect(alert()).toBe("j5 第 1 張圖片：相簿操作失敗。");
     await switchLocale();
@@ -595,7 +597,7 @@ describe("gallery messages across a language switch", () => {
     await click(buttonNamed("選取", gallery));
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j4"]'));
     await click(buttonNamed("加入相簿 ▾", gallery));
-    await click(buttonNamed(ALBUM, gallery.querySelector<HTMLElement>('[role="menu"]')!));
+    await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     expect(gallery.querySelector('[role="alert"]')?.textContent).toBe("j4 第 1 張圖片：backend unavailable");
     expect(Array.from(gallery.querySelectorAll('[role="status"]'), status => status.textContent)).toContain(`已將 0 張圖片加入「${ALBUM}」`);
   });
@@ -631,7 +633,7 @@ describe("errors without text of their own", () => {
     await click(buttonNamed("選取", gallery));
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j4"]'));
     await click(buttonNamed("加入相簿 ▾", gallery));
-    await click(buttonNamed(ALBUM, gallery.querySelector<HTMLElement>('[role="menu"]')!));
+    await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     expect(alerts(gallery)).toEqual(["j4 第 1 張圖片：相簿操作失敗。"]);
     expect(gallery.textContent).not.toContain("API request failed");
   });

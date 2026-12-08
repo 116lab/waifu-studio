@@ -353,18 +353,18 @@ for (const viewport of [
       await page.getByRole("button", { name: "Select", exact: true }).click();
       await page.getByRole("button", { name: "done-24 succeeded, anime · 1girl, smile, view details", exact: true }).click();
       await selectionBar(page).getByRole("button", { name: "Add to album ▾" }).click();
-      const menu = page.getByRole("menu", { name: "Add to album" });
+      const menu = page.getByRole("dialog", { name: "Add to album" });
       await expect(menu).toBeVisible();
       await expectInsideViewport(menu, viewport);
-      const longItem = menu.getByRole("menuitem", { name: longAlbumName });
+      const longItem = menu.getByRole("button", { name: longAlbumName });
       await expect(longItem).toHaveAttribute("title", longAlbumName);
       const clipped = await longItem.locator(".gallery-picker-name").evaluate((name: HTMLElement) => ({
         overflow: getComputedStyle(name).textOverflow,
         cut: name.scrollWidth > name.clientWidth,
       }));
       expect(clipped).toEqual({ overflow: "ellipsis", cut: true });
-      // Every item, including the last, can be scrolled into view inside the menu and clicked.
-      const last = menu.getByRole("menuitem", { name: "New album…" });
+      // Every item, including the last, can be scrolled into view inside the dialog and clicked.
+      const last = menu.getByRole("button", { name: "New album…" });
       await last.scrollIntoViewIfNeeded();
       await expectInsideViewport(last, viewport);
     });

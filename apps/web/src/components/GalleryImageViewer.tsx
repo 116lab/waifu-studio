@@ -33,6 +33,9 @@ export type GalleryViewerEntry = {
   url?: string;
 };
 
+/** How long a Copy button reads Copied. */
+const COPIED_MS = 2000;
+
 export type GalleryViewerSource = "all" | "album" | "unfiled" | "favorites" | "trash";
 
 /**
@@ -121,6 +124,10 @@ export default function GalleryImageViewer({
   const [loadError, setLoadError] = useState<Notice | null>(null);
   const [actionError, setActionError] = useState<Notice | null>(null);
   const [copyError, setCopyError] = useState<Notice | null>(null);
+  // The Copy button whose copy has just worked, which reads Copied for a moment.
+  const [copied, setCopied] = useState<string | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
   // The image whose Detail form is open, or null.
   const [detailImage, setDetailImage] = useState<number | null>(null);
   // The control that opened the Detail form. The form is unmounted as it closes, so Mantine's own focus
@@ -262,6 +269,8 @@ export default function GalleryImageViewer({
     setLoadError(null);
     setActionError(null);
     setCopyError(null);
+    clearTimeout(copiedTimer.current);
+    setCopied(null);
     setAlbumFocus(null);
     applyZoom(null);
     setActiveImageIndex(entry.imageIndex);
@@ -313,11 +322,15 @@ export default function GalleryImageViewer({
     onClose();
   }
 
-  async function copy(text: string) {
+  async function copy(text: string, id: string) {
     setCopyError(null);
+    clearTimeout(copiedTimer.current);
+    setCopied(null);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(text);
+      setCopied(id);
+      copiedTimer.current = setTimeout(() => setCopied(null), COPIED_MS);
     } catch {
       setCopyError({ key: "viewer.copyBlocked" });
     }
@@ -527,11 +540,12 @@ export default function GalleryImageViewer({
   const details = job === null ? <Text role="status">{t("viewer.loadingDetails")}</Text> : <Stack gap="sm">
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Text fw={600}>{t("viewer.settings")}</Text>
-      <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => void copy(recipeText(job))}>{t("viewer.copySettings")}</Button>
+      <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => void copy(recipeText(job), "settings")}>{copied === "settings" ? t("common.copied") : t("viewer.copySettings")}</Button>
     </Group>
     {actionError && <Text role="alert" c="red">{formatNotice(t, actionError)}</Text>}
     {copyError && <Text role="alert">{formatNotice(t, copyError)}</Text>}
-    <JobParameters job={job} search={onSearch === undefined ? undefined : searchFor} copy={text => void copy(text)} />
+    <LiveStatus text={copied === null ? "" : t("common.copied")} />
+    <JobParameters job={job} search={onSearch === undefined ? undefined : searchFor} copy={(text, id) => void copy(text, id)} copied={copied} />
     {albumsImage !== null && image && <ImageAlbums key={albumsImage} job={job} albums={albums} imageIndex={image.index}
       focusFirst={albumFocus === albumsImage} onFocused={() => setAlbumFocus(null)} onChanged={(albumId, change) => {
         onChanged();

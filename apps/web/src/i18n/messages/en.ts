@@ -67,6 +67,7 @@ export const en = {
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.copy": "Copy",
+  "common.copied": "Copied",
   "common.retry": "Retry",
   "common.none": "none",
   "common.requestFailed": "Request failed.",

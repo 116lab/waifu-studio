@@ -145,9 +145,9 @@ function button(text: string, scope: ParentNode = document.body) {
   return found;
 }
 async function click(text: string) { await act(async () => { button(text).click(); await flush(); }); await vi.waitFor(() => expect(document.querySelector("[data-lazy-surface-pending]")).toBeNull()); }
-/** Picks an album in the selection bar's Add to album menu, which a sidebar entry of the same name does not answer for. */
+/** Picks an album in the selection bar's Add to album dialog, which a sidebar entry of the same name does not answer for. */
 async function pickAlbum(name: string) {
-  const item = Array.from(document.body.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')).find(element => element.textContent?.trim() === name)!;
+  const item = Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"] button')).find(element => element.textContent?.trim() === name)!;
   await act(async () => { item.click(); await flush(); });
   await vi.waitFor(() => expect(document.querySelector("[data-lazy-surface-pending]")).toBeNull());
 }
@@ -340,6 +340,35 @@ describe("Gallery batch", () => {
       await flush();
     });
     expect(container.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(0);
+  });
+
+  it("the selection bar's Add to album is the tile picker's dialog: Escape closes it alone, focus returns to its button, and it never reopens by itself", async () => {
+    await render([{ ...job(2), images: [makeJobImage(0)] }, { ...job(1), images: [makeJobImage(0)] }], [], undefined, 30, {}, null,
+      [{ id: "a", name: "Favorites", item_count: 0, created_at: "2026-01-01" }]);
+    const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]');
+    const escape = async (target: Element) => { await act(async () => { target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await flush(); }); };
+    await click("Select"); await clickLabel("Select job j2");
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    await click("Add to album ▾");
+    expect(dialog()?.textContent).toContain("Add all images of 1 job");
+    // The dialog asks only for the album, as the selection already says which images.
+    expect(Array.from(dialog()!.querySelectorAll("button"), value => value.textContent?.trim()).filter(Boolean)).toEqual(["Favorites", "New album…"]);
+    await escape(dialog()!);
+    expect(dialog()).toBeNull();
+    expect(container.querySelector(".gallery-selection-bar")?.textContent).toContain("1 selected");
+    expect(document.activeElement).toBe(button("Add to album ▾"));
+    // Escape with the dialog closed clears the selection, and the next selection finds no dialog.
+    await escape(button("Add to album ▾"));
+    expect(container.querySelector(".gallery-selection-bar")).toBeNull();
+    await clickLabel("Select job j1");
+    expect(dialog()).toBeNull();
+    // Adding closes the dialog and, the selection bar being gone, leaves focus in the gallery, not on the page body.
+    await click("Add to album ▾");
+    await pickAlbum("Favorites");
+    expect(dialog()).toBeNull();
+    expect(container.querySelector(".gallery-selection-bar")).toBeNull();
+    await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(container.contains(document.activeElement)).toBe(true);
   });
 
   it("plain clicks toggle another tile when selection is active outside Select mode in jobs and albums", async () => {

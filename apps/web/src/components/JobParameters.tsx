@@ -14,10 +14,12 @@ import { copyRowButton, copyRowText, detailLines, parameterValue, ratingLabel } 
  * value a button that searches the gallery for it, and `copy` adds Copy buttons beside the seed and the prompts;
  * without them the values are plain text.
  */
-export function JobParameters({ job, search, copy }: {
+export function JobParameters({ job, search, copy, copied }: {
   job: Job;
   search?: (values: Partial<FilterValues>) => void;
-  copy?: (text: string) => void;
+  /** Copies a value; `id` names its button, which `copied` then shows as done for a moment. */
+  copy?: (text: string, id: string) => void;
+  copied?: string | null;
 }) {
   const { t } = useI18n();
   const sourceStored = hasSourceImage(job);
@@ -31,9 +33,9 @@ export function JobParameters({ job, search, copy }: {
       : <Anchor component="button" type="button" fz="inherit" ta="left" className="gallery-viewer__search" aria-label={label} onClick={() => search(values)}>{text}</Anchor>;
   }
 
-  function copyButton(text: string): ReactNode {
+  function copyButton(text: string, id: string): ReactNode {
     return copy === undefined ? null
-      : <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => copy(text)}>{t("common.copy")}</Button>;
+      : <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => copy(text, id)}>{copied === id ? t("common.copied") : t("common.copy")}</Button>;
   }
 
   /**
@@ -59,15 +61,15 @@ export function JobParameters({ job, search, copy }: {
           ? searchButton(job.preset, t("viewer.searchPreset", { preset: job.preset }), { preset: job.preset })
           : job.preset ?? t("common.none")}</Text>
         <Text><Text span fw={600}>{t("viewer.label.model")}</Text> {parameterValue(job, "model", t)}</Text>
-        <Group gap="xs" align="flex-start" wrap="nowrap"><Text style={copyRowText}><Text span fw={600}>{t("viewer.label.seed")}</Text> {parameterValue(job, "seed", t)}</Text>{copyButton(parameterValue(job, "seed", t))}</Group>
+        <Group gap="xs" align="flex-start" wrap="nowrap"><Text style={copyRowText}><Text span fw={600}>{t("viewer.label.seed")}</Text> {parameterValue(job, "seed", t)}</Text>{copyButton(parameterValue(job, "seed", t), "seed")}</Group>
         <Text><Text span fw={600}>{t("viewer.label.steps")}</Text> {parameterValue(job, "steps", t)}</Text>
         <Text><Text span fw={600}>{t("viewer.label.cfg")}</Text> {parameterValue(job, "cfg", t)}</Text>
         {size !== null && <Text><Text span fw={600}>{t("viewer.label.size")}</Text> {t("viewer.size", size)}</Text>}
-        <Group gap="xs" align="flex-start" wrap="nowrap"><Text style={{ ...copyRowText, overflowWrap: "anywhere" }}><Text span fw={600}>{t("viewer.label.prompt")}</Text> {parameterValue(job, "prompt", t)}</Text>{copyButton(parameterValue(job, "prompt", t))}</Group>
+        <Group gap="xs" align="flex-start" wrap="nowrap"><Text style={{ ...copyRowText, overflowWrap: "anywhere" }}><Text span fw={600}>{t("viewer.label.prompt")}</Text> {parameterValue(job, "prompt", t)}</Text>{copyButton(parameterValue(job, "prompt", t), "prompt")}</Group>
         {regionParts(job)?.map((part, index) => (
-          <Group key={index} gap="xs" align="flex-start" wrap="nowrap"><Text style={{ ...copyRowText, overflowWrap: "anywhere" }}><Text span fw={600}>{index === 0 ? t("viewer.label.leftPrompt") : t("viewer.label.rightPrompt")}</Text> {part || t("viewer.emptyPrompt")}</Text>{copyButton(part)}</Group>
+          <Group key={index} gap="xs" align="flex-start" wrap="nowrap"><Text style={{ ...copyRowText, overflowWrap: "anywhere" }}><Text span fw={600}>{index === 0 ? t("viewer.label.leftPrompt") : t("viewer.label.rightPrompt")}</Text> {part || t("viewer.emptyPrompt")}</Text>{copyButton(part, `prompt-${index}`)}</Group>
         ))}
-        <Group gap="xs" align="flex-start" wrap="nowrap"><Text style={{ ...copyRowText, overflowWrap: "anywhere" }}><Text span fw={600}>{t("viewer.label.negativePrompt")}</Text> {parameterValue(job, "negative_prompt", t)}</Text>{copyButton(parameterValue(job, "negative_prompt", t))}</Group>
+        <Group gap="xs" align="flex-start" wrap="nowrap"><Text style={{ ...copyRowText, overflowWrap: "anywhere" }}><Text span fw={600}>{t("viewer.label.negativePrompt")}</Text> {parameterValue(job, "negative_prompt", t)}</Text>{copyButton(parameterValue(job, "negative_prompt", t), "negative")}</Group>
         {job.settings !== null && job.settings !== undefined && <>
           <Text><Text span fw={600}>{job.settings.version === 2 && job.settings.characters.some((character) => (character.tag_groups ?? []).length > 0) ? t("viewer.label.tagGroupsShared") : t("viewer.label.tagGroups")}</Text>{job.settings.tag_groups.length === 0 && ` ${t("common.none")}`}</Text>
           {tagGroupLines(job.settings.tag_groups)}

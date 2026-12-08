@@ -66,6 +66,7 @@ export const zhHant: Catalog = {
   "common.cancel": "取消",
   "common.close": "關閉",
   "common.copy": "複製",
+  "common.copied": "已複製",
   "common.retry": "重試",
   "common.none": "無",
   "common.requestFailed": "操作失敗。",

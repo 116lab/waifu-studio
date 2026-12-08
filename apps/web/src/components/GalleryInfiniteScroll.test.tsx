@@ -69,9 +69,9 @@ function buttonNamed(text: string): HTMLButtonElement {
   return button;
 }
 async function click(text: string) { const button = buttonNamed(text); await act(async () => { button.click(); await flush(); }); }
-/** Picks an album in the selection bar's Add to album menu, which a sidebar entry of the same name does not answer for. */
+/** Picks an album in the selection bar's Add to album dialog, which a sidebar entry of the same name does not answer for. */
 async function pickAlbum(name: string) {
-  const item = Array.from(document.body.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')).find(element => element.textContent?.trim() === name)!;
+  const item = Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"] button')).find(element => element.textContent?.trim() === name)!;
   await act(async () => { item.click(); await flush(); });
 }
 async function named(label: string) { await act(async () => { document.body.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click(); await flush(); }); }

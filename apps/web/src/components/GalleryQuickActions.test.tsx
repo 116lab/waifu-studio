@@ -1199,7 +1199,7 @@ describe("Gallery notices in quick succession", () => {
     await click(checkbox("job:s1"));
     const bar = container!.querySelector<HTMLElement>(".gallery-selection-bar")!;
     await press(bar, "Add to album ▾");
-    await press(bar.querySelector<HTMLElement>('[role="menu"]')!, "Keep");
+    await press(dialog("Add to album")!, "Keep");
     const brief = () => container!.querySelector(".gallery-area .gallery-views > .gallery-notices .brief-notice");
     expect(brief()?.textContent).toBe("Added 1 image to Keep");
     // It asks nothing: no button, and no live region of its own, for the result is announced by the status.
@@ -1217,7 +1217,7 @@ describe("Gallery notices in quick succession", () => {
     await click(checkbox("job:s1"));
     const bar = container!.querySelector<HTMLElement>(".gallery-selection-bar")!;
     await press(bar, "Add to album ▾");
-    await press(bar.querySelector<HTMLElement>('[role="menu"]')!, "Keep");
+    await press(dialog("Add to album")!, "Keep");
     // The toast has the place, and the status says the result.
     expect(container!.querySelector(".brief-notice")).toBeNull();
     expect(container!.querySelector(".gallery-result-status")?.textContent).toBe("Added 1 image to Keep");
@@ -1232,7 +1232,7 @@ describe("Gallery notices in quick succession", () => {
     await click(checkbox("job:s1"));
     const bar = container!.querySelector<HTMLElement>(".gallery-selection-bar")!;
     await press(bar, "Add to album ▾");
-    await press(bar.querySelector<HTMLElement>('[role="menu"]')!, "Keep");
+    await press(dialog("Add to album")!, "Keep");
     expect(container!.querySelector(".brief-notice")).not.toBeNull();
     await choose("job:m3", "Move job to trash (3 images)");
     expect(container!.querySelector(".brief-notice")).toBeNull();

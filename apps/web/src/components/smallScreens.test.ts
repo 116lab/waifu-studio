@@ -74,11 +74,14 @@ describe("small screens", () => {
     expect(declaration(desktop, ".studio-gallery-column", "overflow-y")).toBe("auto");
   });
 
-  it("scrolls the tabs sideways inside their own row, keeps the menu beside them, and has no fade, mask or column left", () => {
+  it("scrolls the tabs sideways inside their own row, keeps the menu beside them, fades only the edge where tabs are out of sight, and has no album row or column left", () => {
     expect(declaration(galleryCss, ".gallery-view-tabs__scroller", "overflow-x")).toBe("auto");
     expect(declaration(galleryCss, ".gallery-view-tabs__scroller", "min-width")).toBe("0");
     expect(declaration(galleryCss, ".gallery-view-tab,\n.gallery-view-more", "flex")).toBe("none");
-    expect(galleryCss).not.toContain("mask-image");
+    // The fade is a mask on the row, drawn only where the row reports hidden tabs, so it takes no taps and a row that fits has none.
+    expect(declaration(galleryCss, ".gallery-view-tabs__scroller[data-fade-end]", "mask-image")).toContain("transparent");
+    expect(declaration(galleryCss, ".gallery-view-tabs__scroller[data-fade-start]", "mask-image")).toContain("transparent");
+    expect(() => declaration(galleryCss, ".gallery-view-tabs__scroller", "mask-image")).toThrow();
     expect(galleryCss).not.toContain("gallery-sidebar");
     expect(galleryCss).not.toContain("gallery-album-sidebar");
     expect(galleryCss).not.toContain("gallery-row-fade");

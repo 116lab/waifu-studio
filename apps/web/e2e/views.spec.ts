@@ -145,6 +145,17 @@ for (const language of languages) {
           const cut = await tab(name).evaluate((element) => element.scrollWidth > element.clientWidth + 1);
           expect(cut, `${name} is cut off`).toBe(false);
         }
+        // Where the row cannot show every tab it fades at its end, so the user can tell that it scrolls; where it can, it does not.
+        const fade = await p.evaluate(() => {
+          const scroller = document.querySelector<HTMLElement>(".gallery-view-tabs__scroller")!;
+          return {
+            overflows: scroller.scrollWidth > scroller.clientWidth + 1,
+            marked: scroller.hasAttribute("data-fade-end"),
+            mask: getComputedStyle(scroller).maskImage,
+          };
+        });
+        expect(fade.marked).toBe(fade.overflows);
+        expect(fade.mask.includes("gradient")).toBe(fade.overflows);
         // A tab chosen is wholly in view in its row, however far the row had to scroll.
         await press(tab(language.tabs[3]!));
         await expect(tab(language.tabs[3]!)).toHaveAttribute("aria-current", "true");
