@@ -380,6 +380,23 @@ describe("Models panel", () => {
     expect(dialog().textContent).toContain("Could not refresh; showing the last known state.");
   });
 
+  it("offers Retry beside a failed first load and shows the list once it answers", async () => {
+    let reads = 0;
+    await mountPage(async () => {
+      reads += 1;
+      return reads === 1 ? jsonResponse({}, 503) : jsonResponse(listing([model()]));
+    });
+    await clickButton("Models");
+    await waitForAlertText("Unable to read the model list.");
+    const alert = dialog().querySelector('[role="alert"]');
+    // The alert holds the message only; Retry stands beside it.
+    expect(alert?.textContent).toBe("Unable to read the model list.");
+    await clickButton("Retry", dialog());
+    await waitForText("style-model.safetensors");
+    expect(modelGets()).toHaveLength(2);
+    expect(dialog().textContent).not.toContain("Unable to read the model list.");
+  });
+
   it("stops after three consecutive poll failures and Refresh restarts polling", async () => {
     vi.useFakeTimers();
     let reads = 0;

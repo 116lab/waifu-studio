@@ -133,6 +133,12 @@ subject: apps/web/e2e/reverse-tags.spec.ts
   This is a coordinator call, not an owner decision.
   The catalog's existing words keep the tool consistent with the screens the user already knows; 「可疑」 would read as suspicious rather than as a borderline rating; and the README section is found by its English heading, so the message keeps it.
   - vitest: `apps/web/src/components/ReverseTagsDrawer.test.tsx > Reverse tags > is translated into Traditional Chinese while tags and the model name stay as written`
+- When an analysis fails after the image was sent, whether by an api error, by the network or by a tagger that stayed busy through every retry, the drawer's alert holds the message, with a “Retry” / 「重試」 button beside it that sends the same image again; an image refused before any request, for its type or size, has no Retry, because sending it again would be refused again. The api's “tagger not available” answers keep their own notice.
+  This is a coordinator call, not an owner decision.
+  The user had to choose the same file again by hand after a failure that a second try often clears, as a network blip or a tagger that was busy a moment too long.
+  - vitest: `apps/web/src/components/ReverseTagsDrawer.test.tsx > Reverse tags > offers Retry for an analysis that failed after it was sent, and sends the same image again`
+  - vitest: `apps/web/src/components/ReverseTagsDrawer.test.tsx > Reverse tags > offers no Retry for an image that was refused before it was sent`
+
 
 ## Unobserved
 - No real WD14 model has been run by the suite: the real adapter runs tiny hand-written models, and the rest of the engine runs a fake session. Whether a given user's model gives sensible tags, and how long an analysis takes on the CPU, are not observed. Direction: misses.

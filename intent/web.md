@@ -2737,6 +2737,15 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > starts the full time again for a higher version, and stands still while not active`
   - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > keeps the time left in a clock the caller holds when the notice is mounted again`
   - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > does not hold a hover that was let go while the notice was away`
+- `ui/StatusBlock` is the one way the tool drawers, dialogs and gallery views say that they are loading, that a load failed, or that there is nothing to list. Loading is a polite status with a spinner, which the Models drawer and the Extend dialog's “Loading image dimensions…” use, so the latter now has a role; an error is an alert in red that holds the message only, with a “Retry” / 「重試」 button beside it where the surface can ask again (the tag group selector's load, the Models list's load, the Reverse tags analysis), which the Models list also offers after it gave up polling; and an empty state is plain text, as a dimmed line (the open album's, the Albums page's), a centred title (Unfiled) or a dashed box with a mark and a hint (All jobs and Trash). The wording of every state is unchanged. The empty Favorites keeps its own guidance (see the Favorites intent), and the gallery's loading lines and the album list's and item list's errors, which already have Retry, are not moved to it yet.
+  This is a coordinator call under the owner's 2026-12-08 decision D1 (「y」): the same three states were drawn five ways, and a failed load of the tag groups or the model list left the user to close and reopen the drawer.
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > says loading in a polite status`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > says an error in an alert that holds the message only, with Retry beside it when it can be asked again`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > offers no Retry without a way to ask again`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > says empty in plain text, as a block with a hint, or framed`
+  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > offers Retry beside a failed first load and shows the list once it answers`
+  - vitest: `apps/web/src/components/retouch/ExtendDialog.test.tsx > ExtendDialog > says it is loading the image's dimensions in a polite status until they are known`
+  - vitest: `apps/web/src/components/GalleryArea.test.tsx > GalleryArea > shows an empty state when there are no jobs`
 
 ## Rejected
 - Calling ComfyUI directly from the browser: it would bypass the api's job records, input

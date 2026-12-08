@@ -18,6 +18,7 @@ import { analyzeTags, ApiError, type TagAnalysis, type TagScore } from "../api/c
 import { formatNotice, NoticeError, useI18n, type Locale, type Notice } from "../i18n";
 import { apiErrorNotice, requestError } from "./requestError";
 import { copiedTag, promptTag, RATING_ORDER, tagsPrompt } from "./reverseTags";
+import { StatusBlock } from "./ui/StatusBlock";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACCEPT = "image/png,image/jpeg,image/webp";
@@ -35,7 +36,8 @@ type Analysis =
   | { kind: "retrying" }
   | { kind: "done"; result: TagAnalysis }
   | { kind: "unavailable"; folder: boolean; reason: Notice | undefined }
-  | { kind: "error"; error: Notice };
+  // `retry` is the image whose analysis failed after it was sent, so that it can be sent again.
+  | { kind: "error"; error: Notice; retry?: File };
 
 /** Busy by its code, or by a bare 429 such as the gateway's own refusal. */
 function isBusy(error: unknown): boolean {
@@ -199,9 +201,9 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
       if (error instanceof ApiError && (error.code === "tagger_unavailable" || error.code === "tagger_folder_unavailable")) {
         setAnalysis({ kind: "unavailable", folder: error.code === "tagger_folder_unavailable", reason: apiErrorNotice(error) });
       } else if (isBusy(error)) {
-        setAnalysis({ kind: "error", error: { key: "apiError.tagger_busy" } });
+        setAnalysis({ kind: "error", error: { key: "apiError.tagger_busy" }, retry: file });
       } else {
-        setAnalysis({ kind: "error", error: requestError(error, "reverseTags.failed") });
+        setAnalysis({ kind: "error", error: requestError(error, "reverseTags.failed"), retry: file });
       }
     } finally {
       if (pending.current === controller) pending.current = null;
@@ -283,7 +285,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
           </Alert>
         )}
         {analysis.kind === "error" && (
-          <Text size="sm" c="red" role="alert" style={{ overflowWrap: "anywhere" }}>{formatNotice(t, analysis.error)}</Text>
+          <StatusBlock kind="error" size="sm" onRetry={analysis.retry === undefined ? undefined : () => void analyze(analysis.retry!)}>{formatNotice(t, analysis.error)}</StatusBlock>
         )}
 
         {result !== null && (

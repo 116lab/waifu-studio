@@ -37,6 +37,8 @@ const context = {
 
 class FakeImage {
   static size = { width: 100, height: 80 };
+  /** While set, the image never finishes loading. */
+  static held = false;
   naturalWidth = FakeImage.size.width;
   naturalHeight = FakeImage.size.height;
   onload: ((event: Event) => void) | null = null;
@@ -45,7 +47,7 @@ class FakeImage {
 
   set src(value: string) {
     this.currentSrc = value;
-    queueMicrotask(() => this.onload?.(new Event("load")));
+    if (!FakeImage.held) queueMicrotask(() => this.onload?.(new Event("load")));
   }
 
   get src(): string { return this.currentSrc; }
@@ -53,7 +55,7 @@ class FakeImage {
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
 
-async function renderDialog(maskExists = false, sourceUrl = "blob:extend-source") {
+async function renderDialog(maskExists = false, sourceUrl = "blob:extend-source", waitForSize = true) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -72,8 +74,10 @@ async function renderDialog(maskExists = false, sourceUrl = "blob:extend-source"
       </AppProviders>,
     );
   });
-  await vi.waitFor(() => expect(document.body.querySelector('[data-testid="extend-size"]')?.textContent)
-    .not.toContain("Loading image dimensions"));
+  if (waitForSize) {
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="extend-size"]')?.textContent)
+      .not.toContain("Loading image dimensions"));
+  }
   return { onApply, onClose };
 }
 
@@ -148,6 +152,18 @@ afterEach(async () => {
 });
 
 describe("ExtendDialog", () => {
+  it("says it is loading the image's dimensions in a polite status until they are known", async () => {
+    FakeImage.held = true;
+    try {
+      await renderDialog(false, "blob:extend-source", false);
+      const size = () => document.body.querySelector<HTMLElement>('[data-testid="extend-size"]');
+      expect(size()?.getAttribute("role")).toBe("status");
+      expect(size()?.textContent).toBe("Loading image dimensions…");
+    } finally {
+      FakeImage.held = false;
+    }
+  });
+
   it("shows defaults and keeps side, percentage buttons, pixels, blend, and size in sync", async () => {
     await renderDialog();
     expect(document.body.querySelector('[role="group"][aria-label="Extension amount presets"]')).not.toBeNull();

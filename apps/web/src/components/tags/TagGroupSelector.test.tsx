@@ -334,6 +334,39 @@ describe("TagGroupSelector", () => {
     expect(container.querySelector('[data-testid="tag-group-tg-1"]')).not.toBeNull();
   });
 
+  it("says a failed load of the groups in an alert with Retry, and loads them when Retry is pressed", async () => {
+    let failing = true;
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) =>
+      failing && String(input).includes("/tag-groups") && (init?.method ?? "GET") === "GET"
+        ? response({ detail: "Tag groups are unavailable", code: "unavailable" }, 503)
+        : answer(input, init));
+    await act(async () => {
+      root.render(
+        <AppProviders>
+          <TagGroupSelector selectedIds={[]} onSelectedIdsChange={vi.fn()} defaultOpened={true} />
+        </AppProviders>,
+      );
+    });
+    await flush();
+
+    // The prompt packs' own warning is another alert, which the harness's unhandled route raises.
+    const loadAlerts = () => Array.from(container.querySelectorAll('[role="alert"]'))
+      .filter((alert) => alert.closest('[data-testid="prompt-pack-warning"]') === null);
+    expect(loadAlerts()).toHaveLength(1);
+    expect(loadAlerts()[0]?.textContent).not.toBe("");
+    expect(container.textContent).not.toContain("Cel Shading");
+    const retry = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Retry");
+    expect(retry).toBeDefined();
+
+    failing = false;
+    await act(async () => { retry!.click(); });
+    await flush();
+    expect(loadAlerts()).toHaveLength(0);
+    expect(container.textContent).toContain("Cel Shading");
+    expect(Array.from(container.querySelectorAll("button")).some((button) => button.textContent === "Retry")).toBe(false);
+  });
+
   it("manages tag groups: creates, edits, and deletes with confirmation", async () => {
     const onGroupsChange = vi.fn<(next: TagGroup[]) => void>();
     const reported = () => onGroupsChange.mock.lastCall?.[0] ?? [];

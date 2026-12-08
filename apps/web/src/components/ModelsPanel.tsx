@@ -8,7 +8,6 @@ import {
   Button,
   Drawer,
   Group,
-  Loader,
   Modal,
   Paper,
   Progress,
@@ -30,6 +29,7 @@ import {
 } from "../api/client";
 import { formatNotice, hasMessage, useI18n, type Notice, type Translate } from "../i18n";
 import { apiErrorMessage } from "./requestError";
+import { StatusBlock } from "./ui/StatusBlock";
 import {
   CopyableCommand,
   formatGibibytes,
@@ -429,12 +429,9 @@ export default function ModelsPanel({
               </Alert>
             )}
             {loading ? (
-              <Group role="status" gap="sm">
-                <Loader size="sm" />
-                <Text>{t("models.loading")}</Text>
-              </Group>
+              <StatusBlock kind="loading">{t("models.loading")}</StatusBlock>
             ) : loadError ? (
-              <Text role="alert">{t("models.loadFailed")}</Text>
+              <StatusBlock kind="error" onRetry={() => fetchModels(true)}>{t("models.loadFailed")}</StatusBlock>
             ) : models !== null && models.models.length === 0 ? (
               <Text>{t("models.empty")}</Text>
             ) : models !== null ? (
