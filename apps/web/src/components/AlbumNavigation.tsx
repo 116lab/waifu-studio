@@ -27,8 +27,8 @@ function tabbableNeighbour(from: HTMLElement, step: 1 | -1): HTMLElement | null 
   return index < 0 ? null : tabbable[index + step] ?? null;
 }
 
-/** Brings a chosen tab wholly into view: on a phone the row of tabs scrolls sideways inside itself. */
-function reveal(event: MouseEvent<HTMLElement>) {
+/** Brings a chosen or focused tab wholly into view: on a phone the row of tabs scrolls sideways inside itself. */
+function reveal(event: { currentTarget: HTMLElement }) {
   event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
@@ -78,7 +78,7 @@ export function ViewTabs({ view, trashSelected, trashCount, onSelect, onSelectTr
     <div ref={scroller} className="gallery-view-tabs__scroller" onScroll={measure}
       data-fade-start={hidden.start || undefined} data-fade-end={hidden.end || undefined}>
       {TABS.map(tab => <Button key={tab} className={`gallery-nav-item gallery-view-tab gallery-view-tab--${tab}`} variant={view === tab ? "light" : "subtle"}
-        aria-current={view === tab ? "true" : undefined} onClick={event => { reveal(event); onSelect(tab); }}>
+        aria-current={view === tab ? "true" : undefined} onFocus={reveal} onClick={event => { reveal(event); onSelect(tab); }}>
         <span>{viewLabel(tab, t)}</span>
       </Button>)}
     </div>

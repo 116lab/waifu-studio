@@ -399,7 +399,7 @@ describe("Gallery search", () => {
     await click(named("Select image 3 for job u1"));
     await click(named("Select image 1 for job u2"));
     const bar = named("Selection actions");
-    await click(button("Add to album ▾", bar));
+    await click(button("Add to album…", bar));
     expect(addToAlbumDialog().textContent).toContain("Add 2 images");
     await click(button(ALBUM, addToAlbumDialog()));
     expect(calls.filter(call => call.method === "PUT").map(call => call.path)).toEqual(["/albums/a1/items/u1/2", "/albums/a1/items/u2/0"]);
@@ -725,7 +725,7 @@ describe("Gallery search after review", () => {
     await click(button("Select", container!));
     const grid = named("Unfiled images", container!);
     await act(async () => { grid.dispatchEvent(new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true })); await flush(); });
-    await click(button("Add to album ▾", named("Selection actions")));
+    await click(button("Add to album…", named("Selection actions")));
     await click(button(ALBUM, addToAlbumDialog()));
     expect(calls.filter(call => call.method === "PUT")).toHaveLength(24);
     expect(container!.textContent).not.toContain("Every image is in an album.");
@@ -733,7 +733,7 @@ describe("Gallery search after review", () => {
     expect(lastJobQuery()).toEqual({ limit: "24", unfiled: "true" });
     // The last unfiled image filed, its job leaves the list and nothing is left to load.
     await click(named("Select image 1 for job u1"));
-    await click(button("Add to album ▾", named("Selection actions")));
+    await click(button("Add to album…", named("Selection actions")));
     await click(button(ALBUM, addToAlbumDialog()));
     expect(tiles()).toEqual([]);
     expect(container!.querySelector('[aria-label="Unfiled images"]')).toBeNull();
@@ -793,7 +793,7 @@ describe("Gallery search after review", () => {
     await click(button("Select", container!));
     const grid = named("Unfiled images", container!);
     await act(async () => { grid.dispatchEvent(new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true })); await flush(); });
-    await click(button("Add to album ▾", named("Selection actions")));
+    await click(button("Add to album…", named("Selection actions")));
     await click(button(ALBUM, addToAlbumDialog()));
   }
 

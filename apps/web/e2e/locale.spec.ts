@@ -432,8 +432,8 @@ for (const viewport of viewports) {
       await expect(bar).toContainText("已選取 1 項");
       await expectInsideViewport(bar, viewport);
       expect(await labelProblems(bar)).toEqual([]);
-      await bar.getByRole("button", { name: "加入相簿 ▾" }).click();
-      const menu = page.getByRole("menu", { name: "加入相簿" });
+      await bar.getByRole("button", { name: "加入相簿…" }).click();
+      const menu = page.getByRole("dialog", { name: "加入相簿" });
       await expect(menu).toBeVisible();
       await expectInsideViewport(menu, viewport);
       expect(await labelProblems(menu)).toEqual([]);

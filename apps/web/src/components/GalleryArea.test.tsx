@@ -662,9 +662,10 @@ describe("GalleryArea", () => {
     expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
   });
 
-  it("View keeps the search that is applied: the failed job shows in the viewer after the matches, and the grid still lists only the matches", async () => {
+  /** Searches for "kw", then has the failure notice ask to view a failed job that the search does not list. */
+  async function viewFailureUnderSearch(reason: string, searchLabel: string) {
     const match = job("succeeded", { id: "kw-match", inputs: { prompt: "kw" }, images: [makeJobImage()] });
-    const failed = job("failed", { id: "notice-failure", error: "Kept search reason.", inputs: { prompt: "other" } });
+    const failed = job("failed", { id: "notice-failure", error: reason, inputs: { prompt: "other" } });
     const jobPaths: string[] = [];
     const fetchMock = vi.fn<FetchMock>((input) => {
       const path = String(input);
@@ -678,27 +679,57 @@ describe("GalleryArea", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const target = await renderGallery({}, fetchMock);
+    const searchBox = () => target.querySelector<HTMLInputElement>(`input[aria-label="${searchLabel}"]`)!;
     await act(async () => {
-      const box = target.querySelector<HTMLInputElement>('input[aria-label="Search prompts and tags"]')!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box, "kw");
-      box.dispatchEvent(new Event("input", { bubbles: true }));
-      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(searchBox(), "kw");
+      searchBox().dispatchEvent(new Event("input", { bubbles: true }));
+      searchBox().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       await flushRequests();
     });
     await vi.waitFor(() => expect(jobPaths.at(-1)).toContain("q=kw"));
     jobPaths.length = 0;
-
     await rerenderGallery({ failureJobToView: failed });
-    await vi.waitFor(() => expect(dialogContaining("Kept search reason.")).not.toBeNull());
+    await vi.waitFor(() => expect(dialogContaining(reason)).not.toBeNull());
     await act(async () => { await flushRequests(); });
+    return { target, jobPaths, searchBox };
+  }
+
+  it("View keeps the search that is applied: the failed job shows in the viewer after the matches, and the grid still lists only the matches", async () => {
+    const { target, jobPaths, searchBox } = await viewFailureUnderSearch("Kept search reason.", "Search prompts and tags");
     // The list read for the viewer is the searched one, never the unfiltered All jobs.
     expect(jobPaths.length).toBeGreaterThan(0);
     expect(jobPaths.every(path => path.includes("q=kw"))).toBe(true);
-    expect(target.querySelector<HTMLInputElement>('input[aria-label="Search prompts and tags"]')!.value).toBe("kw");
+    expect(searchBox().value).toBe("kw");
     // The failed job is added after the match the filtered list holds, and is the one shown.
     await vi.waitFor(() => expect(dialogContaining("Kept search reason.")?.textContent).toContain("2 / 2"));
     expect(target.querySelector('[aria-label^="notice-failure "]')).toBeNull();
     expect(target.querySelector('[aria-label^="kw-match "]')).not.toBeNull();
+  });
+
+  it("the viewer says a failed job is not in the current search or filters, and Clear filters drops them and the note", async () => {
+    const { jobPaths, searchBox } = await viewFailureUnderSearch("Noted reason.", "Search prompts and tags");
+    const viewer = () => dialogContaining("Noted reason.")!;
+    await vi.waitFor(() => expect(viewer().textContent).toContain("Not in the current search or filters"));
+    // The note belongs to that job: the match before it has none.
+    await act(async () => { viewer().querySelector<HTMLButtonElement>('[aria-label="Previous image"]')!.click(); await flushRequests(); });
+    expect(dialogContaining("Image viewer")?.textContent).not.toContain("Not in the current search or filters");
+    await act(async () => { dialogContaining("Image viewer")!.querySelector<HTMLButtonElement>('[aria-label="Next image"]')!.click(); await flushRequests(); });
+    jobPaths.length = 0;
+    await act(async () => { buttonWithText(viewer(), "Clear filters").click(); await flushRequests(); });
+    expect(searchBox().value).toBe("");
+    expect(viewer().textContent).not.toContain("Not in the current search or filters");
+    await vi.waitFor(() => expect(jobPaths.some(path => !path.includes("q=kw"))).toBe(true));
+  });
+
+  it("the viewer's note that a job is outside the search reads in Traditional Chinese", async () => {
+    window.localStorage.setItem("waifu.locale", "zh-Hant");
+    try {
+      await viewFailureUnderSearch("中文原因。", "搜尋提示詞與標籤");
+      await vi.waitFor(() => expect(dialogContaining("中文原因。")?.textContent).toContain("不在目前的搜尋或篩選結果內"));
+      expect(buttonWithText(dialogContaining("中文原因。")!, "清除篩選")).toBeDefined();
+    } finally {
+      window.localStorage.removeItem("waifu.locale");
+    }
   });
 
   it("toggles the info panel with the button and the i key", async () => {

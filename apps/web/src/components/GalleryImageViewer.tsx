@@ -66,7 +66,7 @@ export default function GalleryImageViewer({
   opened = true,
   sessionId, entries, index, sourceView, albums, onIndexChange, onClose,
   onChanged, onImageFiled, onImageUnfiled, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onTrash, onRestore, onDelete, undo, onUndo, notice, announce,
-  isFavorite, isFavoritePending, onFavorite, onSearch, presets, onDetailCreated,
+  isFavorite, isFavoritePending, onFavorite, onSearch, presets, onDetailCreated, outsideFilters,
 }: {
   opened?: boolean;
   sessionId: number;
@@ -116,6 +116,11 @@ export default function GalleryImageViewer({
   presets?: readonly Preset[] | null;
   /** A detail job was created from the viewer's Detail form; the viewer then closes. */
   onDetailCreated?: (job: Job) => void;
+  /**
+   * A job the viewer was opened on that the search and filters applied do not list, as a failure notice's View
+   * can lead to; the viewer says so while it shows that job, and Clear drops the search and filters.
+   */
+  outsideFilters?: { jobId: string; onClear: () => void };
 }) {
   const { t } = useI18n();
   useEffect(() => { preloadDetailDialog(); }, []);
@@ -488,6 +493,10 @@ export default function GalleryImageViewer({
   }
 
   const imageColumn = <Stack h="100%" gap="xs">
+    {outsideFilters !== undefined && entry?.jobId === outsideFilters.jobId && <Group gap="xs" wrap="wrap" justify="center" role="status" className="gallery-viewer__outside">
+      <Text size="xs" c="dimmed">{t("viewer.outsideFilters")}</Text>
+      <Button size="compact-xs" variant="light" onClick={outsideFilters.onClear}>{t("gallery.filters.clearFilters")}</Button>
+    </Group>}
     {/* The Undo toast sits between Previous and Next, in a slot as tall as they are that stays in the row
         while empty, so the canvas below keeps its size and the image is never covered as the toast comes and goes. */}
     <div className="gallery-viewer__navbox">

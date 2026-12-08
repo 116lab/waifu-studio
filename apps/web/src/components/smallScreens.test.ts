@@ -82,6 +82,11 @@ describe("small screens", () => {
     expect(declaration(galleryCss, ".gallery-view-tabs__scroller[data-fade-end]", "mask-image")).toContain("transparent");
     expect(declaration(galleryCss, ".gallery-view-tabs__scroller[data-fade-start]", "mask-image")).toContain("transparent");
     expect(() => declaration(galleryCss, ".gallery-view-tabs__scroller", "mask-image")).toThrow();
+    // On a phone the tabs' padding is 10 px a side: the empty run between two labels, two paddings and the 4 px gap, is 24 px,
+    // under the 28 px (1.75rem) fade, so a label always lies under the fade wherever the row's edge falls.
+    const phone = /@media \(max-width: 47\.999em\) \{\s*\.gallery-view-tab\.mantine-Button-root \{([^}]*)\}/.exec(galleryCss)?.[1] ?? "";
+    expect(declaration(`.tab {${phone}}`, ".tab", "padding-inline")).toBe("var(--mantine-spacing-xs)");
+    expect(declaration(galleryCss, ".gallery-view-tabs__scroller", "gap")).toBe("0.25rem");
     expect(galleryCss).not.toContain("gallery-sidebar");
     expect(galleryCss).not.toContain("gallery-album-sidebar");
     expect(galleryCss).not.toContain("gallery-row-fade");

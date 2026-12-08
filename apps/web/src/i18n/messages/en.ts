@@ -165,7 +165,7 @@ export const en = {
     one: "Move {count} job to trash",
     other: "Move {count} jobs to trash",
   },
-  "gallery.selection.addToAlbum": "Add to album ▾",
+  "gallery.selection.addToAlbum": "Add to album…",
   "gallery.selection.addToAlbumMenu": "Add to album",
   "gallery.selection.addAllImages": {
     one: "Add all images of {count} job",
@@ -423,6 +423,7 @@ export const en = {
   "viewer.label.detailStep": "Detail {step}:",
   "viewer.details": "Details",
   "viewer.copyBlocked": "Copy is blocked here; select the text instead",
+  "viewer.outsideFilters": "Not in the current search or filters",
   "viewer.deletedElsewhere": "This job was deleted elsewhere (404).",
   "viewer.confirm.body": "1 job and all its images will be deleted for good. This cannot be undone.",
   "viewer.shortcuts": "Shortcuts",

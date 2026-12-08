@@ -662,14 +662,14 @@ describe("Gallery favorites", () => {
     await click(tile("image:s1:0")!.querySelector('[role="checkbox"]'));
     await click(tile("image:m3:2")!.querySelector('[role="checkbox"]'));
     const bar = container!.querySelector<HTMLElement>(".gallery-selection-bar")!;
-    expect(Array.from(bar.querySelectorAll("button"), item => item.textContent)).toEqual(["Remove from favorites", "Add to album ▾", "Move 2 jobs to trash", "Clear"]);
-    await click(button("Add to album ▾", bar));
+    expect(Array.from(bar.querySelectorAll("button"), item => item.textContent)).toEqual(["Remove from favorites", "Add to album…", "Move 2 jobs to trash", "Clear"]);
+    await click(button("Add to album…", bar));
     expect(dialog("Add to album")!.textContent).toContain("Add 2 images");
     // Escape closes the dialog alone: the selection stays, focus is back on the bar's button and the dialog does not return by itself.
     await act(async () => { dialog("Add to album")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await flush(); });
     expect(dialog("Add to album")).toBeNull();
     expect(container!.querySelector(".gallery-selection-bar")).not.toBeNull();
-    expect(focused()).toBe(button("Add to album ▾", bar));
+    expect(focused()).toBe(button("Add to album…", bar));
 
     await click(button("Remove from favorites", bar));
     expect(marks()).toEqual(["DELETE /jobs/s1/images/0/favorite", "DELETE /jobs/m3/images/2/favorite"]);
@@ -1236,7 +1236,7 @@ describe("Gallery home", () => {
     await openFavorites();
     // m3's first image is a favorite and in no album: file it from Favorites, whose action is not in Unfiled to apply.
     await click(tile("image:m3:0")!.querySelector('[role="checkbox"]'));
-    await click(button("Add to album ▾", container!.querySelector(".gallery-selection-bar")!));
+    await click(button("Add to album…", container!.querySelector(".gallery-selection-bar")!));
     await click(button("Keep", dialog("Add to album")!));
     expect(changes).toContain("PUT /albums/a1/items/m3/0");
     unfiled = { m3: [1], s2: [0] };

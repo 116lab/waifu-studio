@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { appendLog, EMPTY_LOG } from "./jobLog";
 import GalleryArea from "./GalleryArea";
 import { AppProviders } from "../theme";
 import type { Job } from "../api/client";
@@ -207,7 +208,7 @@ describe("Gallery batch", () => {
       expect(getComputedStyle(shown).position).toBe("fixed");
       expect(getComputedStyle(shown).bottom).toBe("var(--gallery-selection-bar-bottom)");
       expect(shown.textContent).toContain("1 selected");
-      expect(Array.from(shown.querySelectorAll("button"), value => value.textContent?.trim())).toEqual(["Add to album ▾", "Move to trash", "Clear"]);
+      expect(Array.from(shown.querySelectorAll("button"), value => value.textContent?.trim())).toEqual(["Add to album…", "Move to trash", "Clear"]);
       expect(gallery.contains(shown)).toBe(true);
       expect(gallery.contains(button("Load more"))).toBe(true);
       expect(getComputedStyle(gallery).paddingBottom).toBe("var(--gallery-selection-bar-space)");
@@ -349,26 +350,52 @@ describe("Gallery batch", () => {
     const escape = async (target: Element) => { await act(async () => { target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await flush(); }); };
     await click("Select"); await clickLabel("Select job j2");
     expect(document.body.querySelector('[role="menu"]')).toBeNull();
-    await click("Add to album ▾");
+    await click("Add to album…");
     expect(dialog()?.textContent).toContain("Add all images of 1 job");
     // The dialog asks only for the album, as the selection already says which images.
     expect(Array.from(dialog()!.querySelectorAll("button"), value => value.textContent?.trim()).filter(Boolean)).toEqual(["Favorites", "New album…"]);
     await escape(dialog()!);
     expect(dialog()).toBeNull();
     expect(container.querySelector(".gallery-selection-bar")?.textContent).toContain("1 selected");
-    expect(document.activeElement).toBe(button("Add to album ▾"));
+    expect(document.activeElement).toBe(button("Add to album…"));
     // Escape with the dialog closed clears the selection, and the next selection finds no dialog.
-    await escape(button("Add to album ▾"));
+    await escape(button("Add to album…"));
     expect(container.querySelector(".gallery-selection-bar")).toBeNull();
     await clickLabel("Select job j1");
     expect(dialog()).toBeNull();
     // Adding closes the dialog and, the selection bar being gone, leaves focus in the gallery, not on the page body.
-    await click("Add to album ▾");
+    await click("Add to album…");
     await pickAlbum("Favorites");
     expect(dialog()).toBeNull();
     expect(container.querySelector(".gallery-selection-bar")).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
     expect(container.contains(document.activeElement)).toBe(true);
+  });
+
+  it("the selection bar's Add to album dialog closes when the selection is emptied from outside, by a deletion elsewhere or a new search", async () => {
+    const rows = [{ ...job(2), images: [makeJobImage(0)] }, { ...job(1), images: [makeJobImage(0)] }];
+    await render(rows, [], undefined, 30, {}, null, [{ id: "a", name: "Favorites", item_count: 0, created_at: "2026-01-01" }]);
+    const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]');
+    // The queue reports the selected job deleted.
+    await click("Select"); await clickLabel("Select job j2");
+    await click("Add to album…");
+    expect(dialog()).not.toBeNull();
+    await act(async () => { root.render(<AppProviders><GalleryArea initialView="all" queueDeletedJobIds={appendLog(EMPTY_LOG, ["j2"])} /></AppProviders>); await flush(); });
+    expect(container.querySelector(".gallery-selection-bar")).toBeNull();
+    expect(dialog()).toBeNull();
+    // A search applied meanwhile clears the selection through the gallery itself.
+    await clickLabel("Select job j1");
+    await click("Add to album…");
+    expect(dialog()).not.toBeNull();
+    await act(async () => {
+      const box = container.querySelector<HTMLInputElement>('input[aria-label="Search prompts and tags"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box, "zzz");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await flush();
+    });
+    expect(container.querySelector(".gallery-selection-bar")).toBeNull();
+    expect(dialog()).toBeNull();
   });
 
   it("plain clicks toggle another tile when selection is active outside Select mode in jobs and albums", async () => {
@@ -432,7 +459,7 @@ describe("Gallery batch", () => {
       [{ id: "a", name: "Favorites", item_count: 1, created_at: "2026-01-01" }], [existing]);
     const initialAlbumReads = requests("GET").filter(([path]) => path === "/albums").length;
     await click("Select"); await selectAllInGrid();
-    await click("Add to album ▾");
+    await click("Add to album…");
     expect(document.body.textContent).toContain("Add all images of 2 jobs");
     expect(document.body.textContent).toContain("New album…");
     heldAlbumItemPath = "/albums/a/items/j2/0";
@@ -453,7 +480,7 @@ describe("Gallery batch", () => {
   it("Add to album creates a new album and adds every image from the selected job", async () => {
     await render([{ ...job(1), images: [makeJobImage(0), makeJobImage(2)] }]);
     await click("Select"); await clickLabel("Select job j1");
-    await click("Add to album ▾"); await click("New album…");
+    await click("Add to album…"); await click("New album…");
     const nameInput = document.body.querySelector<HTMLInputElement>(".mantine-TextInput-input")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(nameInput, "Collection");

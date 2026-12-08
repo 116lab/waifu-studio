@@ -164,7 +164,7 @@ export const zhHant: Catalog = {
     one: "將 {count} 個工作移到垃圾桶",
     other: "將 {count} 個工作移到垃圾桶",
   },
-  "gallery.selection.addToAlbum": "加入相簿 ▾",
+  "gallery.selection.addToAlbum": "加入相簿…",
   "gallery.selection.addToAlbumMenu": "加入相簿",
   "gallery.selection.addAllImages": {
     one: "加入 {count} 個工作的所有圖片",
@@ -422,6 +422,7 @@ export const zhHant: Catalog = {
   "viewer.label.detailStep": "細修 {step}：",
   "viewer.details": "詳細資料",
   "viewer.copyBlocked": "這裡無法複製，請改為選取文字",
+  "viewer.outsideFilters": "不在目前的搜尋或篩選結果內",
   "viewer.deletedElsewhere": "這個工作已在別處刪除（404）。",
   "viewer.confirm.body": "1 個工作及其所有圖片將永久刪除，且無法復原。",
   "viewer.shortcuts": "快捷鍵",

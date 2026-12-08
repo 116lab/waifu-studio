@@ -212,7 +212,7 @@ for (const viewport of viewports) {
       await expect(bar).toBeVisible();
       await expect(bar).toHaveCSS("position", "fixed");
       await expect(bar).toContainText("1 selected");
-      for (const name of ["Add to album ▾", "Move to trash", "Clear"]) {
+      for (const name of ["Add to album…", "Move to trash", "Clear"]) {
         await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
       }
 
@@ -251,7 +251,7 @@ const views = [
     name: "All jobs",
     open: async (_page: Page) => {},
     tile: "done-24 succeeded, anime · 1girl, smile, view details",
-    actions: ["Add to album ▾", "Move to trash", "Clear"],
+    actions: ["Add to album…", "Move to trash", "Clear"],
   },
   {
     name: "an album with a long name",
@@ -352,7 +352,7 @@ for (const viewport of [
     test("stays inside the viewport and ends a long album name in an ellipsis with the full name as its title", async ({ page }) => {
       await page.getByRole("button", { name: "Select", exact: true }).click();
       await page.getByRole("button", { name: "done-24 succeeded, anime · 1girl, smile, view details", exact: true }).click();
-      await selectionBar(page).getByRole("button", { name: "Add to album ▾" }).click();
+      await selectionBar(page).getByRole("button", { name: "Add to album…" }).click();
       const menu = page.getByRole("dialog", { name: "Add to album" });
       await expect(menu).toBeVisible();
       await expectInsideViewport(menu, viewport);

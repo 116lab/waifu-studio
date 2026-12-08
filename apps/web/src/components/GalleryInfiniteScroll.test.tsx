@@ -241,7 +241,7 @@ describe("Gallery infinite scroll", () => {
     await click("Select");
     const grid = container.querySelector<HTMLElement>('[aria-label="Unfiled images"]')!;
     await act(async () => { grid.dispatchEvent(new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true })); await flush(); });
-    await click("Add to album ▾");
+    await click("Add to album…");
     await pickAlbum("Favorites");
     // The end is in view while the filing runs, and stays in view as the list empties.
     await scrolledToEnd();
@@ -265,7 +265,7 @@ describe("Gallery infinite scroll", () => {
     await click("Select");
     const grid = container.querySelector<HTMLElement>('[aria-label="Unfiled images"]')!;
     await act(async () => { grid.dispatchEvent(new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true })); await flush(); });
-    await click("Add to album ▾");
+    await click("Add to album…");
     await pickAlbum("Favorites");
     await scrolledToEnd();
     const before = paths.length;

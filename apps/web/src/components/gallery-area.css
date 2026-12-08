@@ -257,6 +257,14 @@
   padding-inline: var(--mantine-spacing-xs);
 }
 
+/* On a phone the tabs sit closer, so the empty run between two labels, both paddings and the gap, is
+   shorter than the row's fade and a label always lies under it wherever the row's edge falls. */
+@media (max-width: 47.999em) {
+  .gallery-view-tab.mantine-Button-root {
+    padding-inline: var(--mantine-spacing-xs);
+  }
+}
+
 /* The album cards: cover, name and count, as many to a row as fit, two on a phone. */
 .gallery-album-cards {
   display: grid;

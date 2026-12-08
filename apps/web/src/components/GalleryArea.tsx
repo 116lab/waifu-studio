@@ -75,8 +75,8 @@ interface GalleryAreaProps {
   onFailureJobViewed?: () => void;
 }
 
-/** An open viewer; `opener` is the key of the tile that opened it. */
-type ViewerSession = { id: number; entries: GalleryViewerEntry[]; index: number; source: GalleryViewerSource; opener: string };
+/** An open viewer; `opener` is the key of the tile that opened it, `outsideFilters` the id of a job it shows that the search does not list. */
+type ViewerSession = { id: number; entries: GalleryViewerEntry[]; index: number; source: GalleryViewerSource; opener: string; outsideFilters?: string };
 /** Images waiting for the album the new album dialog creates, and the tile that asked, if one did. */
 type PendingAlbumAdd = { targets: ImageTarget[]; fromTile?: TileFocus };
 type TilePicker = TileAlbumRequest & { fromTile: TileFocus };
@@ -612,6 +612,11 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     setSelectionPicker(null);
     clearSelection();
   }
+
+  // A selection emptied from outside, as by jobs deleted elsewhere, takes the bar's Add to album dialog with it.
+  useEffect(() => {
+    if (selectedKeys.size === 0 && selectionPicker !== null) setSelectionPicker(null);
+  }, [selectedKeys, selectionPicker]);
 
   // A new search shows other tiles, so a selection made under the last one would act on hidden ones.
   const searchedKey = useRef(filters.key);
@@ -1306,11 +1311,13 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     }
     const entries = jobEntries(gridJobs);
     let index = entries.findIndex(entry => entry.jobId === pending.jobId);
+    // A job the search or filters do not list is added after their entries, and the viewer says so.
+    const outside = index < 0 && filters.any;
     if (index < 0) {
       entries.push(...jobEntries([pending.job]));
       index = entries.length - jobEntries([pending.job]).length;
     }
-    if (viewer?.id === pending.sessionId) setViewer({ ...viewer, entries, index, source: "all" });
+    if (viewer?.id === pending.sessionId) setViewer({ ...viewer, entries, index, source: "all", outsideFilters: outside ? pending.jobId : undefined });
     pendingFailureViewer.current = null;
   }, [isJobsView, paging.requestStamp, paging.loadedStamp, error, loading, jobs, viewer]);
   // Every tile of the view in order, also those that cannot be selected, for focus after a removal.
@@ -1897,6 +1904,10 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       onSearch={searchFromViewer}
       onReuse={onReuse} onRegenerate={onRegenerate} onGenerateVariations={onGenerateVariations} onUseSource={onUseSource} onRetouch={(source) => onRetouch?.(source)} onTrash={moveViewerJobToTrash} onRestore={restoreViewerJob} onDelete={deleteViewerJob}
       presets={presets} onDetailCreated={onDetailCreated}
+      outsideFilters={viewer.outsideFilters === undefined ? undefined : {
+        jobId: viewer.outsideFilters,
+        onClear: () => { filters.clearAll(); setViewer(current => current === null ? current : { ...current, outsideFilters: undefined }); },
+      }}
       undo={toast === null ? undefined : undoToast} onUndo={() => { if (toast) void undo(toast); }}
       notice={toast === null ? briefNotice : undefined} announce={{ toast: viewerSays("toast") ? toastText : "", result: viewerSays("result") ? resultText : "" }}
       isFavorite={(job, imageIndex) => marks.isFavorite(job.id, imageIndex, job.images.find(image => image.index === imageIndex)?.favorite)}

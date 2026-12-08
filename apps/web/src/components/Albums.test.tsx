@@ -365,6 +365,19 @@ describe("Albums", () => {
     }
   });
 
+  it("a tab that takes keyboard focus is scrolled wholly into the row, as a pressed one is", async () => {
+    const reveal = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
+    try {
+      await setup();
+      await render();
+      await act(async () => { viewTabs()[2]!.focus(); });
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+      expect(reveal.mock.contexts.at(-1)).toBe(viewTabs()[2]);
+    } finally {
+      reveal.mockRestore();
+    }
+  });
+
   it("the tabs name the views, with Trash in the menu, and the Albums page lists a card for each album with its cover, name and count; a card opens the album, whose breadcrumb leads back, and All jobs restores the jobs", async () => {
     await setup();
     albums[0].cover = { job_id: "old", image_index: 2, url: "/jobs/old/images/2", thumbnail_url: "/jobs/old/images/2/thumbnail", width: null, height: null };

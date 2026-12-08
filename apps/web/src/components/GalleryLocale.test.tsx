@@ -326,7 +326,7 @@ describe("gallery screens in Traditional Chinese", () => {
     expect(bar.textContent).toContain("已選取 1 項");
     expect(buttonNamed("移到垃圾桶", bar)).toBeDefined();
     expect(buttonNamed("清除", bar)).toBeDefined();
-    await click(buttonNamed("加入相簿 ▾", bar));
+    await click(buttonNamed("加入相簿…", bar));
     const menu = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(menu.textContent).toContain("加入相簿");
     expect(menu.textContent).toContain("加入 1 個工作的所有圖片");
@@ -542,7 +542,7 @@ describe("gallery messages across a language switch", () => {
     const statuses = () => Array.from(gallery.querySelectorAll<HTMLElement>('[role="status"]'), status => status.textContent);
     await click(buttonNamed("選取", gallery));
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j4"]'));
-    await click(buttonNamed("加入相簿 ▾", gallery));
+    await click(buttonNamed("加入相簿…", gallery));
     await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     expect(statuses()).toContain(`已將 1 張圖片加入「${ALBUM}」`);
     await switchLocale();
@@ -552,7 +552,7 @@ describe("gallery messages across a language switch", () => {
     // An error without text of its own shows the fallback, inside the per-image message.
     albumAddFailure = "empty";
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j5"]'));
-    await click(buttonNamed("加入相簿 ▾", gallery));
+    await click(buttonNamed("加入相簿…", gallery));
     await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     const alert = () => gallery.querySelector<HTMLElement>('[role="alert"]')?.textContent;
     expect(alert()).toBe("j5 第 1 張圖片：相簿操作失敗。");
@@ -596,7 +596,7 @@ describe("gallery messages across a language switch", () => {
     const gallery = await renderGallery();
     await click(buttonNamed("選取", gallery));
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j4"]'));
-    await click(buttonNamed("加入相簿 ▾", gallery));
+    await click(buttonNamed("加入相簿…", gallery));
     await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     expect(gallery.querySelector('[role="alert"]')?.textContent).toBe("j4 第 1 張圖片：backend unavailable");
     expect(Array.from(gallery.querySelectorAll('[role="status"]'), status => status.textContent)).toContain(`已將 0 張圖片加入「${ALBUM}」`);
@@ -632,7 +632,7 @@ describe("errors without text of their own", () => {
     const gallery = await renderGallery();
     await click(buttonNamed("選取", gallery));
     await click(gallery.querySelector<HTMLElement>('[aria-label="選取工作 j4"]'));
-    await click(buttonNamed("加入相簿 ▾", gallery));
+    await click(buttonNamed("加入相簿…", gallery));
     await click(buttonNamed(ALBUM, document.body.querySelector<HTMLElement>('[role="dialog"]')!));
     expect(alerts(gallery)).toEqual(["j4 第 1 張圖片：相簿操作失敗。"]);
     expect(gallery.textContent).not.toContain("API request failed");
