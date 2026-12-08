@@ -9,8 +9,8 @@ import App from "../App";
 // How much a polling tick of a long queue renders. The queue's popover rows are counted where they are
 // drawn, by their checkbox slot.
 let rowRenders = 0;
-vi.mock("./GenerationQueueBatch", async (original) => {
-  const module = await original<typeof import("./GenerationQueueBatch")>();
+vi.mock("./queue/GenerationQueueBatch", async (original) => {
+  const module = await original<typeof import("./queue/GenerationQueueBatch")>();
   const Real = module.QueueSelectBox;
   return { ...module, QueueSelectBox: (props: ComponentProps<typeof Real>) => { rowRenders += 1; return <Real {...props} />; } };
 });

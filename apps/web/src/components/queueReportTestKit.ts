@@ -1,5 +1,5 @@
 import type { Job } from "../api/client";
-import type { GenerationQueueReport } from "./GenerationQueueContext";
+import type { GenerationQueueReport } from "./queue/GenerationQueueContext";
 
 /** A queue report as the generate panel sends it with nothing ticked and no batch under way. */
 export function queueReport(jobs: Job[], overrides: Partial<GenerationQueueReport> = {}): GenerationQueueReport {

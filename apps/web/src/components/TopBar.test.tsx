@@ -5,11 +5,12 @@ import type { Job } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
-import { GenerationQueueReportContext } from "./GenerationQueueContext";
+import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
 import { queueReport } from "./queueReportTestKit";
 import { intersect } from "./intersectionTestKit";
 import Layout from "./Layout";
-import { JOB_FAILURE_NOTICE_MS, restoreQueueBadgeFocusIfLost, type JobFailureNoticeState } from "./TopBar";
+import { JOB_FAILURE_NOTICE_MS, type JobFailureNoticeState } from "./TopBar";
+import { restoreQueueBadgeFocusIfLost } from "./queue/QueueBadge";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   configurable: true,

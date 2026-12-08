@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { ApiError, deleteJob, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
-import type { GenerationQueueReport } from "../GenerationQueueContext";
+import type { GenerationQueueReport } from "./GenerationQueueContext";
 import type { useActiveJobs } from "./useActiveJobs";
-import { errorMessages } from "./submitHelpers";
+import { errorMessages } from "../requestError";
 
 type QueueCancelOptions = Pick<
   ReturnType<typeof useActiveJobs>,

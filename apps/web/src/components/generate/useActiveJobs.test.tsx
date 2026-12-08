@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getJob, listJobs, type Job } from "../../api/client";
 import { makeJob } from "../../test-factories";
-import { useActiveJobs } from "./useActiveJobs";
+import { useActiveJobs } from "../queue/useActiveJobs";
 
 vi.mock("../../api/client", async (original) => ({
   ...await original<typeof import("../../api/client")>(),

@@ -12,6 +12,7 @@ subject: apps/web/src/theme.tsx
 subject: apps/web/src/test-setup.ts
 subject: apps/web/src/components/*
 subject: apps/web/src/components/jobs/*
+subject: apps/web/src/components/queue/*
 subject: apps/web/src/components/SystemStatus.tsx
 subject: apps/web/src/components/SystemStatus.test.tsx
 subject: apps/web/src/components/generate/*

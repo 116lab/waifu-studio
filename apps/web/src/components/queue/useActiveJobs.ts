@@ -1,9 +1,9 @@
 import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { ApiError, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
-import { listActiveJobs } from "../activeJobs";
+import { isTerminal, listActiveJobs } from "./activeJobs";
 import type { FiledImage } from "../jobs/FiledImage";
-import { errorMessages, isTerminal } from "./submitHelpers";
+import { errorMessages } from "../requestError";
 
 type ActiveJobsOptions = {
   /** Whether the panel is mounted; the panel owns it, since its submit and restore read it too. */

@@ -2,9 +2,9 @@ import type { RefObject } from "react";
 import { Box, Button, Group, List, Modal, Text, Title, getDefaultZIndex } from "@mantine/core";
 import type { Job } from "../../api/client";
 import { useI18n } from "../../i18n";
-import type { GenerationQueueReport } from "../GenerationQueueContext";
-import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "../GenerationQueueBatch";
-import { inputText } from "./reuseHelpers";
+import type { GenerationQueueReport } from "./GenerationQueueContext";
+import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
+import { inputText } from "../jobs/inputText";
 
 type InlineQueueProps = {
   /** What the queue shows and does; the list, whether a batch runs and the cancel of one job come from it. */
@@ -39,7 +39,7 @@ export function InlineQueue({ queue, headingRef }: InlineQueueProps) {
   );
 }
 
-type QueueDialogsProps = {
+type QueueCancelDialogsProps = {
   cancelId: string | null;
   setCancelId: (id: string | null) => void;
   cancelling: boolean;
@@ -48,16 +48,12 @@ type QueueDialogsProps = {
   batchRunning: boolean;
   closeBatchCancel: () => void;
   cancelBatch: () => Promise<void>;
-  repeatOpen: boolean;
-  cancelRepeatSubmit: () => void;
-  confirmRepeatSubmit: () => Promise<void>;
 };
 
-/** The confirmations the panel asks for: to cancel one job, to cancel the ticked jobs, and to post a repeat of the newest. */
-export function QueueDialogs({
+/** The confirmations the panel asks for to cancel jobs: one job, and the ticked jobs. */
+export function QueueCancelDialogs({
   cancelId, setCancelId, cancelling, cancelGeneration, batchCancelIds, batchRunning, closeBatchCancel, cancelBatch,
-  repeatOpen, cancelRepeatSubmit, confirmRepeatSubmit,
-}: QueueDialogsProps) {
+}: QueueCancelDialogsProps) {
   const { t } = useI18n();
   return (
     <>
@@ -80,16 +76,6 @@ export function QueueDialogs({
           <Button disabled={batchRunning} onClick={closeBatchCancel}>{t("queue.batch.confirm.keep")}</Button>
           <Button color="red" disabled={batchRunning} loading={batchRunning}
             onClick={() => void cancelBatch()}>{t("queue.confirm.delete")}</Button>
-        </Group>
-      </Modal>
-
-      <Modal opened={repeatOpen} onClose={cancelRepeatSubmit} returnFocus={false}
-        title={t("generate.repeat.title")} closeButtonProps={{ "aria-label": t("common.close") }}
-        transitionProps={{ duration: 0 }} centered>
-        <Text size="sm">{t("generate.repeat.body")}</Text>
-        <Group justify="flex-end" mt="md">
-          <Button variant="default" data-autofocus onClick={cancelRepeatSubmit}>{t("common.cancel")}</Button>
-          <Button onClick={() => void confirmRepeatSubmit()}>{t("generate.repeat.confirm")}</Button>
         </Group>
       </Modal>
     </>

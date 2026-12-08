@@ -1,6 +1,5 @@
-import { ApiError, type CreateJobRequest, type Job } from "../../api/client";
+import type { CreateJobRequest, Job } from "../../api/client";
 import type { Notice } from "../../i18n";
-import { apiErrorNotices, requestError } from "../requestError";
 import type { PresetLoras } from "./repeatJob";
 
 const VARIATION_INPUTS = ["variation_seed", "variation_strength"];
@@ -60,23 +59,6 @@ export function consecutiveSeeds(first: number, count: number, max = Number.MAX_
 export type PendingRegenerate = { job: Job; applyVersion: number; closeOnSuccess: boolean };
 /** A Regenerate handed to the form's submit, with the LoRAs the presets read just before it gives its preset. */
 export type RegenerateSubmit = { job: Job; presetLoras: PresetLoras; closeOnSuccess: boolean };
-
-export function isTerminal(state: Job["state"]): boolean {
-  return state === "succeeded" || state === "failed" || state === "lost";
-}
-
-/**
- * What to show for a failed request: an API error's message chosen by its code or each of its own
- * error texts as returned, as apiErrorNotices decides, the notice a NoticeError carries, or a
- * translated message when the API could not be reached or an error has nothing to show.
- */
-export function errorMessages(error: unknown): Notice[] {
-  const notices = error instanceof ApiError ? apiErrorNotices(error) : [];
-  if (notices.length > 0) return notices;
-  // fetch rejects with a TypeError when the request never reaches the API.
-  if (error instanceof TypeError || !(error instanceof Error)) return [{ key: "generate.unreachable" }];
-  return [requestError(error)];
-}
 
 /** Records viewer input that moves focus during a Generate POST, excluding the browser's focus fallbacks. */
 export function observeGenerateSubmitFocus(generate: HTMLButtonElement | null): { moved: () => boolean; stop: () => void } {

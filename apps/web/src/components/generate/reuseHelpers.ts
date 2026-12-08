@@ -37,9 +37,7 @@ function nameList(names: readonly string[]): string | Notice {
   );
 }
 
-export function inputText(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value);
-}
+export { inputText } from "../jobs/inputText";
 
 /**
  * The reuse caption's label for each preset parameter it knows. Another parameter is named by its workflow

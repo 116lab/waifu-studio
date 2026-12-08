@@ -75,7 +75,8 @@ import {
   type SourceImageValue,
 } from "./generate/SourceImageField";
 import { formatNotice, hasMessage, useI18n, type MessageKey, type Notice } from "../i18n";
-import { GenerationQueueReportContext } from "./GenerationQueueContext";
+import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
+import { errorMessages } from "./requestError";
 import {
   CreateDrawerContext,
   OpenCreateDrawerContext,
@@ -96,7 +97,6 @@ import {
 import {
   BatchStopped,
   consecutiveSeeds,
-  errorMessages,
   failureNotices,
   isVariationJob,
   observeGenerateSubmitFocus,
@@ -110,9 +110,10 @@ import { readContentLevel } from "./generate/contentLevel";
 import { addToExtra, addToPlainList, fallbackNotice, PACK_ENTRY_ID_PREFIX } from "./generate/tagFallback";
 import { useLatestState } from "./generate/useLatestState";
 import { useCharacterCast } from "./generate/useCharacterCast";
-import { useActiveJobs } from "./generate/useActiveJobs";
-import { useQueueCancel } from "./generate/useQueueCancel";
-import { InlineQueue, QueueDialogs } from "./generate/QueueDialogs";
+import { useActiveJobs } from "./queue/useActiveJobs";
+import { useQueueCancel } from "./queue/useQueueCancel";
+import { InlineQueue, QueueCancelDialogs } from "./queue/QueueCancelDialogs";
+import { RepeatSubmitDialog } from "./generate/RepeatSubmitDialog";
 import {
   defaultImageSize,
   draftFromSnapshot,
@@ -2016,13 +2017,12 @@ export default function GeneratePanel({
           badge's popover shows the queue and the gallery column holds none. */}
       {reportQueue === null && <InlineQueue queue={queueReport} headingRef={queueHeadingRef} />}
 
-      <QueueDialogs
+      <QueueCancelDialogs
         cancelId={cancelId} setCancelId={setCancelId} cancelling={cancelling} cancelGeneration={cancelGeneration}
         batchCancelIds={batchCancelIds} batchRunning={batchRunning} closeBatchCancel={closeBatchCancel}
-        cancelBatch={cancelBatch} repeatOpen={repeatSubmit !== null} cancelRepeatSubmit={cancelRepeatSubmit}
-        confirmRepeatSubmit={confirmRepeatSubmit}
+        cancelBatch={cancelBatch}
       />
-
+      <RepeatSubmitDialog opened={repeatSubmit !== null} onCancel={cancelRepeatSubmit} onConfirm={confirmRepeatSubmit} />
     </Stack>
   );
 }

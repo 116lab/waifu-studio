@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWi
 import { createPortal } from "react-dom";
 import type { Job } from "../api/client";
 import { Button, CloseButton, Container, Drawer, Paper, Stack, Title } from "@mantine/core";
-import { GenerationQueueReportContext, type GenerationQueueReport } from "./GenerationQueueContext";
+import { GenerationQueueReportContext, type GenerationQueueReport } from "./queue/GenerationQueueContext";
 import {
   CreateDrawerContext,
   OpenCreateDrawerContext,

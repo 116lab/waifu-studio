@@ -1,6 +1,6 @@
 import { Button, Checkbox, Group, Text } from "@mantine/core";
-import type { Job } from "../api/client";
-import { formatNotice, useI18n } from "../i18n";
+import type { Job } from "../../api/client";
+import { formatNotice, useI18n } from "../../i18n";
 import { queuedSelection, type GenerationQueueReport } from "./GenerationQueueContext";
 
 /** A queued row's checkbox, named by the prompt as the row shows it; the running row has none. */

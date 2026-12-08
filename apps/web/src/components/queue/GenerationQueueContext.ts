@@ -1,6 +1,6 @@
 import { createContext } from "react";
-import type { Job } from "../api/client";
-import type { Notice } from "../i18n";
+import type { Job } from "../../api/client";
+import type { Notice } from "../../i18n";
 
 /**
  * The active jobs, oldest first, and the panel's own cancellation flows for them: one job's Cancel

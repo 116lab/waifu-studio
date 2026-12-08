@@ -19,9 +19,10 @@ subject: apps/web/src/components/GeneratePanel.tsx
 subject: apps/web/src/components/generate/submitHelpers.ts
 subject: apps/web/src/components/generate/contentLevel.ts
 subject: apps/web/src/components/generate/sourceHelpers.ts
-subject: apps/web/src/components/generate/useActiveJobs.ts
-subject: apps/web/src/components/generate/useQueueCancel.ts
-subject: apps/web/src/components/generate/QueueDialogs.tsx
+subject: apps/web/src/components/queue/useActiveJobs.ts
+subject: apps/web/src/components/queue/useQueueCancel.ts
+subject: apps/web/src/components/queue/QueueCancelDialogs.tsx
+subject: apps/web/src/components/generate/RepeatSubmitDialog.tsx
 subject: apps/web/src/components/generate/ModeModelSection.tsx
 subject: apps/web/src/components/generate/SettingsSection.tsx
 subject: apps/web/src/components/Layout.tsx
