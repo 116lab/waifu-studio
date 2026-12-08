@@ -258,7 +258,8 @@
   display: grid;
   /* The checkbox column keeps its width on the running row, which has none, so prompts align. */
   grid-template-columns: 24px minmax(0, 1fr);
-  align-items: center;
+  /* The checkbox lines up with the prompt, also when an expanded row's details make the row tall. */
+  align-items: start;
   gap: var(--mantine-spacing-xs);
   padding-block: var(--mantine-spacing-xs);
 }

@@ -75,7 +75,7 @@ describe("GalleryImageViewer Retouch when the selected preset cannot retouch", (
       addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false,
     })) as typeof window.matchMedia);
   }
-  const reason = "Retouch needs a model with a retouch workflow; the one chosen in Create has none.";
+  const reason = "Retouch needs a preset with a retouch workflow; the one chosen in Create has none.";
 
   it("leaves the button unavailable with its reason visible, titled and described, and a press neither retouches nor closes", async () => {
     stubWidth(false);

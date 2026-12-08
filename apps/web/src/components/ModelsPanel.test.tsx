@@ -688,6 +688,25 @@ describe("Models panel", () => {
     expect(String(posts()[0]![0])).toBe(`${apiBase}/models/cancel?discard=false`);
   });
 
+  it("closes the discard question once the named download has finished, so confirming cannot cancel another one", async () => {
+    let rows = [model({ filename: "active.safetensors", state: "downloading", operation: "download", bytes_done: 1, total: 100 })];
+    await mountPage(async (_input, init) => init?.method === "POST" ? jsonResponse({ cancelled: true }, 202) : jsonResponse(listing(rows)));
+    await clickButton("Models");
+    await waitForText("active.safetensors");
+    await setToken(token);
+    await clickButton("Cancel and discard partial active.safetensors", dialog());
+    expect(discardDialog()).not.toBeNull();
+    // Still downloading after a refresh: the question stays.
+    await clickButton("Refresh", dialog());
+    await waitForText("active.safetensors");
+    expect(discardDialog()).not.toBeNull();
+    // The download has finished by the next read.
+    rows = [model({ filename: "active.safetensors", state: "verified" })];
+    await clickButton("Refresh", dialog());
+    await act(async () => { await vi.waitFor(() => expect(discardDialog()).toBeNull()); });
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+
   it("holds Refresh in the drawer's header, before Close, and nowhere else", async () => {
     await mountPage();
     await clickButton("Models");

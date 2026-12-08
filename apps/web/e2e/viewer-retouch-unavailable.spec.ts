@@ -51,7 +51,7 @@ function inside(inner: Box, outer: Box): boolean {
     && inner.x + inner.width <= outer.x + outer.width + 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5;
 }
 
-const REASON = "Retouch needs a model with a retouch workflow; the one chosen in Create has none.";
+const REASON = "Retouch needs a preset with a retouch workflow; the one chosen in Create has none.";
 
 test.describe("the viewer's Retouch when the preset has no retouch workflow", () => {
   test.describe("with a mouse at 1440x900", () => {

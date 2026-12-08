@@ -369,7 +369,7 @@ export default function GalleryImageViewer({
   // reach with the details collapsed, and the details leave theirs out; elsewhere it is in the details.
   const retouchButton = job !== null && sourceIndex !== null
     // A preset with no retouch workflow leaves it unavailable, focusable like the busy actions, with its reason.
-    ? <Button {...busyAware} variant="light" className="gallery-viewer__retouch" aria-label={t("viewer.retouchLabel", { image: sourceIndex + 1 })}
+    ? <Button variant="light" className="gallery-viewer__retouch" aria-label={t("viewer.retouchLabel", { image: sourceIndex + 1 })}
       aria-disabled={busy || !retouchOffered || undefined} data-disabled={busy || !retouchOffered || undefined}
       aria-describedby={retouchOffered ? undefined : retouchReasonId} title={retouchOffered ? undefined : t("viewer.retouch.unavailable")} onClick={() => {
       if (busy || !retouchOffered) return;

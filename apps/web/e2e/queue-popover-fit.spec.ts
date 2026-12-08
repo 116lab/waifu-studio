@@ -71,6 +71,15 @@ for (const run of [
       const list = popover.locator(".studio-queue-popover__list");
       expect(await list.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(run.viewport.width);
+      // An expanded row keeps the checkbox level with its prompt, not in the middle of the details.
+      const queued = rows.nth(1);
+      await queued.locator("button[aria-expanded]").evaluate((element: HTMLElement) => element.click());
+      await expect(queued.locator(".studio-queue-popover__details")).toBeVisible();
+      const [boxPrompt, boxSelect, boxDetails] = await Promise.all([
+        box(queued.locator(".studio-queue-popover__prompt")), box(queued.getByRole("checkbox")), box(queued.locator(".studio-queue-popover__details")),
+      ]);
+      expect(Math.abs(boxSelect.y - boxPrompt.y), "checkbox level with the prompt").toBeLessThanOrEqual(12);
+      expect(boxSelect.y + boxSelect.height, "checkbox above the details").toBeLessThanOrEqual(boxDetails.y + 0.5);
       // An expanded row keeps them whole too.
       await rows.first().locator("button[aria-expanded]").evaluate((element: HTMLElement) => element.click());
       expect(await labelFits(rows.first().getByRole("button", { name: run.cancel, exact: true }))).toBe(true);
