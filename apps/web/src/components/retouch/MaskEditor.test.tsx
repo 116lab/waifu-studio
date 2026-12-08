@@ -380,11 +380,30 @@ describe("MaskEditor leaving and keyboard history", () => {
   it("the history shortcuts leave a field's own undo alone, wait for a stroke to end and stand still under the question", async () => {
     const { target } = await renderEditor();
     await stroke(target);
-    const field = document.createElement("input");
-    document.body.append(field);
-    await press({ key: "z", ctrlKey: true }, field);
-    expect(target.textContent).toMatch(/\d+\.\d% painted/);
-    field.remove();
+    // The status after the stroke is read first, since "0.0% painted" also matches a pattern for any painted text.
+    const painted = target.textContent;
+    expect(painted).toMatch(/[1-9]\d*\.\d% painted|0\.[1-9]% painted/);
+    const button = (label: string) => [...target.querySelectorAll<HTMLButtonElement>("button")].find((candidate) => candidate.textContent === label);
+    for (const field of [document.createElement("input"), document.createElement("textarea")]) {
+      document.body.append(field);
+      // A stroke is there: a field's Ctrl+Z must not undo it, which would empty the mask and enable Redo.
+      await press({ key: "z", ctrlKey: true }, field);
+      await press({ key: "z", metaKey: true }, field);
+      expect(target.textContent).toBe(painted);
+      expect(button("Undo")?.disabled).toBe(false);
+      expect(button("Redo")?.disabled).toBe(true);
+      // The stroke is undone with the button: a field's redo keys must not bring it back.
+      await act(async () => button("Undo")?.click());
+      const undone = target.textContent;
+      expect(undone).not.toBe(painted);
+      await press({ key: "Z", ctrlKey: true, shiftKey: true }, field);
+      await press({ key: "y", ctrlKey: true }, field);
+      expect(target.textContent).toBe(undone);
+      expect(button("Redo")?.disabled).toBe(false);
+      await act(async () => button("Redo")?.click());
+      expect(target.textContent).toBe(painted);
+      field.remove();
+    }
     const canvas = drawingCanvas(target);
     await act(async () => { canvas.dispatchEvent(pointer("pointerdown", { pointerId: 9, clientX: 20, clientY: 20, button: 0 })); });
     await press({ key: "z", ctrlKey: true });
