@@ -395,8 +395,16 @@ export default function GalleryImageViewer({
       onClose();
     }}>{t("viewer.retouch")}</Button>
     : null;
-  const retouchNote = retouchButton !== null && !retouchOffered
-    ? <Text id={retouchReasonId} size="xs" c="dimmed" className="gallery-viewer__retouch-note" data-testid="retouch-unavailable">{t("viewer.retouch.unavailable")}</Text>
+  // Why Retouch is unavailable. From 48em it is a line of text under the buttons. On a phone the collapsed strip has no room for
+  // a line, so there the reason is only described to assistive technology (and titled), and the expanded sheet shows it.
+  const retouchUnavailable = retouchButton !== null && !retouchOffered;
+  const retouchReason = t("viewer.retouch.unavailable");
+  const retouchNote = retouchUnavailable
+    ? <Text id={retouchReasonId} size="xs" c="dimmed" data-testid="retouch-unavailable">{retouchReason}</Text>
+    : null;
+  const retouchPhoneReason = retouchUnavailable ? <VisuallyHidden id={retouchReasonId}>{retouchReason}</VisuallyHidden> : null;
+  const retouchSheetNote = retouchUnavailable
+    ? <Text size="xs" c="dimmed" mb="xs" aria-hidden="true" data-testid="retouch-unavailable">{retouchReason}</Text>
     : null;
 
   function reuse(current: Job) {
@@ -679,11 +687,11 @@ export default function GalleryImageViewer({
               {infoOpen ? <IconChevronDown size={18} aria-hidden="true" /> : <IconChevronUp size={18} aria-hidden="true" />}
             </button>
             {retouchButton}
+            {retouchPhoneReason}
           </div>
-          {retouchNote}
           {/* The details render while expanded, or while a drag shows them on the way up. */}
           <div id={sheetBodyId} className="gallery-viewer__sheet-body" aria-label={t("viewer.details")} hidden={!infoOpen && sheetHeight === null}>
-            {(infoOpen || sheetHeight !== null) && details}
+            {(infoOpen || sheetHeight !== null) && <>{retouchSheetNote}{details}</>}
           </div>
         </section>
       </div> : <Grid gap="sm" className="gallery-viewer__grid">

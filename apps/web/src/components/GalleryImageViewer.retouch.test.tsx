@@ -96,20 +96,30 @@ describe("GalleryImageViewer Retouch when the selected preset cannot retouch", (
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("says the same on a phone, under the strip that holds the handle and the button", async () => {
+  it("on a phone describes the reason without a line in the collapsed strip, and shows it in the expanded sheet", async () => {
     stubWidth(true);
     const source = makeJob({ id: "phone-job", images: [makeJobImage(0)] });
     const onRetouch = vi.fn();
     await renderViewer({ jobId: source.id, imageIndex: 0, job: source }, onRetouch, vi.fn(), false);
     const retouch = document.body.querySelector<HTMLButtonElement>('[aria-label="Retouch image 1"]')!;
-    const note = document.body.querySelector<HTMLElement>('[data-testid="retouch-unavailable"]')!;
-    expect(note.parentElement?.classList.contains("gallery-viewer__sheet")).toBe(true);
-    expect(note.previousElementSibling?.classList.contains("gallery-viewer__strip")).toBe(true);
-    expect(document.body.querySelectorAll('[data-testid="retouch-unavailable"]')).toHaveLength(1);
+    const strip = document.body.querySelector<HTMLElement>(".gallery-viewer__strip")!;
+    // Collapsed: nothing visible is added; a visually hidden element in the strip is what the button is described by.
+    expect(document.body.querySelector('[data-testid="retouch-unavailable"]')).toBeNull();
+    const described = document.getElementById(retouch.getAttribute("aria-describedby") ?? "")!;
+    expect(described.textContent).toBe(reason);
+    expect(strip.contains(described)).toBe(true);
+    expect(described.className).toContain("mantine-VisuallyHidden-root");
+    expect(Array.from(strip.children)).toEqual([strip.querySelector(".gallery-viewer__handle"), retouch, described]);
+    expect(retouch.getAttribute("title")).toBe(reason);
     expect(retouch.getAttribute("aria-disabled")).toBe("true");
-    expect(retouch.getAttribute("aria-describedby")).toBe(note.id);
     await act(async () => { retouch.click(); });
     expect(onRetouch).not.toHaveBeenCalled();
+    // Expanded: the reason shows as text in the sheet, hidden from assistive technology so it is not read twice.
+    await act(async () => { document.body.querySelector<HTMLButtonElement>(".gallery-viewer__handle")!.click(); });
+    const visible = document.body.querySelector<HTMLElement>('[data-testid="retouch-unavailable"]')!;
+    expect(visible.textContent).toBe(reason);
+    expect(visible.getAttribute("aria-hidden")).toBe("true");
+    expect(document.body.querySelector(".gallery-viewer__sheet-body")?.contains(visible)).toBe(true);
   });
 
   it("offers it as before when the preset can, and shows no reason", async () => {
