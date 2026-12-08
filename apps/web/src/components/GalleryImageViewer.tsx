@@ -492,10 +492,17 @@ export default function GalleryImageViewer({
     }
   }
 
+  const outsideShown = outsideFilters !== undefined && entry?.jobId === outsideFilters.jobId;
   const imageColumn = <Stack h="100%" gap="xs">
-    {outsideFilters !== undefined && entry?.jobId === outsideFilters.jobId && <Group gap="xs" wrap="wrap" justify="center" role="status" className="gallery-viewer__outside">
+    {/* The status is mounted before its text arrives, so it is announced; the visible note and its button stay outside it. */}
+    <LiveStatus text={outsideShown ? t("viewer.outsideFilters") : ""} />
+    {outsideFilters !== undefined && outsideShown && <Group gap="xs" wrap="wrap" justify="center" className="gallery-viewer__outside">
       <Text size="xs" c="dimmed">{t("viewer.outsideFilters")}</Text>
-      <Button size="compact-xs" variant="light" onClick={outsideFilters.onClear}>{t("gallery.filters.clearFilters")}</Button>
+      <Button size="compact-xs" variant="light" onClick={() => {
+        outsideFilters.onClear();
+        // The button goes with the note while it has focus, so focus moves to the viewer's content, where its keys work.
+        contentRef.current?.focus({ preventScroll: true });
+      }}>{t("gallery.filters.clearFilters")}</Button>
     </Group>}
     {/* The Undo toast sits between Previous and Next, in a slot as tall as they are that stays in the row
         while empty, so the canvas below keeps its size and the image is never covered as the toast comes and goes. */}

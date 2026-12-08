@@ -715,10 +715,36 @@ describe("GalleryArea", () => {
     expect(dialogContaining("Image viewer")?.textContent).not.toContain("Not in the current search or filters");
     await act(async () => { dialogContaining("Image viewer")!.querySelector<HTMLButtonElement>('[aria-label="Next image"]')!.click(); await flushRequests(); });
     jobPaths.length = 0;
-    await act(async () => { buttonWithText(viewer(), "Clear filters").click(); await flushRequests(); });
+    // A polite status says the note, and the button is not inside any status.
+    expect(Array.from(viewer().querySelectorAll('[role="status"]'), status => status.textContent)).toContain("Not in the current search or filters");
+    expect(buttonWithText(viewer(), "Clear filters").closest('[role="status"]')).toBeNull();
+    // The keyboard user is on the button, which goes with the note.
+    const clear = buttonWithText(viewer(), "Clear filters");
+    clear.focus();
+    expect(document.activeElement).toBe(clear);
+    await act(async () => { clear.click(); await flushRequests(); });
     expect(searchBox().value).toBe("");
     expect(viewer().textContent).not.toContain("Not in the current search or filters");
+    // The button went with the note, so focus is on the viewer's content, where the arrow keys and i work, not on the page body.
+    expect(document.activeElement).toBe(viewer().querySelector('[aria-label="Image viewer content"]'));
     await vi.waitFor(() => expect(jobPaths.some(path => !path.includes("q=kw"))).toBe(true));
+  });
+
+  it("with no search or filter applied the viewer gives no note for a failed job the loaded list does not hold", async () => {
+    const other = job("succeeded", { id: "listed", images: [makeJobImage()] });
+    const failed = job("failed", { id: "notice-failure", error: "Plain reason." });
+    const fetchMock = vi.fn<FetchMock>((input) => {
+      const path = String(input);
+      if (path === "/albums") return Promise.resolve(jsonResponse([]));
+      if (path === "/jobs/trash/summary") return Promise.resolve(jsonResponse({ count: 0, retention_days: 30 }));
+      if (path.startsWith("/jobs?")) return Promise.resolve(jsonResponse([other]));
+      throw new Error(`Unexpected request ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await renderGallery({}, fetchMock);
+    await rerenderGallery({ failureJobToView: failed });
+    await vi.waitFor(() => expect(dialogContaining("Plain reason.")?.textContent).toContain("2 / 2"));
+    expect(dialogContaining("Plain reason.")!.textContent).not.toContain("Not in the current search or filters");
   });
 
   it("the viewer's note that a job is outside the search reads in Traditional Chinese", async () => {

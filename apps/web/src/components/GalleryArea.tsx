@@ -141,7 +141,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const [operationMessage, setOperationMessage] = useState<Notice | null>(null);
   const [autoAddAlbum, setAutoAddAlbum] = useState<Album | null>(null);
   // The selection bar's Add to album picker, over the images selected when it was opened.
-  const [selectionPicker, setSelectionPicker] = useState<{ id: number; targets: ImageTarget[]; note: string } | null>(null);
+  const [selectionPicker, setSelectionPicker] = useState<{ id: number; targets: ImageTarget[]; keys: string[]; note: string } | null>(null);
   const addAlbumTrigger = useRef<HTMLButtonElement | null>(null);
   // Counts up when the picker is closed without adding, so focus goes back to the button that opened it.
   const [triggerFocusRequest, setTriggerFocusRequest] = useState(0);
@@ -608,14 +608,13 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
 
   function clearGallerySelection() {
     selectionAnchor.current = null;
-    // Its images were the selection's, so the selection bar's Add to album does not outlive it.
-    setSelectionPicker(null);
     clearSelection();
   }
 
-  // A selection emptied from outside, as by jobs deleted elsewhere, takes the bar's Add to album dialog with it.
+  // The bar's Add to album dialog lasts as long as the selection it was opened for: once any of those tiles is no
+  // longer selected, whether the selection was cleared or jobs were deleted elsewhere, its note and images are stale, so it closes.
   useEffect(() => {
-    if (selectedKeys.size === 0 && selectionPicker !== null) setSelectionPicker(null);
+    if (selectionPicker !== null && selectionPicker.keys.some(key => !selectedKeys.has(key))) setSelectionPicker(null);
   }, [selectedKeys, selectionPicker]);
 
   // A new search shows other tiles, so a selection made under the last one would act on hidden ones.
@@ -1581,7 +1580,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   /** The selection bar's Add to album: it opens the tile picker's dialog for the selected images. */
   function addAlbumPicker(note: string) {
     return <Button ref={addAlbumTrigger} size="sm" disabled={busy} aria-haspopup="dialog"
-      onClick={() => setSelectionPicker({ id: ++tilePickerId.current, targets: selectedAddTargets(), note })}>{t("gallery.selection.addToAlbum")}</Button>;
+      onClick={() => setSelectionPicker({ id: ++tilePickerId.current, targets: selectedAddTargets(), keys: [...selectedKeys], note })}>{t("gallery.selection.addToAlbum")}</Button>;
   }
 
   const selectionBar = selectedKeys.size > 0

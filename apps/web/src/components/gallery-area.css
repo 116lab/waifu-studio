@@ -218,6 +218,8 @@
   /* Room for a focus ring that scrolling would clip. */
   padding: 0.25rem;
   margin: -0.25rem;
+  /* A tab scrolled into view stops at the end of that padding, not at the row's edge, so the last tab clears the fade and its ring is whole. */
+  scroll-padding-inline: 0.25rem;
   overflow-x: auto;
   scrollbar-width: none;
 }

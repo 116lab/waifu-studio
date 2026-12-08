@@ -87,6 +87,8 @@ describe("small screens", () => {
     const phone = /@media \(max-width: 47\.999em\) \{\s*\.gallery-view-tab\.mantine-Button-root \{([^}]*)\}/.exec(galleryCss)?.[1] ?? "";
     expect(declaration(`.tab {${phone}}`, ".tab", "padding-inline")).toBe("var(--mantine-spacing-xs)");
     expect(declaration(galleryCss, ".gallery-view-tabs__scroller", "gap")).toBe("0.25rem");
+    // A tab scrolled into view stops after the row's end padding, so the last one is clear of the fade and its focus ring is whole.
+    expect(declaration(galleryCss, ".gallery-view-tabs__scroller", "scroll-padding-inline")).toBe(declaration(galleryCss, ".gallery-view-tabs__scroller", "padding"));
     expect(galleryCss).not.toContain("gallery-sidebar");
     expect(galleryCss).not.toContain("gallery-album-sidebar");
     expect(galleryCss).not.toContain("gallery-row-fade");

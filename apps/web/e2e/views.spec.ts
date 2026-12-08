@@ -157,18 +157,17 @@ for (const language of languages) {
         expect(fade.marked).toBe(fade.overflows);
         expect(fade.mask.includes("gradient")).toBe(fade.overflows);
         if (fade.overflows) {
-          // The fade has something to draw on: a tab's label lies under the 28 px of it at the row's end, so the row does not
-          // read as complete. (An empty run of padding between two labels there would fade nothing.)
-          const crossing = await p.evaluate(() => {
+          // The fade has something to draw on: a tab's label is cut by the row's end, with at least 8 px of it inside the fade's 28 px, so the
+          // row does not read as complete. (A label that merely ends inside the fade, or an empty run of padding there, would show nothing.)
+          const cut = await p.evaluate(() => {
             const scroller = document.querySelector<HTMLElement>(".gallery-view-tabs__scroller")!;
             const edge = scroller.getBoundingClientRect().right;
-            const fadeWidth = 1.75 * parseFloat(getComputedStyle(document.documentElement).fontSize);
             return Array.from(scroller.querySelectorAll<HTMLElement>(".gallery-view-tab span")).map(label => {
               const { left, right } = label.getBoundingClientRect();
-              return { text: label.textContent, left, right, under: left < edge && right > edge - fadeWidth };
-            }).filter(label => label.under);
+              return { text: label.textContent, left, right, edge, cut: left < edge - 8 && right > edge };
+            }).filter(label => label.cut);
           });
-          expect(crossing.length, "a label lies under the fade").toBeGreaterThan(0);
+          expect(cut.length, "a label is cut by the row's end under the fade").toBeGreaterThan(0);
           // A tab the keyboard reaches is scrolled wholly into the row, not left cut by its edge.
           await tab(language.tabs[0]!).focus();
           for (let step = 1; step < language.tabs.length; step++) {
@@ -178,6 +177,9 @@ for (const language of languages) {
             const rowRight = await p.evaluate(() => document.querySelector(".gallery-view-tabs__scroller")!.getBoundingClientRect().right);
             expect(focused.x + focused.width, `${language.tabs[step]} is wholly in the row`).toBeLessThanOrEqual(rowRight + 0.5);
           }
+          // On the last tab nothing follows, so the row has stopped fading at its end: it was scrolled past its end padding, clear of the fade.
+          await expect(p.locator(".gallery-view-tabs__scroller")).not.toHaveAttribute("data-fade-end", /.*/);
+          await expect(p.locator(".gallery-view-tabs__scroller")).toHaveAttribute("data-fade-start", /.*/);
         }
         // A tab chosen is wholly in view in its row, however far the row had to scroll.
         await press(tab(language.tabs[3]!));

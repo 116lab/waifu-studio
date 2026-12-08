@@ -398,6 +398,20 @@ describe("Gallery batch", () => {
     expect(dialog()).toBeNull();
   });
 
+  it("the selection bar's Add to album dialog closes when only some of the selected jobs are deleted elsewhere, since its note and images are stale", async () => {
+    const rows = [{ ...job(2), images: [makeJobImage(0)] }, { ...job(1), images: [makeJobImage(0)] }];
+    await render(rows, [], undefined, 30, {}, null, [{ id: "a", name: "Favorites", item_count: 0, created_at: "2026-01-01" }]);
+    await click("Select"); await clickLabel("Select job j2"); await clickLabel("Select job j1");
+    await click("Add to album…");
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain("Add all images of 2 jobs");
+    await act(async () => { root.render(<AppProviders><GalleryArea initialView="all" queueDeletedJobIds={appendLog(EMPTY_LOG, ["j2"])} /></AppProviders>); await flush(); });
+    // One job is still selected, and the dialog, made for two, is gone.
+    expect(container.querySelector(".gallery-selection-bar")?.textContent).toContain("1 selected");
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    await click("Add to album…");
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain("Add all images of 1 job");
+  });
+
   it("plain clicks toggle another tile when selection is active outside Select mode in jobs and albums", async () => {
     const firstJob = { ...job(3), images: [makeJobImage(0), makeJobImage(1)] };
     const secondJob = job(2);
