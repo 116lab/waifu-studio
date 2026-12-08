@@ -44,6 +44,7 @@ import { useUndoToast } from "./useUndoToast";
 import { useGalleryTrashActions, type ActionScope } from "./useGalleryTrashActions";
 import { FavoritesStarter, GalleryErrorList, GallerySelectionBar, TrashHeader } from "./GalleryViewParts";
 import { BriefNotice, LoadMoreButton, undoToastText, type TrashToast } from "./galleryNotices";
+import { StatusBlock } from "./ui/StatusBlock";
 import ThumbnailImage from "./ThumbnailImage";
 
 export { BRIEF_NOTICE_MS, ERRORS_SHOWN, UNDO_TOAST_MS } from "./galleryNotices";
@@ -1835,20 +1836,16 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
                         onOpen={() => learnImageCount(item.job_id)} />
                     </Box>;
                   })}
-                  {items.length === 0 && (noMatch ?? <Text>{t("gallery.albumEmpty")}</Text>)}
+                  {items.length === 0 && (noMatch ?? <StatusBlock kind="empty">{t("gallery.albumEmpty")}</StatusBlock>)}
                 </Box>
           ) : loading && gridJobs.length === 0 ? <Center mih={240}><Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text></Center>
             // Pages that remain may hold what this one lacks, as a first page of only active jobs does: nothing is
             // said to be empty or unmatched until the last page has loaded.
             : gridJobs.length === 0 && error === null && hasMore ? <Center mih={240}><Text role="status" c="dimmed">{t("gallery.loadingJobs")}</Text></Center>
             : gridJobs.length === 0 && error === null && noMatch ? noMatch
-            : gridJobs.length === 0 && error === null && isUnfiledView ? <Center mih={240}><Text fw={600}>{t("gallery.unfiledEmpty")}</Text></Center>
-            : gridJobs.length === 0 && error === null ? <Center mih={240} p="xl" style={{ border: "1px dashed var(--mantine-color-dark-4)", borderRadius: "var(--mantine-radius-md)" }}>
-              <Stack align="center" gap="xs"><Box aria-hidden="true" w={48} h={48} style={{ borderRadius: "var(--mantine-radius-xl)", background: "var(--mantine-color-violet-light)" }} />
-                <Text fw={600}>{isTrashView ? t("gallery.trashEmpty") : t("gallery.empty")}</Text>
-                {!isTrashView && <Text c="dimmed" size="sm" ta="center">{t("gallery.emptyHint")}</Text>}
-              </Stack>
-            </Center> : isUnfiledView ? <Box ref={observeGrid} aria-label={t("gallery.unfiledImages")} role="region" tabIndex={0} onKeyDown={handleGridKeyDown} className="gallery-grid"
+            : gridJobs.length === 0 && error === null && isUnfiledView ? <StatusBlock kind="empty" layout="block" minHeight={240}>{t("gallery.unfiledEmpty")}</StatusBlock>
+            : gridJobs.length === 0 && error === null
+              ? <StatusBlock kind="empty" layout="framed" minHeight={240} hint={isTrashView ? undefined : t("gallery.emptyHint")}>{isTrashView ? t("gallery.trashEmpty") : t("gallery.empty")}</StatusBlock> : isUnfiledView ? <Box ref={observeGrid} aria-label={t("gallery.unfiledImages")} role="region" tabIndex={0} onKeyDown={handleGridKeyDown} className="gallery-grid"
               style={gridStyle} data-columns={isPhone ? columns : undefined}>
               {sectioned(unfiled, target => jobsById.get(target.jobId)?.created_at, target => {
                 const key = imageTargetKey(target);

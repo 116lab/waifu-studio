@@ -41,6 +41,7 @@ const inFolder = (target: string, folder: string) => target.startsWith(`${folder
 // What each guarded folder may import from inside components: an allowlist, so a new root file or folder is let in
 // by an edit here and not by its name missing from a list. `folder` itself is always allowed.
 const ALLOWED: Record<string, { folders: string[]; files: string[] }> = {
+  ui: { folders: [], files: [] },
   jobs: { folders: [], files: [] },
   queue: { folders: ["jobs"], files: ["requestError"] },
 };
@@ -55,6 +56,12 @@ describe("import direction", () => {
   it("sees the folders it guards", () => {
     expect(importsOf("jobs").length).toBeGreaterThan(5);
     expect(importsOf("queue").length).toBeGreaterThan(10);
+    expect(importsOf("ui").length).toBeGreaterThan(0);
+  });
+
+  it("ui/ holds the app's shared interaction conventions and imports no feature and no file of the components folder: only its own files", () => {
+    expect(outsideAllowed("ui", importsOf("ui"))).toEqual([]);
+    expect(outsideAllowed("ui", [["ui/a.ts", "queue/QueueBadge"], ["ui/a.ts", "jobs/jobRecipe"], ["ui/a.ts", "requestError"]])).toHaveLength(3);
   });
 
   it("jobs/ reads a recorded job and imports no feature and no file of the components folder: only its own files", () => {

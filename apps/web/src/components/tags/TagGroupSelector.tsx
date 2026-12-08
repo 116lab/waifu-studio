@@ -34,6 +34,7 @@ import { filterTagGroups, TagGroupFilters, TagGroupSearch } from "./TagGroupFilt
 import { TagGroupMoveDialog } from "./TagGroupMoveDialog";
 import { formatNotice, useI18n, type Notice } from "../../i18n";
 import { requestError } from "../requestError";
+import { StatusBlock } from "../ui/StatusBlock";
 import {
   categoryColor,
   categoryKey,
@@ -109,6 +110,8 @@ export function TagGroupSelector({
   const [categoriesOpened, setCategoriesOpened] = useState(false);
   const [moveCategory, setMoveCategory] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<Notice | null>(null);
+  // Whether the error shown is a failed load of the groups, which Retry asks for again.
+  const [errorIsLoad, setErrorIsLoad] = useState(false);
   const [packWarning, setPackWarning] = useState<Notice | null>(initialPackWarning);
   const [packWarningDismissed, setPackWarningDismissed] = useState(false);
   const hasLoaded = useRef(initialEntries !== undefined || initialGroups !== undefined);
@@ -165,10 +168,12 @@ export function TagGroupSelector({
       setPackWarning(loaded.packWarning);
       setPackWarningDismissed(false);
       setErrorMessage(null);
+      setErrorIsLoad(false);
       hasLoaded.current = true;
       return loaded.entries;
     } catch (error) {
       setErrorMessage(tagGroupError(error));
+      setErrorIsLoad(true);
       return null;
     } finally {
       setLoading(false);
@@ -298,6 +303,7 @@ export function TagGroupSelector({
   const handleChangeCategory = async (group: TagGroup, category: string) => {
     setChangingCategoryIds((current) => new Set(current).add(group.id));
     setErrorMessage(null);
+    setErrorIsLoad(false);
     try {
       const updated = await updateTagGroup(group.id, { category });
       setEntries((current) => current.map((item) => item.id === group.id ? databaseGroupEntry(updated) : item));
@@ -323,6 +329,7 @@ export function TagGroupSelector({
   const handleMove = async (source: string, target: string, items: TagGroup[]) => {
     setMoving(true);
     setErrorMessage(null);
+    setErrorIsLoad(false);
     const failures: TagGroup[] = [];
     let successes = 0;
     for (const item of items) {
@@ -503,7 +510,7 @@ export function TagGroupSelector({
         </Group>
       )}
 
-      {selectorVisible && errorMessage && <Alert color="red" p="xs">{formatNotice(t, errorMessage)}</Alert>}
+      {selectorVisible && errorMessage && <StatusBlock kind="error" size="sm" retrying={loading} onRetry={errorIsLoad ? () => { void reloadGroups(); } : undefined}>{formatNotice(t, errorMessage)}</StatusBlock>}
       {selectorVisible && packWarning !== null && !packWarningDismissed && (
         <Alert
           color="yellow"

@@ -1,0 +1,7 @@
+/* A touch target below 48em and on a coarse pointer, as the failure notice's buttons are (layout.css). */
+@media (max-width: 48em), (pointer: coarse) {
+  .studio-status-block__retry.mantine-Button-root {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

@@ -5,6 +5,7 @@ import { createAlbum, renameAlbum, deleteAlbum, thumbnailUrl, type Album } from 
 import { formatNotice, useI18n, type Notice } from "../i18n";
 import { requestError } from "./requestError";
 import ThumbnailImage from "./ThumbnailImage";
+import { StatusBlock } from "./ui/StatusBlock";
 
 // How far, in CSS pixels, the album options button may lie from where it was when its menu opened
 // before a scroll counts as having moved it.
@@ -311,7 +312,7 @@ export function AlbumCards({ albums, editor, buttons, onOpen, loadError, onRetry
         <Box className="gallery-album-card__options"><AlbumOptionsMenu album={album} editor={editor} buttons={buttons} /></Box>
       </Box>)}
     </Box>
-    {albums.length === 0 && loadError === null && <Text c="dimmed" size="sm">{t("albums.cards.empty")}</Text>}
+    {albums.length === 0 && loadError === null && <StatusBlock kind="empty">{t("albums.cards.empty")}</StatusBlock>}
   </Stack>;
 }
 

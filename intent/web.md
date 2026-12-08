@@ -13,6 +13,7 @@ subject: apps/web/src/test-setup.ts
 subject: apps/web/src/components/*
 subject: apps/web/src/components/jobs/*
 subject: apps/web/src/components/queue/*
+subject: apps/web/src/components/ui/*
 subject: apps/web/src/components/SystemStatus.tsx
 subject: apps/web/src/components/SystemStatus.test.tsx
 subject: apps/web/src/components/generate/*
@@ -2745,7 +2746,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/theme.test.ts > theme > exposes page, surface and raised surface tokens and paints the body with the page token`
 - The web's components are grouped by feature into folders, and an import runs one way: `ui`, then `jobs`, then
   the features (`queue`, `generate`, `gallery`, `viewer`, `tools`, and the existing `character`, `tags`, `palette`,
-  `retouch` and `detail`), then `shell`, then App. So far `jobs/` and `queue/` exist. `jobs/` reads a recorded job
+  `retouch` and `detail`), then `shell`, then App. So far `ui/`, `jobs/` and `queue/` exist; `ui/` imports nothing of the components folder but its own files. `jobs/` reads a recorded job
   and imports nothing of the components folder but its own files; the characters marker that a recorded prompt is
   read with, `promptMarker`, and the label of an unsaved character live there, and `character/` imports them from
   it. `queue/` imports only `queue/`, `jobs/` and `requestError` from inside the components folder, so none of the
@@ -2756,10 +2757,28 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   cite the tests by the paths they have; a folder is a subject glob of this file when it is created.
   The owner accepted this on 2026-12-08, 「y」, decision D1. The folders and the direction are the owner's;
   that a test holds them is a coordinator call.
+  - vitest: `apps/web/src/components/importDirection.test.ts > import direction > ui/ holds the app's shared interaction conventions and imports no feature and no file of the components folder: only its own files`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > jobs/ reads a recorded job and imports no feature and no file of the components folder: only its own files`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > queue/ imports only queue/, jobs/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > the rule names every import outside the allowlist, a shell file and a lazy host and a character module as much as a feature folder`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > no file imports GeneratePanel except App, and tests`
+- Interaction conventions that several surfaces share live in `apps/web/src/components/ui/`, and new shared code goes there; existing large files and every test file stay where they are, because the intents cite tests by path. `useTimedNotice` is the one clock of the notices that stay for a time (the Undo toast and the top-bar failure notice, 8 s): the time runs while the notice is neither hovered nor holding focus, a hover or focus pauses it and the time left is kept, a new notice or a higher version of the one shown starts the full time again, and a notice that is deferred keeps its time without starting it again. Where the same notice must keep its time as it moves between two places, as the Undo toast does between the gallery and the viewer, the caller keeps the clock and passes it in. A hover or focus held by a notice that has gone is let go, so the next notice is not paused by it. The brief line (4 s) is timed from the moment it was set and has no pause, so it keeps its own deadline. The two notices behave as before; the lines above on each hold their rules.
+  This is a coordinator call under the owner's 2026-12-08 decision D1 (「y」): the notices had two copies of one timer, and a change to one would have missed the other.
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > expires after the time, pauses on hover and focus and keeps the time left`
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > starts the full time again for a higher version, and stands still while not active`
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > keeps the time left in a clock the caller holds when the notice is mounted again`
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > does not hold a hover that was let go while the notice was away`
+- `ui/StatusBlock` is the one way the tool drawers, dialogs and gallery views say that they are loading, that a load failed, or that there is nothing to list. Loading is a polite status with a spinner, which the Models drawer and the Extend dialog's “Loading image dimensions…” use, so the latter now has a role, a spinner and the dimmed colour it did not have, at the size it had; an error is an alert in red that holds the message only, with a “Retry” / 「重試」 button beside it where the surface can ask again (the tag group selector's load, the Models list's load, the Reverse tags analysis), which the Models list also offers after it gave up polling. The error stays on the page while Retry asks again, and Retry then shows a spinner and ignores a press, by aria-disabled and not the disabled attribute, so keyboard focus stays on it through a retry that fails again; below 48em and on a coarse pointer Retry is at least 36 px tall, as the failure notice's buttons are, which is measured only by the browser layout check (see the browser-check intent); and an empty state is plain text, as a dimmed line (the open album's, the Albums page's), a centred title (Unfiled) or a dashed box with a mark and a hint (All jobs and Trash). The wording of every state is unchanged. The empty Favorites keeps its own guidance (see the Favorites intent), and the gallery's loading lines and the album list's and item list's errors, which already have Retry, are not moved to it yet.
+  This is a coordinator call under the owner's 2026-12-08 decision D1 (「y」): the same three states were drawn five ways, and a failed load of the tag groups or the model list left the user to close and reopen the drawer.
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > says loading in a polite status`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > says an error in an alert that holds the message only, with Retry beside it when it can be asked again`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > shows Retry busy while retrying, keeps it focusable and ignores a press`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > offers no Retry without a way to ask again`
+  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > keeps focus on Retry while it asks again, ignores a second press, and keeps it when the load fails again`
+  - vitest: `apps/web/src/components/ui/StatusBlock.test.tsx > StatusBlock > says empty in plain text, as a block with a hint, or framed`
+  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > offers Retry beside a failed first load and shows the list once it answers`
+  - vitest: `apps/web/src/components/retouch/ExtendDialog.test.tsx > ExtendDialog > says it is loading the image's dimensions in a polite status until they are known`
+  - vitest: `apps/web/src/components/GalleryArea.test.tsx > GalleryArea > shows an empty state when there are no jobs`
 
 ## Rejected
 - Calling ComfyUI directly from the browser: it would bypass the api's job records, input
