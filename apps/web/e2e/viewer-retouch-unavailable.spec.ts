@@ -76,25 +76,35 @@ test.describe("the viewer's Retouch when the preset has no retouch workflow", ()
     const viewport = { width: 390, height: 844 };
     test.use({ viewport, hasTouch: true, isMobile: true });
 
-    test("shows the reason under the strip, inside the viewport, and a tap keeps the viewer open", async ({ page }) => {
+    test("keeps the collapsed strip as tall as the handle, describes the reason, shows it in the expanded sheet, and a tap keeps the viewer open", async ({ page }) => {
       await page.getByRole("button", { name: OPEN, exact: true }).tap();
       const viewer = page.getByRole("dialog", { name: "Image viewer" });
       const retouch = viewer.getByRole("button", { name: "Retouch image 1" });
-      const reason = viewer.getByText(REASON, { exact: true });
-      await expect(reason).toBeVisible();
+      const handle = viewer.getByRole("button", { name: "Details", exact: true });
       await expect(retouch).toHaveAttribute("aria-disabled", "true");
-      const [retouchBox, reasonBox, stripBox, canvasBox] = await Promise.all([
-        box(retouch), box(reason), box(viewer.locator(".gallery-viewer__strip")), box(viewer.getByRole("group", { name: "Image canvas" })),
+      await expect(retouch).toHaveAttribute("title", REASON);
+      await expect(retouch).toHaveAccessibleDescription(REASON);
+      // No visible line in the collapsed strip: it is as tall as the handle and the whole sheet stays a strip.
+      await expect(viewer.getByTestId("retouch-unavailable")).toHaveCount(0);
+      const [retouchBox, stripBox, handleBox, sheetBox, canvasBox] = await Promise.all([
+        box(retouch), box(viewer.locator(".gallery-viewer__strip")), box(handle), box(viewer.locator(".gallery-viewer__sheet")), box(viewer.getByRole("group", { name: "Image canvas" })),
       ]);
       expect(inside(retouchBox, { x: 0, y: 0, ...viewport })).toBe(true);
-      expect(inside(reasonBox, { x: 0, y: 0, ...viewport })).toBe(true);
-      expect(reasonBox.y).toBeGreaterThanOrEqual(stripBox.y + stripBox.height - 0.5);
       expect(retouchBox.height).toBeGreaterThanOrEqual(36);
+      expect(stripBox.height).toBeCloseTo(handleBox.height, 1);
+      expect(sheetBox.height).toBeLessThan(80);
       expect(canvasBox.y + canvasBox.height).toBeLessThanOrEqual(stripBox.y);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await retouch.tap({ force: true });
       await expect(viewer).toBeVisible();
       await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
+
+      // Expanded, the reason is plain text in the sheet, inside the viewport.
+      await handle.tap();
+      const reason = viewer.getByTestId("retouch-unavailable");
+      await expect(reason).toBeVisible();
+      await expect(reason).toHaveText(REASON);
+      expect(inside(await box(reason), { x: 0, y: 0, ...viewport })).toBe(true);
     });
   });
 });

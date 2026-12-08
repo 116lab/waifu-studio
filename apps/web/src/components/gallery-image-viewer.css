@@ -120,12 +120,6 @@
   margin-right: var(--mantine-spacing-sm);
 }
 
-/* Why Retouch is unavailable, on a row of its own under the strip. */
-.gallery-viewer__sheet > .gallery-viewer__retouch-note {
-  flex: none;
-  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-xs);
-}
-
 /* The handle is the sheet's only drag target; touch-action keeps a finger drag from scrolling the page. */
 .gallery-viewer__handle {
   display: flex;
