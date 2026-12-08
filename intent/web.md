@@ -2221,7 +2221,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   This is a coordinator call, not an owner decision, under the owner's 2026-12-08 decision D2 for the confirmation's layout (safe action left and focused, destructive action right and red).
   The api's cancel takes no file name, so the confirmation is where the model the button belongs to is named; the walkthrough found the discard sent at the first press, on a button that read like Cancel.
   - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > asks before Cancel and discard partial deletes a download, naming the model, and Keep downloading sends nothing`
-  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > closes the discard question once the named download has finished, so confirming cannot cancel another one`
+  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > closes the discard question once the named download has finished, turned into a verification or left the list, so confirming cannot cancel another job`
   - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > holds Refresh in the drawer's header, before Close, and nowhere else`
   - vitest: `apps/web/src/components/ModelsPanelLocale.test.tsx > Models in Traditional Chinese > the discard confirmation reads in Traditional Chinese and names the model`
   - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > enables Download and Verify by state and token length, and blocks both while busy`

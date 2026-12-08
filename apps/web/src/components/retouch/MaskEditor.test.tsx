@@ -348,6 +348,23 @@ describe("MaskEditor leaving and keyboard history", () => {
     }
   });
 
+  it("a held Escape, whose repeats are not new presses, asks once and leaves the question open", async () => {
+    const { target, onCancel } = await renderEditor();
+    await stroke(target);
+    await press({ key: "Escape" });
+    expect(discardDialog()).not.toBeNull();
+    // Key repeats toggle nothing, however many arrive.
+    for (let repeat = 0; repeat < 3; repeat += 1) await press({ key: "Escape", repeat: true });
+    expect(discardDialog()).not.toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    // A repeat with the question closed neither asks nor closes the editor either.
+    await press({ key: "Escape" });
+    expect(discardDialog()).toBeNull();
+    await press({ key: "Escape", repeat: true });
+    expect(discardDialog()).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it("a mask whose strokes were all undone closes without asking", async () => {
     const { target, onCancel } = await renderEditor();
     await stroke(target);

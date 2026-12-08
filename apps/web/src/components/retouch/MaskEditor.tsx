@@ -416,7 +416,7 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
   useEffect(() => {
     if (!opened) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       if (discardRef.current) setDiscard(false);
       else requestCancel();
