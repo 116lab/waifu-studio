@@ -408,6 +408,7 @@ export const en = {
   "viewer.useSourceLabel": "Use as source image (image {image})",
   "viewer.retouch": "Retouch",
   "viewer.retouchLabel": "Retouch image {image}",
+  "viewer.retouch.unavailable": "Retouch needs a model with a retouch workflow; the one chosen in Create has none.",
   "viewer.detail": "Detail",
   "viewer.detailLabel": "Detail image {image}",
   "viewer.detail.unavailable": "Detail needs a preset with a detail workflow; this job's preset has none.",

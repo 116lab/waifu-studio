@@ -407,6 +407,7 @@ export const zhHant: Catalog = {
   "viewer.useSourceLabel": "用作來源圖片（第 {image} 張）",
   "viewer.retouch": "修圖",
   "viewer.retouchLabel": "修圖（第 {image} 張）",
+  "viewer.retouch.unavailable": "修圖需要設有修圖工作流的預設集，「建立」裡目前選的預設集沒有。",
   "viewer.detail": "細修",
   "viewer.detailLabel": "細修（第 {image} 張）",
   "viewer.detail.unavailable": "細修需要設有細修工作流的預設集，這個工作的預設集沒有。",

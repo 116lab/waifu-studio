@@ -10,3 +10,8 @@ export const RestoreCreateSubmitFocusContext = createContext<(target: HTMLButton
  */
 export type OpenCreateReason = "regenerate" | "regenerate-invalid";
 export const OpenCreateDrawerContext = createContext<(reason?: OpenCreateReason) => boolean>(() => false);
+/**
+ * Whether the viewer's Retouch can do anything: false once the Create form's selected preset is known to have no
+ * retouch workflow. While the presets load, or if they failed to, it stays true and the form says what is wrong.
+ */
+export const RetouchOfferedContext = createContext(true);
