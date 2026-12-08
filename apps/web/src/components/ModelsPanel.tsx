@@ -9,6 +9,7 @@ import {
   Drawer,
   Group,
   Loader,
+  Modal,
   Paper,
   Progress,
   Stack,
@@ -171,6 +172,8 @@ export default function ModelsPanel({
   const [silentRequestPending, setSilentRequestPending] = useState(false);
   const [pollFailureCount, setPollFailureCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  // The model whose partial download a Cancel and discard asks about; the confirmation names it.
+  const [discardFilename, setDiscardFilename] = useState<string | null>(null);
   const requestId = useRef(0);
   const silentRequestId = useRef<number | null>(null);
   const pollFailures = useRef(0);
@@ -237,6 +240,7 @@ export default function ModelsPanel({
       pollFailures.current = 0;
       setPollFailureCount(0);
       setActionError(null);
+      setDiscardFilename(null);
       return;
     }
     fetchModels(true);
@@ -343,7 +347,7 @@ export default function ModelsPanel({
               variant="light"
               disabled={!canCancel}
               aria-label={t("models.cancelDiscardLabel", { filename: row.filename })}
-              onClick={() => void runAction(() => cancelModels(true, adminToken))}
+              onClick={() => setDiscardFilename(row.filename)}
             >{t("models.cancelDiscard")}</Button>
           </>
         )
@@ -352,140 +356,161 @@ export default function ModelsPanel({
   }
 
   return (
-    <Drawer
+    <Drawer.Root
       opened={opened}
       onClose={onClose}
-      title={t("models.title")}
+      // Escape in the discard confirmation closes it alone, not the drawer under it.
+      closeOnEscape={discardFilename === null}
       position="right"
-      closeButtonProps={{ "aria-label": t("common.close") }}
       size="62rem"
       transitionProps={{ duration: 0 }}
       data-testid="models-drawer"
     >
-      <Stack gap="md">
-        <Group align="flex-end" wrap="nowrap">
-          <TextInput
-            label={t("models.token.label")}
-            type="password"
-            autoComplete="new-password"
-            value={adminToken}
-            onChange={(event) => setAdminToken(event.currentTarget.value)}
-            style={{ flex: 1 }}
-          />
-          <Button
-            size="sm"
-            variant="light"
-            disabled={adminToken.length === 0}
-            onClick={() => setAdminToken("")}
-          >
-            {t("models.token.forget")}
-          </Button>
-        </Group>
-        <Text size="sm">
-          {t("models.token.source", { min: MIN_ADMIN_TOKEN_LENGTH })}
-        </Text>
-        <CopyableCommand command="openssl rand -hex 24" wrapCode />
-        {!tokenReady && (
-          <Text size="sm" c="dimmed">
-            {t("models.token.required", { min: MIN_ADMIN_TOKEN_LENGTH })}
-          </Text>
-        )}
-        {models !== null && <HelperMessage helper={models.helper} />}
-        {busy && <Text role="status">{t("models.busy")}</Text>}
-        {actionError !== null && (
-          <Alert color="red" role="alert" title={t("models.error.title")}>
-            <Group justify="space-between" align="center">
-              <Text>{formatNotice(t, actionError)}</Text>
-              <Button size="xs" variant="subtle" aria-label={t("models.error.dismissLabel")} onClick={() => setActionError(null)}>
-                {t("models.error.dismiss")}
-              </Button>
-            </Group>
-          </Alert>
-        )}
-        {models !== null && pollFailureCount > 0 && (
-          <Alert color="yellow" role="status">
-            {t("models.pollFailed")}
-          </Alert>
-        )}
-        {loading ? (
-          <Group role="status" gap="sm">
-            <Loader size="sm" />
-            <Text>{t("models.loading")}</Text>
+      <Drawer.Overlay />
+      <Drawer.Content>
+        {/* Built from its parts so Refresh sits in the header, in view however long the list is; the title alone names the dialog. */}
+        <Drawer.Header>
+          <Drawer.Title>{t("models.title")}</Drawer.Title>
+          <Button size={stacked ? "sm" : "xs"} variant="light" onClick={refresh} disabled={loading || silentRequestPending}>{t("common.refresh")}</Button>
+          <Drawer.CloseButton aria-label={t("common.close")} />
+        </Drawer.Header>
+        <Drawer.Body>
+        <Stack gap="md">
+          <Group align="flex-end" wrap="nowrap">
+            <TextInput
+              label={t("models.token.label")}
+              type="password"
+              autoComplete="new-password"
+              value={adminToken}
+              onChange={(event) => setAdminToken(event.currentTarget.value)}
+              style={{ flex: 1 }}
+            />
+            <Button
+              size="sm"
+              variant="light"
+              disabled={adminToken.length === 0}
+              onClick={() => setAdminToken("")}
+            >
+              {t("models.token.forget")}
+            </Button>
           </Group>
-        ) : loadError ? (
-          <Text role="alert">{t("models.loadFailed")}</Text>
-        ) : models !== null && models.models.length === 0 ? (
-          <Text>{t("models.empty")}</Text>
-        ) : models !== null ? (
-          <Box component="section" aria-label={t("models.table")}>
-            {stacked ? (
-              // Below 62em each lock row is a card: its name, then every field the table has, and its actions.
-              <Stack component="ul" gap="sm" m={0} p={0} style={{ listStyle: "none" }}>
-                {models.models.map((row, index) => {
-                  const nameId = `${cardId}-${index}`;
-                  return (
-                    <Paper key={row.filename} component="li" withBorder radius="md" p="sm" aria-labelledby={nameId} data-model-card>
-                      <Stack gap="xs">
-                        <Text id={nameId} fw={600} style={wrapAnywhere}>{row.filename}</Text>
-                        <Box component="dl" m={0} style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "6px 12px", alignItems: "start" }}>
-                          <Text component="dt" size="sm" fw={600}>{t("models.column.kind")}</Text>
-                          <Text component="dd" size="sm" m={0} style={wrapWords}>{valueLabel(t, "kind", row.kind)}</Text>
-                          <Text component="dt" size="sm" fw={600}>{t("models.column.state")}</Text>
-                          <Box component="dd" m={0} style={{ minWidth: 0, ...wrapWords }}><ModelState row={row} /></Box>
-                          <Text component="dt" size="sm" fw={600}>{t("models.column.size")}</Text>
-                          <Text component="dd" size="sm" m={0}>{t("common.gibibytes", { size: formatGibibytes(row.size, locale) })}</Text>
-                          <Text component="dt" size="sm" fw={600}>{t("models.column.licence")}</Text>
-                          <Box component="dd" m={0} style={wrapWords}>{licence(row)}</Box>
-                        </Box>
-                        <Group gap="xs" wrap="wrap" align="flex-start" role="group" aria-label={t("models.column.actions")}>
-                          {actions(row, true)}
-                        </Group>
-                      </Stack>
-                    </Paper>
-                  );
-                })}
-              </Stack>
-            ) : (
-              // From 62em the table fits the drawer: its columns have set shares, so no cell, whatever it holds,
-              // widens it; a long name or a token of a licence that does not fit its column breaks instead.
-              <Table layout="fixed">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th w="17%">{t("models.column.filename")}</Table.Th>
-                    <Table.Th w="11%">{t("models.column.kind")}</Table.Th>
-                    <Table.Th w="8%">{t("models.column.size")}</Table.Th>
-                    <Table.Th w="20%">{t("models.column.licence")}</Table.Th>
-                    <Table.Th w="20%">{t("models.column.state")}</Table.Th>
-                    <Table.Th w="24%">{t("models.column.actions")}</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {models.models.map((row) => (
-                    <Table.Tr key={row.filename}>
-                      <Table.Td><Text style={wrapAnywhere}>{row.filename}</Text></Table.Td>
-                      <Table.Td style={wrapWords}>{valueLabel(t, "kind", row.kind)}</Table.Td>
-                      <Table.Td style={wrapWords}>{t("common.gibibytes", { size: formatGibibytes(row.size, locale) })}</Table.Td>
-                      <Table.Td style={wrapWords}>{licence(row)}</Table.Td>
-                      <Table.Td style={wrapWords}><ModelState row={row} /></Table.Td>
-                      <Table.Td>
-                        <Stack gap="xs" align="flex-start">
-                          {actions(row)}
+          <Text size="sm">
+            {t("models.token.source", { min: MIN_ADMIN_TOKEN_LENGTH })}
+          </Text>
+          <CopyableCommand command="openssl rand -hex 24" wrapCode />
+          {!tokenReady && (
+            <Text size="sm" c="dimmed">
+              {t("models.token.required", { min: MIN_ADMIN_TOKEN_LENGTH })}
+            </Text>
+          )}
+          {models !== null && <HelperMessage helper={models.helper} />}
+          {busy && <Text role="status">{t("models.busy")}</Text>}
+          {actionError !== null && (
+            <Alert color="red" role="alert" title={t("models.error.title")}>
+              <Group justify="space-between" align="center">
+                <Text>{formatNotice(t, actionError)}</Text>
+                <Button size="xs" variant="subtle" aria-label={t("models.error.dismissLabel")} onClick={() => setActionError(null)}>
+                  {t("models.error.dismiss")}
+                </Button>
+              </Group>
+            </Alert>
+          )}
+          {models !== null && pollFailureCount > 0 && (
+            <Alert color="yellow" role="status">
+              {t("models.pollFailed")}
+            </Alert>
+          )}
+          {loading ? (
+            <Group role="status" gap="sm">
+              <Loader size="sm" />
+              <Text>{t("models.loading")}</Text>
+            </Group>
+          ) : loadError ? (
+            <Text role="alert">{t("models.loadFailed")}</Text>
+          ) : models !== null && models.models.length === 0 ? (
+            <Text>{t("models.empty")}</Text>
+          ) : models !== null ? (
+            <Box component="section" aria-label={t("models.table")}>
+              {stacked ? (
+                // Below 62em each lock row is a card: its name, then every field the table has, and its actions.
+                <Stack component="ul" gap="sm" m={0} p={0} style={{ listStyle: "none" }}>
+                  {models.models.map((row, index) => {
+                    const nameId = `${cardId}-${index}`;
+                    return (
+                      <Paper key={row.filename} component="li" withBorder radius="md" p="sm" aria-labelledby={nameId} data-model-card>
+                        <Stack gap="xs">
+                          <Text id={nameId} fw={600} style={wrapAnywhere}>{row.filename}</Text>
+                          <Box component="dl" m={0} style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "6px 12px", alignItems: "start" }}>
+                            <Text component="dt" size="sm" fw={600}>{t("models.column.kind")}</Text>
+                            <Text component="dd" size="sm" m={0} style={wrapWords}>{valueLabel(t, "kind", row.kind)}</Text>
+                            <Text component="dt" size="sm" fw={600}>{t("models.column.state")}</Text>
+                            <Box component="dd" m={0} style={{ minWidth: 0, ...wrapWords }}><ModelState row={row} /></Box>
+                            <Text component="dt" size="sm" fw={600}>{t("models.column.size")}</Text>
+                            <Text component="dd" size="sm" m={0}>{t("common.gibibytes", { size: formatGibibytes(row.size, locale) })}</Text>
+                            <Text component="dt" size="sm" fw={600}>{t("models.column.licence")}</Text>
+                            <Box component="dd" m={0} style={wrapWords}>{licence(row)}</Box>
+                          </Box>
+                          <Group gap="xs" wrap="wrap" align="flex-start" role="group" aria-label={t("models.column.actions")}>
+                            {actions(row, true)}
+                          </Group>
                         </Stack>
-                      </Table.Td>
+                      </Paper>
+                    );
+                  })}
+                </Stack>
+              ) : (
+                // From 62em the table fits the drawer: its columns have set shares, so no cell, whatever it holds,
+                // widens it; a long name or a token of a licence that does not fit its column breaks instead.
+                <Table layout="fixed">
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th w="17%">{t("models.column.filename")}</Table.Th>
+                      <Table.Th w="11%">{t("models.column.kind")}</Table.Th>
+                      <Table.Th w="8%">{t("models.column.size")}</Table.Th>
+                      <Table.Th w="20%">{t("models.column.licence")}</Table.Th>
+                      <Table.Th w="20%">{t("models.column.state")}</Table.Th>
+                      <Table.Th w="24%">{t("models.column.actions")}</Table.Th>
                     </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            )}
-          </Box>
-        ) : null}
-        <Text size="sm">
-          {t("models.hostFolder")}
-        </Text>
-        <Group justify="flex-end">
-          <Button onClick={refresh} disabled={loading || silentRequestPending}>{t("common.refresh")}</Button>
-        </Group>
-      </Stack>
-    </Drawer>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {models.models.map((row) => (
+                      <Table.Tr key={row.filename}>
+                        <Table.Td><Text style={wrapAnywhere}>{row.filename}</Text></Table.Td>
+                        <Table.Td style={wrapWords}>{valueLabel(t, "kind", row.kind)}</Table.Td>
+                        <Table.Td style={wrapWords}>{t("common.gibibytes", { size: formatGibibytes(row.size, locale) })}</Table.Td>
+                        <Table.Td style={wrapWords}>{licence(row)}</Table.Td>
+                        <Table.Td style={wrapWords}><ModelState row={row} /></Table.Td>
+                        <Table.Td>
+                          <Stack gap="xs" align="flex-start">
+                            {actions(row)}
+                          </Stack>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              )}
+            </Box>
+          ) : null}
+          <Text size="sm">
+            {t("models.hostFolder")}
+          </Text>
+        </Stack>
+        </Drawer.Body>
+      </Drawer.Content>
+      <Modal opened={discardFilename !== null} onClose={() => setDiscardFilename(null)} centered transitionProps={{ duration: 0 }}
+        title={t("models.discard.title")} closeButtonProps={{ "aria-label": t("common.close") }}>
+        <Stack gap="md">
+          <Text>{t("models.discard.body", { filename: discardFilename ?? "" })}</Text>
+          <Group justify="flex-end">
+            <Button variant="default" data-autofocus onClick={() => setDiscardFilename(null)}>{t("models.discard.keep")}</Button>
+            <Button color="red" disabled={actionPending} onClick={() => {
+              setDiscardFilename(null);
+              void runAction(() => cancelModels(true, adminToken));
+            }}>{t("models.cancelDiscard")}</Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </Drawer.Root>
   );
 }

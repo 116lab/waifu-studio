@@ -104,6 +104,11 @@ function dialog(): HTMLElement {
   return found;
 }
 
+function discardDialog(): HTMLElement | null {
+  return Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"]'))
+    .find((found) => found.textContent?.includes("Delete the downloaded part?") === true && found.getAttribute("data-testid") !== "models-drawer") ?? null;
+}
+
 function modelGets() {
   return fetchMock.mock.calls.filter(([input, init]) =>
     String(input).endsWith("/api/models") && (init?.method ?? "GET") === "GET",
@@ -623,6 +628,7 @@ describe("Models panel", () => {
     await clickButton("Cancel (keep partial) active.safetensors", dialog());
     await act(async () => { await vi.waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(3)); });
     await clickButton("Cancel and discard partial active.safetensors", dialog());
+    await clickButton("Cancel and discard partial", discardDialog()!);
     await act(async () => { await vi.waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(4)); });
 
     const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
@@ -634,6 +640,66 @@ describe("Models panel", () => {
     ]);
     posts.forEach(([, init]) => expect(new Headers(init?.headers).get("X-Admin-Token")).toBe(token));
     expect(modelGets()).toHaveLength(5);
+  });
+
+  it("asks before Cancel and discard partial deletes a download, naming the model, and Keep downloading sends nothing", async () => {
+    const rows = [
+      model({ filename: "other.safetensors", state: "missing" }),
+      model({ filename: "active.safetensors", state: "downloading", bytes_done: 1, total: 100 }),
+    ];
+    await mountPage(async (_input, init) => init?.method === "POST" ? jsonResponse({ cancelled: true }, 202) : jsonResponse(listing(rows)));
+    await clickButton("Models");
+    await waitForText("active.safetensors");
+    await setToken(token);
+    const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(discardDialog()).toBeNull();
+
+    await clickButton("Cancel and discard partial active.safetensors", dialog());
+    const asked = discardDialog()!;
+    expect(asked.textContent).toContain("Delete the downloaded part?");
+    expect(asked.textContent).toContain("The part of active.safetensors downloaded so far will be deleted, and downloading it again starts from the beginning.");
+    expect(posts()).toHaveLength(0);
+    // Safe action left, the default style and the initial focus; the destructive one right, red.
+    const buttons = Array.from(asked.querySelectorAll<HTMLButtonElement>("button")).filter((button) => button.getAttribute("aria-label") !== "Close");
+    expect(buttons.map(buttonName)).toEqual(["Keep downloading", "Cancel and discard partial"]);
+    expect(buttons[0]!.hasAttribute("data-autofocus")).toBe(true);
+    expect(buttons[0]!.getAttribute("data-variant")).toBe("default");
+    expect(buttons[1]!.style.getPropertyValue("--button-bg")).toContain("red");
+    expect(asked.querySelector('button[aria-label="Close"]')).not.toBeNull();
+
+    // Keep downloading and the close button leave the download alone, with the drawer open.
+    await clickButton("Keep downloading", asked);
+    expect(discardDialog()).toBeNull();
+    expect(posts()).toHaveLength(0);
+    await clickButton("Cancel and discard partial active.safetensors", dialog());
+    await clickButton("Close", discardDialog()!);
+    expect(discardDialog()).toBeNull();
+    expect(posts()).toHaveLength(0);
+    expect(dialog().textContent).toContain("active.safetensors");
+
+    // Cancel (keep partial) still goes at once, and Escape closes the question alone.
+    await clickButton("Cancel and discard partial active.safetensors", dialog());
+    await act(async () => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(discardDialog()).toBeNull();
+    expect(dialog().textContent).toContain("active.safetensors");
+    expect(posts()).toHaveLength(0);
+    await clickButton("Cancel (keep partial) active.safetensors", dialog());
+    await act(async () => { await vi.waitFor(() => expect(posts()).toHaveLength(1)); });
+    expect(String(posts()[0]![0])).toBe(`${apiBase}/models/cancel?discard=false`);
+  });
+
+  it("holds Refresh in the drawer's header, before Close, and nowhere else", async () => {
+    await mountPage();
+    await clickButton("Models");
+    await waitForText("style-model.safetensors");
+    const header = dialog().querySelector<HTMLElement>(".mantine-Drawer-header")!;
+    const names = Array.from(header.children).map((child) => child.textContent || child.getAttribute("aria-label"));
+    expect(names).toEqual(["Models", "Refresh", "Close"]);
+    expect(Array.from(dialog().querySelectorAll("button")).filter((button) => buttonName(button) === "Refresh")).toHaveLength(1);
+    expect(header.querySelector('button[aria-label="Close"]')).not.toBeNull();
+    // The title alone names the dialog.
+    const content = dialog().querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(document.getElementById(content.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Models");
   });
 
   it("shows only safe mapped action errors and makes them dismissible", async () => {
@@ -963,6 +1029,7 @@ describe("Models panel on a phone", () => {
     // The card's actions send what the table's do.
     await clickButton("Download missing.safetensors", missing);
     await clickButton("Cancel and discard partial download.safetensors", download);
+    await clickButton("Cancel and discard partial", discardDialog()!);
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([input]) => String(input).replace(apiBase, ""))).toEqual([
       "/models/missing.safetensors/download", "/models/cancel?discard=true",
     ]);

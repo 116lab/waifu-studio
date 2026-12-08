@@ -197,6 +197,19 @@ describe("Models in Traditional Chinese", () => {
     expect(namesNotStartingWithVisibleText(models)).toEqual([]);
   });
 
+  it("the discard confirmation reads in Traditional Chinese and names the model", async () => {
+    await renderPage();
+    const models = await openModels();
+    await enterToken();
+    await act(async () => buttonNamed(`取消下載並刪除已下載部分 ${DOWNLOADING}`, models)!.click());
+    const asked = Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"]'))
+      .find(found => found.textContent?.includes("要刪除已下載的部分嗎？") === true && found.getAttribute("data-testid") !== "models-drawer")!;
+    expect(asked.textContent).toContain(`${DOWNLOADING} 目前已下載的部分會被刪除，重新下載時要從頭開始。`);
+    expect(Array.from(asked.querySelectorAll("button"), button => button.getAttribute("aria-label") ?? button.textContent))
+      .toEqual(["關閉", "繼續下載", "取消下載並刪除已下載部分"]);
+    expect(englishWords(asked, ALLOWED)).toEqual([]);
+  });
+
   it("the remaining row states and the busy notice are translated", async () => {
     listing = {
       helper: "reachable",

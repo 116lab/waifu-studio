@@ -208,6 +208,43 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
     for (const control of rowControls(drawer)) await expectInsideViewport(control.locator, viewport, control.name);
     for (const row of modelRows) await expectInsideViewport(list.locator("tbody tr").filter({ hasText: row.filename }).locator(".mantine-Badge-root").first(), viewport, `${row.filename} state`);
   });
+
+  test("holds Refresh in the header, in view before any scrolling, and asks before it deletes a partial download", async ({ page }) => {
+    const cancels: string[] = [];
+    await page.route("**/models/cancel*", async (route) => {
+      cancels.push(new URL(route.request().url()).search);
+      await route.fulfill({ status: 202, json: { cancelled: true } });
+    });
+    await page.getByRole("banner").getByRole("button", { name: "Models", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Models" });
+    const refresh = drawer.getByRole("button", { name: "Refresh", exact: true });
+    await expect(drawer.locator("tbody tr")).toHaveCount(modelRows.length);
+    await expect(refresh).toHaveCount(1);
+    // In the header, above the token field and the table, with the drawer not scrolled.
+    expect(await drawer.locator(".mantine-Drawer-body").evaluate((element) => element.scrollTop)).toBe(0);
+    const header = await box(drawer.locator(".mantine-Drawer-header"));
+    const refreshBox = await box(refresh);
+    expect(refreshBox.y).toBeGreaterThanOrEqual(header.y - 0.5);
+    expect(refreshBox.y + refreshBox.height).toBeLessThanOrEqual(header.y + header.height + 0.5);
+    expect(refreshBox.y + refreshBox.height).toBeLessThanOrEqual(viewport.height);
+    expect(refreshBox.x + refreshBox.width).toBeLessThanOrEqual((await box(drawer.getByRole("button", { name: "Close", exact: true }))).x + 0.5);
+
+    await drawer.getByLabel("Admin token").fill("x".repeat(24));
+    const discard = drawer.getByRole("button", { name: `Cancel and discard partial ${modelRows[2]!.filename}` });
+    await discard.click();
+    const asked = page.getByRole("dialog", { name: "Delete the downloaded part?" });
+    await expect(asked).toBeVisible();
+    await expect(asked).toContainText(modelRows[2]!.filename);
+    await expect(asked.getByRole("button", { name: "Keep downloading" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(asked).toBeHidden();
+    await expect(drawer).toBeVisible();
+    expect(cancels).toEqual([]);
+    await discard.click();
+    await asked.getByRole("button", { name: "Cancel and discard partial", exact: true }).click();
+    await expect(asked).toBeHidden();
+    await expect.poll(() => cancels).toEqual(["?discard=true"]);
+  });
 });
 
 test.describe("the Models drawer by touch at 390x844", () => {
@@ -243,6 +280,21 @@ test.describe("the Models drawer by touch at 390x844", () => {
     await expect(drawer.getByRole("button", { name: `Download ${LONGEST}` })).toBeEnabled();
     // The cards' buttons are touch targets of at least 36 px, as elsewhere below 48em.
     for (const control of rowControls(drawer)) expect((await box(control.locator)).height, control.name).toBeGreaterThanOrEqual(36);
+  });
+
+  test("shows Refresh in the header before any scrolling, as a touch target", async ({ page }) => {
+    await page.getByRole("button", { name: "More", exact: true }).tap();
+    await page.getByRole("menuitem", { name: "Models" }).tap();
+    const drawer = page.getByRole("dialog", { name: "Models" });
+    const refresh = drawer.getByRole("button", { name: "Refresh", exact: true });
+    await expect(drawer.locator("[data-model-card]")).toHaveCount(modelRows.length);
+    expect(await drawer.locator(".mantine-Drawer-body").evaluate((element) => element.scrollTop)).toBe(0);
+    const { x, y, width, height } = await box(refresh);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(viewport.width);
+    expect(y + height).toBeLessThanOrEqual(viewport.height);
+    expect(height).toBeGreaterThanOrEqual(36);
+    expect(y + height).toBeLessThanOrEqual((await box(drawer.locator("[data-model-card]").first())).y);
   });
 });
 
