@@ -11,6 +11,7 @@ subject: apps/web/src/theme.test.ts
 subject: apps/web/src/theme.tsx
 subject: apps/web/src/test-setup.ts
 subject: apps/web/src/components/*
+subject: apps/web/src/components/ui/*
 subject: apps/web/src/components/SystemStatus.tsx
 subject: apps/web/src/components/SystemStatus.test.tsx
 subject: apps/web/src/components/generate/*
@@ -2730,6 +2731,12 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   work uses one scale.
   - vitest: `apps/web/src/theme.test.ts > theme > declares the spacing, radius, font size and line height scales`
   - vitest: `apps/web/src/theme.test.ts > theme > exposes page, surface and raised surface tokens and paints the body with the page token`
+- Interaction conventions that several surfaces share live in `apps/web/src/components/ui/`, and new shared code goes there; existing large files and every test file stay where they are, because the intents cite tests by path. `useTimedNotice` is the one clock of the notices that stay for a time (the Undo toast and the top-bar failure notice, 8 s): the time runs while the notice is neither hovered nor holding focus, a hover or focus pauses it and the time left is kept, a new notice or a higher version of the one shown starts the full time again, and a notice that is deferred keeps its time without starting it again. Where the same notice must keep its time as it moves between two places, as the Undo toast does between the gallery and the viewer, the caller keeps the clock and passes it in. A hover or focus held by a notice that has gone is let go, so the next notice is not paused by it. The brief line (4 s) is timed from the moment it was set and has no pause, so it keeps its own deadline. The two notices behave as before; the lines above on each hold their rules.
+  This is a coordinator call under the owner's 2026-12-08 decision D1 (「y」): the notices had two copies of one timer, and a change to one would have missed the other.
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > expires after the time, pauses on hover and focus and keeps the time left`
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > starts the full time again for a higher version, and stands still while not active`
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > keeps the time left in a clock the caller holds when the notice is mounted again`
+  - vitest: `apps/web/src/components/ui/useTimedNotice.test.tsx > useTimedNotice > does not hold a hover that was let go while the notice was away`
 
 ## Rejected
 - Calling ComfyUI directly from the browser: it would bypass the api's job records, input

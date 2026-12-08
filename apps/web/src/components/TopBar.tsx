@@ -10,6 +10,7 @@ import type { Job } from "../api/client";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
 import { QueueRowDetails } from "./QueueRowDetails";
 import { CLICK_SWALLOW_MS } from "./queuePopoverTiming";
+import { useTimedNotice } from "./ui/useTimedNotice";
 
 interface TopBarProps {
   queue: GenerationQueueReport | null;
@@ -36,27 +37,19 @@ export const JOB_FAILURE_NOTICE_MS = 8000;
 
 const noop = () => undefined;
 
-function JobFailureNoticeCard({ notice, onDismiss, onView, onPauseChange }: {
+function JobFailureNoticeCard({ notice, onDismiss, onView, pauseProps }: {
   notice: JobFailureNoticeState;
   onDismiss: () => void;
   onView: (job: Job) => void;
-  onPauseChange: (paused: boolean) => void;
+  pauseProps: ReturnType<typeof useTimedNotice>["pauseProps"];
 }) {
   const { t } = useI18n();
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
-  useEffect(() => { onPauseChange(paused); }, [onPauseChange, paused]);
   const newest = notice.jobs.reduce((latest, job) =>
     Date.parse(job.created_at) >= Date.parse(latest.created_at) ? job : latest,
   );
   const message = t("queue.failureNotice", { count: notice.jobs.length });
   return (
-    <Paper className="studio-job-failure-notice" style={{ display: "flex" }} data-testid="job-failure-notice"
-      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)} onBlurCapture={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
-      }}>
+    <Paper className="studio-job-failure-notice" style={{ display: "flex" }} data-testid="job-failure-notice" {...pauseProps}>
       <Text size="sm" title={message} className="studio-job-failure-notice__message">{message}</Text>
       <Group gap={2} wrap="nowrap" className="studio-job-failure-notice__actions">
         <Button size="compact-xs" variant="subtle" onClick={() => { onView(newest); onDismiss(); }}>{t("queue.viewFailure")}</Button>
@@ -72,30 +65,10 @@ function JobFailureNotice({ notice, deferred, onDismiss, onView }: {
   onDismiss: () => void;
   onView: (job: Job) => void;
 }) {
-  const [paused, setPaused] = useState(false);
-  const clock = useRef({ version: notice.version, remaining: JOB_FAILURE_NOTICE_MS });
-
-  useEffect(() => {
-    if (clock.current?.version !== notice.version) {
-      clock.current = { version: notice.version, remaining: JOB_FAILURE_NOTICE_MS };
-    }
-    if (deferred) setPaused(false);
-  }, [notice.version, deferred]);
-
-  useEffect(() => {
-    if (deferred || paused) return;
-    const started = Date.now();
-    const timer = window.setTimeout(onDismiss, clock.current.remaining);
-    return () => {
-      window.clearTimeout(timer);
-      if (clock.current?.version === notice.version) {
-        clock.current.remaining = Math.max(0, clock.current.remaining - (Date.now() - started));
-      }
-    };
-  }, [notice.version, deferred, paused, onDismiss]);
+  const { pauseProps } = useTimedNotice({ notice, ms: JOB_FAILURE_NOTICE_MS, onExpire: onDismiss, active: !deferred });
 
   if (deferred || notice.jobs.length === 0) return null;
-  return <JobFailureNoticeCard notice={notice} onDismiss={onDismiss} onView={onView} onPauseChange={setPaused} />;
+  return <JobFailureNoticeCard notice={notice} onDismiss={onDismiss} onView={onView} pauseProps={pauseProps} />;
 }
 
 function inputText(value: unknown): string {
