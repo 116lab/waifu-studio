@@ -82,5 +82,55 @@ for (const run of runs) {
       await expect(badge(page)).toHaveText("2");
       await expect(page.getByRole("alert")).toHaveCount(0);
     });
+
+    test("a batch names three refused jobs and counts the rest in one alert with its result, inside the popover, and writes nothing to the form", async ({ page, baseURL }) => {
+      if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
+      unmocked = await mockApi(page, new URL(baseURL).origin, { active: activeJobs(6), createOpen: false });
+      // active-1 runs; of the five queued jobs the api cancels active-2 and refuses the other four.
+      await page.route(/\/jobs\/active-\d+(\?.*)?$/, async (route) => {
+        const id = new URL(route.request().url()).pathname.split("/").pop()!;
+        if (route.request().method() !== "DELETE") return route.fallback();
+        return id === "active-2"
+          ? route.fulfill({ status: 204 })
+          : route.fulfill({ status: 503, json: { detail: { errors: [`ComfyUI refused ${id}`] } } });
+      });
+      await page.goto("/");
+      await openAllJobs(page);
+      await expect(badge(page)).toHaveText("6");
+      await press(badge(page));
+      const popover = page.getByRole("dialog", { name: "Active jobs" });
+      await expect(popover).toBeVisible();
+      await press(popover.getByRole("button", { name: "Cancel all queued (5)" }));
+      const dialog = page.getByRole("dialog", { name: "Cancel 5 queued jobs? They will be deleted." });
+      await press(dialog.getByRole("button", { name: "Cancel and delete" }));
+      await expect(dialog).toBeHidden();
+      await expect(badge(page)).toHaveText("5");
+
+      const alert = popover.getByRole("alert");
+      await expect(alert).toBeVisible();
+      await expect(alert.locator("> *")).toHaveText([
+        "1 job was cancelled; 4 could not be cancelled.",
+        "Could not cancel \u201cqueued prompt 3\u201d (anime): ComfyUI refused active-3",
+        "Could not cancel \u201cqueued prompt 4\u201d (anime): ComfyUI refused active-4",
+        "Could not cancel \u201cqueued prompt 5\u201d (anime): ComfyUI refused active-5",
+        "and 1 more",
+      ]);
+      // It is the page's one alert: the form, which only submits, holds none of the reasons.
+      await expect(page.getByRole("alert")).toHaveCount(1);
+      await expect(page.locator("form").getByText("ComfyUI refused")).toHaveCount(0);
+
+      // The popover with its longer head still fits the screen, and its list still shows rows and scrolls.
+      const viewport = page.viewportSize()!;
+      const popoverBox = (await popover.boundingBox())!;
+      expect(popoverBox.x).toBeGreaterThanOrEqual(-0.5);
+      expect(popoverBox.y).toBeGreaterThanOrEqual(-0.5);
+      expect(popoverBox.y + popoverBox.height).toBeLessThanOrEqual(viewport.height + 0.5);
+      expect(popoverBox.x + popoverBox.width).toBeLessThanOrEqual(viewport.width + 0.5);
+      const alertBox = (await alert.boundingBox())!;
+      expect(alertBox.y + alertBox.height).toBeLessThanOrEqual(popoverBox.y + popoverBox.height + 0.5);
+      const listBox = (await popover.locator("ul").boundingBox())!;
+      expect(listBox.height).toBeGreaterThan(80);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
   });
 }

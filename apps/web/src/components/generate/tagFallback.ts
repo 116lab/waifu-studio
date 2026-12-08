@@ -1,5 +1,5 @@
 import type { Notice } from "../../i18n";
-import { splitPromptItems } from "../character/promptMarker";
+import { splitPromptItems } from "../jobs/promptMarker";
 import { appendTags } from "../tags/appendTags";
 import { tagsOrNone } from "./submitHelpers";
 

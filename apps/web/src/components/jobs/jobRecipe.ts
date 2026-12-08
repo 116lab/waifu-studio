@@ -1,7 +1,7 @@
 import type { Job } from "../../api/client";
 import { loraEntries } from "./loraText";
-import { isCharactersMarker, splitPromptSegments } from "../character/promptMarker";
-import { UNSAVED_CHARACTER_LABEL } from "../character/slots";
+import { isCharactersMarker, splitPromptSegments } from "../jobs/promptMarker";
+import { UNSAVED_CHARACTER_LABEL } from "./unsavedCharacter";
 
 /** A job tile's prompt line keeps at most this many characters, then an ellipsis; its title keeps the whole. */
 export const PROMPT_LINE_LENGTH = 120;

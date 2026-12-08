@@ -1,5 +1,5 @@
 import type { MessageKey } from "../../i18n";
-import { splitPromptItems } from "../character/promptMarker";
+import { splitPromptItems } from "../jobs/promptMarker";
 
 /** The part of a catalog key after `Prefix`, for every key that starts with it. */
 type KeySuffix<Prefix extends string> = MessageKey extends infer Key

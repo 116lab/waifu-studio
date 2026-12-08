@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ApiError, deleteJob, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
-import type { GenerationQueueReport } from "./GenerationQueueContext";
+import type { CancelFailure, GenerationQueueReport } from "./GenerationQueueContext";
 import type { useActiveJobs } from "./useActiveJobs";
 import { errorMessages } from "../requestError";
 import { rowExcerpt } from "./rowExcerpt";
@@ -12,7 +12,6 @@ type QueueCancelOptions = Pick<
 > & {
   /** Whether the panel is mounted; the panel owns it, since its submit and restore read it too. */
   mountedRef: RefObject<boolean>;
-  setErrors: Dispatch<SetStateAction<Notice[]>>;
   /** The jobs the queue lists, oldest first. */
   jobs: Job[];
 };
@@ -22,7 +21,7 @@ type QueueCancelOptions = Pick<
  * it: the ticked jobs, the cancel of one job, the batch cancel and its confirmation and result.
  */
 export function useQueueCancel({
-  mountedRef, setErrors, jobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
+  mountedRef, jobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
 }: QueueCancelOptions) {
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -32,12 +31,18 @@ export function useQueueCancel({
   const [batchCancelIds, setBatchCancelIds] = useState<readonly string[] | null>(null);
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchNotice, setBatchNotice] = useState<Notice | null>(null);
-  const [cancelFailure, setCancelFailure] = useState<Notice | null>(null);
+  // Why cancels failed, one line per job, until the next cancel or batch; a line goes once its job has left the queue.
+  const [cancelFailures, setCancelFailures] = useState<readonly CancelFailure[]>([]);
   const batchOpenerRef = useRef<HTMLElement | null>(null);
   const batchFallbackRef = useRef<() => readonly (HTMLElement | null)[]>(() => []);
   const batchFocusPending = useRef(false);
-  // A line about a job that was in the queue has nothing left to explain once the queue is empty, as a batch's result.
-  useEffect(() => { if (jobs.length === 0) setCancelFailure(null); }, [jobs.length]);
+  // A line about a job that has finished or been deleted has nothing left to explain: the job is not in the list.
+  useEffect(() => {
+    setCancelFailures((previous) => {
+      const kept = previous.filter((failure) => jobs.some((job) => job.id === failure.jobId));
+      return kept.length === previous.length ? previous : kept;
+    });
+  }, [jobs, cancelFailures]);
   const queueHeadingRef = useRef<HTMLHeadingElement>(null);
   const setQueueSelected = useCallback((id: string, selected: boolean) => setSelectedQueueIds((previous) => {
     const next = new Set(previous);
@@ -62,7 +67,8 @@ export function useQueueCancel({
     batchConfirming: batchCancelIds !== null,
     batchRunning,
     batchNotice,
-    cancelFailure,
+    // Read against the jobs now, so a line about a job that left while its request ran never shows.
+    cancelFailures: cancelFailures.filter((failure) => jobs.some((job) => job.id === failure.jobId)).map((failure) => failure.notice),
   };
 
   /** Cancels and deletes an active job; a 404 means it is already gone. Only a queued job when asked. */
@@ -86,13 +92,16 @@ export function useQueueCancel({
    * The job a failed cancel names, as its popover row shows it: the prompt, or the job's id when it has none, and
    * the preset. The job is read before the request, since a poll may drop it from the queue while that runs.
    */
-  function cancelFailureNotice(job: Job | undefined, id: string, error: unknown): Notice {
+  function cancelFailureOf(job: Job | undefined, id: string, error: unknown): CancelFailure {
     const reasons = errorMessages(error);
     const reason = reasons.reduce((first, second) => ({ key: "apiError.joined", params: { first, second } }));
     const excerpt = job === undefined ? "" : rowExcerpt(job);
     return {
-      key: "queue.cancel.failed",
-      params: { prompt: excerpt === "" ? id : excerpt, preset: job?.preset ?? { key: "queue.preset.none" }, error: reason },
+      jobId: id,
+      notice: {
+        key: "queue.cancel.failed",
+        params: { prompt: excerpt === "" ? id : excerpt, preset: job?.preset ?? { key: "queue.preset.none" }, error: reason },
+      },
     };
   }
 
@@ -102,14 +111,16 @@ export function useQueueCancel({
     const named = activeJobsRef.current.get(id);
     cancellingRef.current = true;
     setCancelling(true);
-    setCancelFailure(null);
+    // An older batch's result is not shown again beside this cancel's outcome.
+    setBatchNotice(null);
+    setCancelFailures([]);
     try {
       await deleteActiveJob(id);
       if (!mountedRef.current) return;
       forgetDeletedJob(id);
     } catch (error) {
       // Shown with the queue, not in the Create form, which only submits and may be shut.
-      if (mountedRef.current) setCancelFailure(cancelFailureNotice(named, id, error));
+      if (mountedRef.current) setCancelFailures([cancelFailureOf(named, id, error)]);
     } finally {
       cancellingRef.current = false;
       if (mountedRef.current) { setCancelling(false); setCancelId(null); }
@@ -151,15 +162,16 @@ export function useQueueCancel({
     cancellingRef.current = true;
     setCancelling(true);
     setBatchRunning(true);
-    setErrors([]);
     setBatchNotice(null);
-    setCancelFailure(null);
+    setCancelFailures([]);
     let cancelled = 0;
     let kept = 0;
     let failed = 0;
     try {
       for (const id of ids) {
         if (deletedIds.current.has(id)) continue;
+        // Read before the request, since a poll may drop the job from the queue while it runs.
+        const named = activeJobsRef.current.get(id);
         try {
           await deleteActiveJob(id, true);
           if (!mountedRef.current) return;
@@ -173,7 +185,8 @@ export function useQueueCancel({
             if (!mountedRef.current) return;
           } else {
             failed += 1;
-            setErrors((prev) => [...prev, ...errorMessages(error)]);
+            const failure = cancelFailureOf(named, id, error);
+            setCancelFailures((previous) => [...previous, failure]);
           }
         }
       }
@@ -206,7 +219,7 @@ export function useQueueCancel({
     batchCancelIds,
     batchRunning,
     batchNotice,
-    cancelFailure,
+    cancelFailures,
     setBatchNotice,
     batchOpenerRef,
     batchFallbackRef,

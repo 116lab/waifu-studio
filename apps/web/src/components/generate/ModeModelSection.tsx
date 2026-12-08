@@ -3,7 +3,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import type { Preset } from "../../api/client";
 import { formatNotice, useI18n, type MessageKey, type Notice } from "../../i18n";
 import type { RetouchMode } from "../retouch/useRetouchState";
-import { inputText } from "./reuseHelpers";
+import { inputText } from "../jobs/inputText";
 
 type ModeModelSectionProps = {
   mode: RetouchMode;

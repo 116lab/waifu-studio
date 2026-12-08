@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Text } from "@mantine/core";
+import { Box, Button, Checkbox, Group, Text } from "@mantine/core";
 import type { Job } from "../../api/client";
 import { formatNotice, useI18n } from "../../i18n";
 import { queuedSelection, type GenerationQueueReport } from "./GenerationQueueContext";
@@ -53,17 +53,28 @@ export function QueueBatchActions({ queue, fallback }: {
   );
 }
 
+/** How many failed cancels are named one by one; the rest are counted. */
+export const FAILURES_SHOWN = 3;
+
 /**
- * The last batch's result, or why the last single cancel failed. It stays mounted with the queue, also while empty, so a result that
- * appears in it is announced; a live region added with its text is often not.
+ * The last batch's result, and under it a line for each job the api refused to cancel, a single cancel's or the
+ * batch's, up to `FAILURES_SHOWN` and then “and N more”. With any failure the whole block is one red alert, since
+ * the job is still queued and the user has to act; otherwise it is a polite live region. It stays mounted with the
+ * queue, also while empty, so a result that appears in it is announced; a live region added with its text is often not.
  */
 export function QueueBatchNotice({ queue, className }: { queue: GenerationQueueReport; className?: string }) {
   const { t } = useI18n();
-  const notice = queue.cancelFailure ?? queue.batchNotice;
+  const failures = queue.cancelFailures;
+  const alert = failures.length > 0;
   return (
-    <Text size="xs" aria-live="polite" aria-atomic="true" role={queue.cancelFailure === null ? undefined : "alert"}
-      c={queue.cancelFailure === null ? undefined : "red"} className={className}>
-      {notice === null ? null : formatNotice(t, notice)}
-    </Text>
+    <Box aria-live={alert ? undefined : "polite"} aria-atomic="true" role={alert ? "alert" : undefined} className={className}>
+      {queue.batchNotice === null ? null
+        : <Text size="xs" c={alert ? "red" : undefined}>{formatNotice(t, queue.batchNotice)}</Text>}
+      {failures.slice(0, FAILURES_SHOWN).map((failure, index) => (
+        <Text key={index} size="xs" c="red">{formatNotice(t, failure)}</Text>
+      ))}
+      {failures.length > FAILURES_SHOWN
+        && <Text size="xs" c="red">{t("queue.cancel.failedMore", { count: failures.length - FAILURES_SHOWN })}</Text>}
+    </Box>
   );
 }

@@ -1,6 +1,7 @@
 import type { CharacterCard, Job, Preset } from "../../api/client";
 import type { MessageKey, Notice } from "../../i18n";
-import { DEFAULT_CHARACTER_WEIGHT, UNSAVED_CHARACTER_LABEL, newDraftCharacter } from "../character/slots";
+import { DEFAULT_CHARACTER_WEIGHT, newDraftCharacter } from "../character/slots";
+import { UNSAVED_CHARACTER_LABEL } from "../jobs/unsavedCharacter";
 import type { DimensionValue } from "./imageSize";
 
 export type ImageSizeValue = { width: DimensionValue; height: DimensionValue };
@@ -36,8 +37,6 @@ function nameList(names: readonly string[]): string | Notice {
     names.at(-1) ?? "",
   );
 }
-
-export { inputText } from "../jobs/inputText";
 
 /**
  * The reuse caption's label for each preset parameter it knows. Another parameter is named by its workflow

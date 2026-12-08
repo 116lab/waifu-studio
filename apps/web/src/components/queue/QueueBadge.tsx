@@ -3,7 +3,7 @@ import { Box, Button, Group, Popover, Stack, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconStack2 } from "@tabler/icons-react";
 import type { Job } from "../../api/client";
-import { useI18n } from "../../i18n";
+import { useI18n, type Notice } from "../../i18n";
 import { inputText } from "../jobs/inputText";
 import type { GenerationQueueReport } from "./GenerationQueueContext";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
@@ -117,6 +117,8 @@ const QueueRow = memo(function QueueRow({ job, selected, expanded, batchRunning,
   );
 });
 
+const NO_FAILURES: readonly Notice[] = [];
+
 export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | null; onReuse?: (job: Job) => void }) {
   const { t } = useI18n();
   const [opened, setOpened] = useState(false);
@@ -203,8 +205,13 @@ export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | 
   useEffect(() => { if (!opened) setExpandedId(null); }, [opened]);
   // A cancel that failed says so in the popover, which the confirmation had closed and which a shut Create form cannot
   // stand in for, so a new failure opens it; focus then goes to its heading, as on any opening.
-  const cancelFailure = queue?.cancelFailure ?? null;
-  useEffect(() => { if (cancelFailure !== null) setOpened(true); }, [cancelFailure]);
+  // Told apart by the notice itself, so a line that goes when its job leaves does not open it again.
+  const cancelFailures = queue?.cancelFailures ?? NO_FAILURES;
+  const seenFailures = useRef<ReadonlySet<Notice>>(new Set());
+  useEffect(() => {
+    if (cancelFailures.some(failure => !seenFailures.current.has(failure))) setOpened(true);
+    seenFailures.current = new Set(cancelFailures);
+  }, [cancelFailures]);
   return (
     // While the batch confirmation is open over it, a click there is not a click outside: the popover
     // stays open, so the batch's result line shows in it and focus can come back to it.

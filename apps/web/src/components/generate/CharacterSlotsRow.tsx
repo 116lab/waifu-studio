@@ -2,7 +2,7 @@ import { Button, Group, SegmentedControl, Stack, Text } from "@mantine/core";
 import type { CharacterCard } from "../../api/client";
 import { formatNotice, useI18n, type Notice } from "../../i18n";
 import { preloadCharacterDrawer } from "../lazySurfaces";
-import { CHARACTERS_MARKER } from "../character/promptMarker";
+import { CHARACTERS_MARKER } from "../jobs/promptMarker";
 import { CHARACTER_SLOT_COUNT, CHARACTER_SLOT_LABELS } from "../character/slots";
 import type { RetouchMode } from "../retouch/useRetouchState";
 import { CharacterSlot } from "./CharacterSlot";

@@ -38,8 +38,18 @@ function importsOf(folder: string): [string, string][] {
 
 const inFolder = (target: string, folder: string) => target.startsWith(`${folder}/`);
 
-// The files of the gallery and the viewer, which still sit in the components folder itself.
-const GALLERY_OR_VIEWER = /^(?:use)?(?:gallery|album|viewer|undoToast|recentImages|favorite|infoSheet)|^imageAlbums|^thumbnailImage/i;
+// What each guarded folder may import from inside components: an allowlist, so a new root file or folder is let in
+// by an edit here and not by its name missing from a list. `folder` itself is always allowed.
+const ALLOWED: Record<string, { folders: string[]; files: string[] }> = {
+  jobs: { folders: [], files: [] },
+  queue: { folders: ["jobs"], files: ["requestError"] },
+};
+
+/** The imports of `folder` that its allowlist does not let in. */
+function outsideAllowed(folder: string, imports: [string, string][]): [string, string][] {
+  const { folders, files } = ALLOWED[folder]!;
+  return imports.filter(([, target]) => ![folder, ...folders].some(allowed => inFolder(target, allowed)) && !files.includes(target));
+}
 
 describe("import direction", () => {
   it("sees the folders it guards", () => {
@@ -47,26 +57,30 @@ describe("import direction", () => {
     expect(importsOf("queue").length).toBeGreaterThan(10);
   });
 
-  it("jobs/ reads a recorded job and imports no feature: only its own files and the two pure character modules that name the characters marker and the unsaved character", () => {
-    // jobRecipe reads a job's prompt as the form wrote it, so it shares the marker and the label with character/;
-    // both are pure and import nothing of the app but each other and a tags type.
-    const SHARED_WITH_CHARACTER = new Set(["character/promptMarker", "character/slots"]);
-    const outside = importsOf("jobs").filter(([, target]) => !inFolder(target, "jobs") && !SHARED_WITH_CHARACTER.has(target));
-    expect(outside).toEqual([]);
+  it("jobs/ reads a recorded job and imports no feature and no file of the components folder: only its own files", () => {
+    expect(outsideAllowed("jobs", importsOf("jobs"))).toEqual([]);
   });
 
-  it("queue/ does not import the Create form or its blocks, the gallery or the viewer, or the shell that hosts it", () => {
-    const forbidden = importsOf("queue").filter(([, target]) =>
-      ["generate", "character", "tags", "palette", "retouch", "detail"].some(folder => inFolder(target, folder))
-      || (!target.includes("/") && (GALLERY_OR_VIEWER.test(target) || ["GeneratePanel", "Layout", "TopBar"].includes(target))));
-    expect(forbidden).toEqual([]);
+  it("queue/ imports only queue/, jobs/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it", () => {
+    expect(outsideAllowed("queue", importsOf("queue"))).toEqual([]);
   });
 
-  it("no file imports GeneratePanel except App and Layout, and tests", () => {
+  it("the rule names every import outside the allowlist, a shell file and a lazy host and a character module as much as a feature folder", () => {
+    const violating: [string, string][] = [
+      ["queue/a.ts", "CreateDrawerContext"], ["queue/a.ts", "lazySurfaces"], ["queue/a.ts", "GalleryArea"],
+      ["queue/a.ts", "TopBar"], ["queue/a.ts", "generate/composePrompt"], ["queue/a.ts", "character/slots"],
+      ["queue/a.ts", "ModelsPanel"],
+    ];
+    expect(outsideAllowed("queue", violating)).toEqual(violating);
+    expect(outsideAllowed("queue", [["queue/a.ts", "queue/b"], ["queue/a.ts", "jobs/jobRecipe"], ["queue/a.ts", "requestError"]])).toEqual([]);
+    const jobsViolating: [string, string][] = [["jobs/a.ts", "character/promptMarker"], ["jobs/a.ts", "requestError"], ["jobs/a.ts", "queue/rowExcerpt"], ["jobs/a.ts", "tags/appendTags"]];
+    expect(outsideAllowed("jobs", jobsViolating)).toEqual(jobsViolating);
+  });
+
+  it("no file imports GeneratePanel except App, and tests", () => {
     const importers = Object.entries(sources)
       .filter(([, text]) => [...text.matchAll(SPECIFIER)].some(match => /(?:^|\/)GeneratePanel$/.test(match[1]!)))
       .map(([name]) => fromSrc(name));
-    expect(importers).toContain("App.tsx");
-    expect(importers.filter(name => name !== "App.tsx" && name !== "components/Layout.tsx")).toEqual([]);
+    expect(importers).toEqual(["App.tsx"]);
   });
 });

@@ -114,10 +114,10 @@ import { useActiveJobs } from "./queue/useActiveJobs";
 import { useQueueCancel } from "./queue/useQueueCancel";
 import { InlineQueue, QueueCancelDialogs } from "./queue/QueueCancelDialogs";
 import { RepeatSubmitDialog } from "./generate/RepeatSubmitDialog";
+import { inputText } from "./jobs/inputText";
 import {
   defaultImageSize,
   draftFromSnapshot,
-  inputText,
   recordedName,
   recordedSlotNote,
   REUSED_PARAM_LABELS,
@@ -228,11 +228,11 @@ export default function GeneratePanel({
   });
   const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
   const {
-    cancelId, setCancelId, cancelling, selectedQueueIds, setSelectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailure,
+    cancelId, setCancelId, cancelling, selectedQueueIds, setSelectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures,
     setBatchNotice, batchOpenerRef, batchFallbackRef, batchFocusPending, queueHeadingRef, queueReport,
     forgetDeletedJob, cancelGeneration, closeBatchCancel, cancelBatch,
   } = useQueueCancel({
-    mountedRef, setErrors, jobs: sortedActiveJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
+    mountedRef, jobs: sortedActiveJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
   });
 
   useLayoutEffect(() => {
@@ -243,7 +243,7 @@ export default function GeneratePanel({
   useEffect(() => {
     reportQueue?.(queueReport);
     // queueReport is rebuilt every render; these are what change it.
-  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailure]);
+  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures]);
   useEffect(() => () => reportQueue?.(null), [reportQueue]);
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [characterDrawerOpen, setCharacterDrawerOpen] = useState(false);

@@ -500,6 +500,9 @@ const checkbox = (prompt: string) => document.body.querySelector<HTMLInputElemen
 const checkboxes = () => [...popover().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((box) => box.getAttribute("aria-label"));
 const batchDialog = () => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')]
   .find((dialog) => dialog.textContent?.includes("queued job") || dialog.textContent?.includes("排隊中的工作嗎"));
+/** A row's own Cancel generation. */
+const rowCancel = (id: string) => [...popover().querySelectorAll<HTMLButtonElement>(`[data-popover-row="${id}"] button`)]
+  .find((button) => button.textContent === "Cancel generation")!;
 const notice = () => popover().querySelector<HTMLElement>(".studio-queue-popover__notice")!;
 /** jsdom measures every box and its viewport as 0 by 0, where Mantine hides the popover and focus cannot
  * enter it; a box and a viewport keep it shown, so focus can be followed. */
@@ -713,8 +716,15 @@ describe("Generation queue batch cancel", () => {
     await press("Cancel and delete");
     expect(vi.mocked(deleteJob).mock.calls.map(([id]) => id)).toEqual(["a", "b", "c", "d", "e", "f"]);
     expect(deleted).toEqual(["b", "d", "e"]);
-    expect(notice().textContent).toBe("3 jobs were cancelled; 1 was no longer queued and was kept; 2 could not be cancelled.");
-    expect(target.querySelector('[role="alert"]')?.textContent).toContain("backend unavailable; the job was kept");
+    // The count, then a line for each job the api refused, in one red alert; nothing goes to the form, which only submits.
+    expect(notice().getAttribute("role")).toBe("alert");
+    expect(notice().hasAttribute("aria-live")).toBe(false);
+    expect([...notice().children].map((line) => line.textContent)).toEqual([
+      "3 jobs were cancelled; 1 was no longer queued and was kept; 2 could not be cancelled.",
+      "Could not cancel “prompt-c” (preset-c): backend unavailable; the job was kept",
+      "Could not cancel “prompt-f” (preset-f): backend unavailable; the job was kept",
+    ]);
+    expect(target.querySelector('form [role="alert"]')).toBeNull();
     expect(rowIds()).toEqual(["a", "c", "f"]);
 
     vi.mocked(deleteJob).mockClear();
@@ -785,6 +795,94 @@ describe("Generation queue batch cancel", () => {
     expect(deleted).toEqual(["b", "a"]);
   });
 
+  it("names at most three failed jobs, then counts the rest, in one red alert with the batch result", async () => {
+    const jobs = ["a", "b", "c", "d", "e"].map((id, index) => ordered(id, index + 1));
+    vi.mocked(listJobs).mockResolvedValueOnce(jobs);
+    pollStates(new Map(jobs.map((value) => [value.id, value])));
+    vi.mocked(deleteJob).mockImplementation(async (id) => { throw new ApiError(503, [`refused ${id}`]); });
+    await renderPopover();
+    await press("Cancel all queued (5)");
+    await press("Cancel and delete");
+    const lines = [...notice().children].map((line) => line.textContent);
+    expect(lines).toEqual([
+      "0 jobs were cancelled; 5 could not be cancelled.",
+      "Could not cancel “prompt-a” (preset-a): refused a",
+      "Could not cancel “prompt-b” (preset-b): refused b",
+      "Could not cancel “prompt-c” (preset-c): refused c",
+      "and 2 more",
+    ]);
+    expect(notice().getAttribute("role")).toBe("alert");
+    expect([...notice().children].every((line) => line.className.includes("mantine-Text-root"))).toBe(true);
+    // Nothing is written to the form, which only submits.
+    expect(target.querySelector('form [role="alert"]')).toBeNull();
+    expect(rowIds()).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("says how many more failed jobs there are in Traditional Chinese", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    const jobs = ["a", "b", "c", "d"].map((id, index) => ordered(id, index + 1));
+    vi.mocked(listJobs).mockResolvedValueOnce(jobs);
+    pollStates(new Map(jobs.map((value) => [value.id, value])));
+    vi.mocked(deleteJob).mockImplementation(async (id) => { throw new ApiError(503, [`refused ${id}`]); });
+    await renderPopover();
+    await press("取消全部排隊中（4）");
+    await press("取消並刪除");
+    const lines = [...notice().children].map((line) => line.textContent);
+    expect(lines.slice(1)).toEqual([
+      "無法取消工作「prompt-a」（preset-a）：refused a",
+      "無法取消工作「prompt-b」（preset-b）：refused b",
+      "無法取消工作「prompt-c」（preset-c）：refused c",
+      "另有 1 個",
+    ]);
+    window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+  });
+
+  it("a batch result older than a single cancel is not shown again once that cancel works", async () => {
+    const jobs = [ordered("run", 0, "running"), ordered("a", 1), ordered("b", 2)];
+    const states = new Map(jobs.map((value) => [value.id, value]));
+    vi.mocked(listJobs).mockResolvedValueOnce(jobs);
+    pollStates(states);
+    let refuse = true;
+    vi.mocked(deleteJob).mockImplementation(async (id) => { if (id === "b" && refuse) throw new ApiError(503, ["refused b"]); });
+    await renderPopover();
+    await press("Cancel all queued (2)");
+    await press("Cancel and delete");
+    expect(notice().children[0]?.textContent).toBe("1 job was cancelled; 1 could not be cancelled.");
+    // b is cancelled by itself and fails again: the batch’s count goes, the new failure stands alone.
+    await act(async () => rowCancel("b").click());
+    await press("Cancel and delete");
+    await act(async () => { await vi.waitFor(() => expect(popover()).not.toBeNull()); });
+    expect([...notice().children].map((line) => line.textContent)).toEqual(["Could not cancel “prompt-b” (preset-b): refused b"]);
+    // It works the next time, and reopening the popover shows no result at all.
+    refuse = false;
+    await act(async () => rowCancel("b").click());
+    await press("Cancel and delete");
+    await act(async () => badge().click());
+    await act(async () => { await vi.waitFor(() => expect(popover()).not.toBeNull()); });
+    expect(rowIds()).toEqual(["run"]);
+    expect(notice().textContent).toBe("");
+    expect(notice().getAttribute("role")).toBeNull();
+  });
+
+  it("a failed cancel’s line goes when its job leaves the queue by finishing", async () => {
+    const jobs = [ordered("a", 1), ordered("b", 2)];
+    const states = new Map(jobs.map((value) => [value.id, value]));
+    vi.mocked(listJobs).mockResolvedValueOnce(jobs);
+    pollStates(states);
+    vi.mocked(deleteJob).mockImplementation(async () => { throw new ApiError(503, ["refused"]); });
+    await renderPopover();
+    await act(async () => rowCancel("a").click());
+    await press("Cancel and delete");
+    await act(async () => { await vi.waitFor(() => expect(popover()).not.toBeNull()); });
+    expect(notice().textContent).toBe("Could not cancel “prompt-a” (preset-a): refused");
+    // The job finishes meanwhile: its line has nothing left to explain, and the other job stays.
+    states.set("a", ordered("a", 1, "succeeded"));
+    await tick();
+    expect(rowIds()).toEqual(["b"]);
+    expect(notice().textContent).toBe("");
+    expect(notice().getAttribute("role")).toBeNull();
+  });
+
   it("a batch that ends after the queue has emptied shows no result line", async () => {
     const jobs = [ordered("a", 1), ordered("b", 2)];
     const states = new Map(jobs.map((value) => [value.id, value]));
@@ -810,9 +908,9 @@ describe("Generation queue batch cancel", () => {
     states.delete("b");
     await tick();
     expect(queue().textContent).toContain("Queue (0)");
-    // b's request then fails, which changes no row, so nothing else would clear the line.
+    // b's request then fails, but b has left the queue, so there is no line to explain and no alert at all.
     await act(async () => failSecond(new ApiError(503, ["backend unavailable; the job was kept"])));
-    expect(target.querySelector('[role="alert"]')?.textContent).toContain("backend unavailable; the job was kept");
+    expect(queue().querySelector('[role="alert"]')).toBeNull();
     expect(line().textContent).toBe("");
   });
 
@@ -1034,7 +1132,10 @@ describe("Generation queue batch cancel", () => {
     expect(dialog.textContent).toContain("保留工作");
     expect(dialog.querySelector('button[aria-label="關閉"]')).not.toBeNull();
     await press("取消並刪除");
-    expect(zhPopover.querySelector(".studio-queue-popover__notice")?.textContent).toBe("已取消 1 個工作，1 個已不在排隊中而保留，有 1 個工作無法取消。");
+    expect([...zhPopover.querySelector(".studio-queue-popover__notice")!.children].map((line) => line.textContent)).toEqual([
+      "已取消 1 個工作，1 個已不在排隊中而保留，有 1 個工作無法取消。",
+      "無法取消工作「prompt-c」（preset-c）：backend unavailable; the job was kept",
+    ]);
     expect(zhPopover.textContent).not.toMatch(/Cancel|Select|queued|running/);
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
   });
