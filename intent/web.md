@@ -2732,6 +2732,21 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   work uses one scale.
   - vitest: `apps/web/src/theme.test.ts > theme > declares the spacing, radius, font size and line height scales`
   - vitest: `apps/web/src/theme.test.ts > theme > exposes page, surface and raised surface tokens and paints the body with the page token`
+- The web's components are grouped by feature into folders, and an import runs one way: `ui`, then `jobs`, then
+  the features (`queue`, `generate`, `gallery`, `viewer`, `tools`, and the existing `character`, `tags`, `palette`,
+  `retouch` and `detail`), then `shell`, then App. So far `jobs/` and `queue/` exist. `jobs/` reads a recorded job
+  and imports no feature folder and no file of the components folder itself, except the two pure modules of
+  `character/` that name the characters marker and the unsaved character, which a job's prompt is read with.
+  `queue/` imports none of `generate/`, `character/`, `tags/`, `palette/`, `retouch/` or `detail/`, none of the
+  gallery's or the viewer's files, and neither GeneratePanel, Layout nor TopBar; GeneratePanel still owns the
+  queue's state and reports it to the top bar. No file imports GeneratePanel but App and Layout and tests.
+  The big files and every test file stay where they are until a later round moves them, so the intent files
+  cite the tests by the paths they have; a folder is a subject glob of this file when it is created.
+  The owner accepted this on 2026-12-08, 「y」, decision D1. The folders and the direction are the owner's;
+  that a test holds them is a coordinator call.
+  - vitest: `apps/web/src/components/importDirection.test.ts > import direction > jobs/ reads a recorded job and imports no feature: only its own files and the two pure character modules that name the characters marker and the unsaved character`
+  - vitest: `apps/web/src/components/importDirection.test.ts > import direction > queue/ does not import the Create form or its blocks, the gallery or the viewer, or the shell that hosts it`
+  - vitest: `apps/web/src/components/importDirection.test.ts > import direction > no file imports GeneratePanel except App and Layout, and tests`
 
 ## Rejected
 - Calling ComfyUI directly from the browser: it would bypass the api's job records, input
