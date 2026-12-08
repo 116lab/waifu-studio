@@ -399,6 +399,25 @@ describe("Top bar", () => {
     expect(document.activeElement).toBe(badge);
   });
 
+  it("each popover row puts the prompt, then the preset and state, then Details and Cancel generation on a line of their own", async () => {
+    await renderBar([
+      makeJob({ id: "q-1", state: "running", preset: "anime", inputs: { prompt: "a witch" } }),
+      makeJob({ id: "q-2", state: "queued", preset: null, inputs: { prompt: "a knight" } }),
+    ]);
+    await act(async () => buttonNamed("Generation queue: 2 active jobs", bar())!.click());
+    const popover = await waitForSelector('[data-testid="queue-popover"]');
+    for (const [id, state] of [["q-1", "anime · running"], ["q-2", "none · queued"]] as const) {
+      const body = popover.querySelector<HTMLElement>(`[data-popover-row="${id}"] .studio-queue-popover__body`)!;
+      expect(Array.from(body.children, (child) => child.className.includes("studio-queue-popover__prompt") ? "prompt"
+        : child.className.includes("studio-queue-popover__state") ? child.textContent : child.className.includes("studio-queue-popover__actions") ? "actions" : "other"))
+        .toEqual(["prompt", state, "actions"]);
+      const actions = body.querySelector<HTMLElement>(".studio-queue-popover__actions")!;
+      expect(Array.from(actions.querySelectorAll("button"), (button) => button.textContent)).toEqual(["Details", "Cancel generation"]);
+      // The state is plain text that wraps, not one truncated to an ellipsis, so none of it is hidden.
+      expect(body.querySelector(".studio-queue-popover__state")?.className).not.toContain("truncate");
+    }
+  });
+
   it("Escape returns focus to the badge when Mantine's saved return target is body", async () => {
     await renderBar([makeJob({ id: "q-1", state: "running" })]);
     const badge = buttonNamed("Generation queue: 1 active job", bar())!;
