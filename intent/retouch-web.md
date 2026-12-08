@@ -11,7 +11,7 @@ subject: apps/web/src/components/GalleryViewParts.tsx
 subject: apps/web/src/components/useUndoToast.tsx
 subject: apps/web/src/components/useGalleryTrashActions.ts
 subject: apps/web/src/components/GalleryImageViewer.tsx
-subject: apps/web/src/components/viewerDetails.tsx
+subject: apps/web/src/components/jobs/viewerDetails.tsx
 subject: apps/web/src/components/viewerGestures.ts
 subject: apps/web/src/components/useInfoSheet.ts
 subject: apps/web/src/components/useViewerZoom.ts

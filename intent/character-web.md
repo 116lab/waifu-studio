@@ -15,7 +15,7 @@ subject: apps/web/src/components/character/cardTags.ts
 subject: apps/web/src/components/character/cardTags.test.ts
 subject: apps/web/src/components/character/promptMarker.test.ts
 subject: apps/web/src/components/tags/appendTags.ts
-subject: apps/web/src/components/jobRecipe.ts
+subject: apps/web/src/components/jobs/jobRecipe.ts
 subject: apps/web/src/components/tags/targetSelection.ts
 subject: apps/web/src/components/tags/targetSelection.test.ts
 subject: apps/web/src/api/client.ts

@@ -6,7 +6,7 @@ import { deliverSynchronously, intersect, observing, probeDeliveries } from "./i
 import { AppProviders } from "../theme";
 import type { Job } from "../api/client";
 import { makeJob } from "../test-factories";
-import { appendLog, EMPTY_LOG, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { endCoalescingWindows } from "./coalesceTestKit";
 import { openTrash, openView, openAlbum } from "./galleryNavTestKit";
 

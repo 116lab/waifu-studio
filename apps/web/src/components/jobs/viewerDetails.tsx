@@ -1,7 +1,7 @@
 import { Text } from "@mantine/core";
 import type { ReactNode } from "react";
-import type { Job } from "../api/client";
-import type { Translate } from "../i18n";
+import type { Job } from "../../api/client";
+import type { Translate } from "../../i18n";
 import { detailStepRecords, maskDetailRecord } from "./jobRecipe";
 
 export function parameterValue(job: Job, key: string, t: Translate): string {

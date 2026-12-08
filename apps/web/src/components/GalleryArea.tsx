@@ -9,7 +9,7 @@ import "./gallery-area.css";
 import { AlbumCards, AlbumHeader, ViewTabs, useAlbumEditor, viewLabel, type GalleryView } from "./AlbumNavigation";
 import { GalleryFilterChips, GalleryFiltersControl, GallerySearchBox } from "./GalleryFilters";
 import { useGalleryFilters, type FilterValues } from "./useGalleryFilters";
-import { tilePromptLine } from "./jobRecipe";
+import { tilePromptLine } from "./jobs/jobRecipe";
 import { requestError } from "./requestError";
 import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../api/client";
 import type { ImageSourceReference } from "./generate/SourceImageField";
@@ -22,7 +22,7 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
-import { canRegenerate } from "./generate/regenerate";
+import { canRegenerate } from "./jobs/regenerate";
 import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "./GalleryTileAlbumPicker";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
 import { useGalleryBatchSelection } from "./useGalleryBatchSelection";
@@ -31,8 +31,8 @@ import { useRecentImages } from "./useRecentImages";
 import GalleryLoadSentinel from "./GalleryLoadSentinel";
 import { gallerySectionLabel, gallerySections } from "./gallerySections";
 import { formatNotice, NoticeError, useI18n, type Notice } from "../i18n";
-import type { FiledImage } from "./GeneratePanel";
-import { useLogReader, type JobLog } from "./jobLog";
+import type { FiledImage } from "./jobs/FiledImage";
+import { useLogReader, type JobLog } from "./jobs/jobLog";
 import { useCoalescedRefresh } from "./useCoalescedRefresh";
 import {
   NO_FILTERS, PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,

@@ -13,14 +13,14 @@ import { LazyDetailDialog, preloadDetailDialog } from "./lazySurfaces";
 import { requestError } from "./requestError";
 import ImageAlbums from "./ImageAlbums";
 import { formatNotice, useI18n, type Notice } from "../i18n";
-import { recipeText } from "./jobRecipe";
-import { JobParameters } from "./JobParameters";
+import { recipeText } from "./jobs/jobRecipe";
+import { JobParameters } from "./jobs/JobParameters";
 import type { FilterValues } from "./useGalleryFilters";
-import { canRegenerate, offersVariations } from "./generate/regenerate";
+import { canRegenerate, offersVariations } from "./jobs/regenerate";
 import {
   KEY_PAN_STEP, KEY_ZOOM_STEP, clampView, fitView, isZoomed, panBy, wheelZoomFactor, zoomAbout, zoomPercent,
 } from "./viewerZoom";
-import { copyRowButton } from "./viewerDetails";
+import { copyRowButton } from "./jobs/viewerDetails";
 import { editableTarget, pointIn } from "./viewerGestures";
 import { useInfoSheet } from "./useInfoSheet";
 import { useViewerZoom } from "./useViewerZoom";

@@ -6,7 +6,7 @@ import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
 import Layout from "./Layout";
 import { openCreatePanel } from "./createPanelTestKit";
-import { appendLog, EMPTY_LOG, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { AppProviders } from "../theme";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 

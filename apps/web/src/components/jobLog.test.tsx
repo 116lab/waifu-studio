@@ -1,7 +1,7 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { appendLog, EMPTY_LOG, useLogReader, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, useLogReader, type JobLog } from "./jobs/jobLog";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
 

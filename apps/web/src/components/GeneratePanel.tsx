@@ -84,7 +84,8 @@ import {
 import { RetouchBlock } from "./retouch/RetouchBlock";
 import { buildRetouchRequest, readBlobBase64, restoredMaskDetailValue } from "./retouch/request";
 import { useRetouchState } from "./retouch/useRetouchState";
-import { useLogReader, type JobLog } from "./jobLog";
+import type { FiledImage } from "./jobs/FiledImage";
+import { useLogReader, type JobLog } from "./jobs/jobLog";
 import {
   defaultDetailValue, detailBlockedReason, generateDetail, restoredDetailSteps, type DetailValue,
 } from "./detail/DetailFields";
@@ -153,9 +154,6 @@ const PRESET_CHANGE_NOTICES = new Set<MessageKey>([
   DISABLED_LORA_PRESET_NOTICE,
   DISABLED_RETOUCH_PRESET_NOTICE,
 ]);
-
-/** An image of a settled job the panel has added to an album its character card is bound to. */
-export type FiledImage = { albumId: string; job: Job; index: number };
 
 type GeneratePanelProps = {
   /** Jobs the gallery has trashed or deleted, as a log so that none reported together is missed. */

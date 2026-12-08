@@ -2,7 +2,7 @@ import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } 
 import { ApiError, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
 import { listActiveJobs } from "../activeJobs";
-import type { FiledImage } from "../GeneratePanel";
+import type { FiledImage } from "../jobs/FiledImage";
 import { errorMessages, isTerminal } from "./submitHelpers";
 
 type ActiveJobsOptions = {
