@@ -455,7 +455,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const { selectMode, setSelectMode, selectedKeys, setSelectedKeys, clearSelection, toggleKey, replaceSelection } = batch;
   const {
     confirmation, setConfirmation, progress, setProgress, batchFailure, runBatch, moveJobsToTrash, moveSelectedToTrash,
-    restoreJobs, restoreSelected, deletePermanently, confirmPermanentAction, cancelConfirmation,
+    restoreJobs, restoreSelected, confirmPermanentAction, cancelConfirmation,
   } = useGalleryTrashActions({
     albumId, isTrashView, isUnfiledView, isFavoritesView, summary, jobsRef, viewRef, paging, setOperationMessage, setSkippedJobs, setFocusAfter,
     reportErrors, notifyJobsDeleted, handleTrashed, handleRestored, handlePermanentlyDeleted, showUndoToast,
