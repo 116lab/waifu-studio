@@ -73,7 +73,7 @@ export function UndoToast({ toast, clock, onUndo, onDismiss, onRemovedWithFocus 
   if (!toast) return null;
   // What the toast says is announced by a status that stays mounted (see the gallery's and the viewer's), so
   // text put into it later is announced; a region that came with its text would often not be.
-  return <div className="undo-toast" {...pauseProps}>
+  return <div className="undo-toast ws-touch-targets" {...pauseProps}>
     <Text size="sm" className="undo-toast__text">{undoToastText(t, toast)}</Text>
     <Group gap={4} wrap="nowrap" className="undo-toast__actions">
       <Button size="compact-sm" variant="subtle" onClick={onUndo}>{t("gallery.toast.undo")}</Button>

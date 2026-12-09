@@ -1659,7 +1659,7 @@ export default function GeneratePanel({
   return (
     <Stack gap="lg" className="generate-panel">
       <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="generate-panel__form">
-        <div className="generate-panel__fields generate-panel__touch-targets">
+        <div className="generate-panel__fields ws-touch-targets">
           {presetError !== null && (
             <Alert color="red" role="alert">
               {t("generate.presetsUnavailable", { error: presetError.map((error) => formatNotice(t, error)).join(" ") })}{" "}
@@ -1955,7 +1955,7 @@ export default function GeneratePanel({
         size="xl"
         closeButtonProps={{ "aria-label": t("common.close") }}
         transitionProps={{ duration: 0 }}
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
         data-testid="tags-drawer"
       >
         {selectedCharacters.length === 0 && (

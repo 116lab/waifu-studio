@@ -638,18 +638,18 @@ describe("GeneratePanel", () => {
     const target = await renderPanel();
     const fields = target.querySelector<HTMLElement>(".generate-panel__fields")!;
     const sizeChip = target.querySelector<HTMLButtonElement>('[data-testid="size-chip"]')!;
-    expect(fields.classList.contains("generate-panel__touch-targets")).toBe(true);
-    expect(sizeChip.closest(".generate-panel__touch-targets")).toBe(fields);
+    expect(fields.classList.contains("ws-touch-targets")).toBe(true);
+    expect(sizeChip.closest(".ws-touch-targets")).toBe(fields);
     expect(sizeChip.closest(".generate-panel__size-chips")).not.toBeNull();
 
     await openCharacterDrawer(target);
     const characterDrawer = document.body.querySelector<HTMLElement>('[data-testid="character-drawer"]')!;
-    expect(characterDrawer.closest(".generate-panel__touch-targets")).not.toBeNull();
+    expect(characterDrawer.closest(".ws-touch-targets")).not.toBeNull();
     await act(async () => { characterDrawer.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click(); });
 
     await openTagGroups(target);
     const tagDrawer = document.body.querySelector<HTMLElement>('[data-testid="tags-drawer"]')!;
-    expect(tagDrawer.closest(".generate-panel__touch-targets")).not.toBeNull();
+    expect(tagDrawer.closest(".ws-touch-targets")).not.toBeNull();
   });
 
   it("shows a chevron on each collapsible row that follows its expanded state", async () => {

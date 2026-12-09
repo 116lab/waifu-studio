@@ -58,7 +58,7 @@ export function ConfirmDialog({
   return (
     <Modal opened={opened} onClose={() => { if (!busy) onClose(); }} title={title} centered transitionProps={{ duration: 0 }}
       closeButtonProps={{ "aria-label": t("common.close") }} zIndex={zIndex} returnFocus={returnFocus}
-      closeOnEscape={closeOnEscape && !busy} closeOnClickOutside={!busy} {...modalProps}>
+      closeOnEscape={closeOnEscape && !busy} closeOnClickOutside={!busy} classNames={{ root: "ws-touch-targets" }} {...modalProps}>
       <Stack ref={contentRef} tabIndex={-1} gap="md" style={{ outline: "none" }}>
         {body !== undefined && <Text>{body}</Text>}
         {children}

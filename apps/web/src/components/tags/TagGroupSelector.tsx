@@ -576,7 +576,7 @@ export function TagGroupSelector({
         </Tabs>
       )}
 
-      <Modal opened={manageOpened} onClose={() => { setManageOpened(false); resetForm(); }} title={`⚙️ ${t("tagGroups.manage")}`} size="lg" closeButtonProps={{ "aria-label": t("tagGroups.closeManage") }} classNames={{ root: "generate-panel__touch-targets" }} styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}>
+      <Modal opened={manageOpened} onClose={() => { setManageOpened(false); resetForm(); }} title={`⚙️ ${t("tagGroups.manage")}`} size="lg" closeButtonProps={{ "aria-label": t("tagGroups.closeManage") }} classNames={{ root: "ws-touch-targets" }} styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}>
         <Stack gap="md">
           {errorMessage && <Alert color="red" p="xs" data-testid="tag-group-management-error">{formatNotice(t, errorMessage)}</Alert>}
           {formError && <Alert color="red" p="xs">{formatNotice(t, formError)}</Alert>}
@@ -678,7 +678,7 @@ export function TagGroupSelector({
         title={t("tagGroups.delete.title")} body={t("tagGroups.delete.body", { name: deletingGroup?.name ?? "" })}
         confirmLabel={t("common.delete")} confirmColor="red" onConfirm={handleConfirmDelete} buttonSize="xs"
         confirmTestId="btn-confirm-delete-tag-group" cancelTestId="btn-cancel-delete-tag-group"
-        modalProps={{ size: "sm", classNames: { root: "generate-panel__touch-targets" } }}>
+        modalProps={{ size: "sm", classNames: { root: "ws-touch-targets" } }}>
         {deleteError && <Alert color="red" p="xs" data-testid="delete-tag-group-error">{formatNotice(t, deleteError)}</Alert>}
       </ConfirmDialog>
     </Stack>

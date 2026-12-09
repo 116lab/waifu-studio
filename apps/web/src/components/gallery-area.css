@@ -874,3 +874,19 @@
   padding-block: var(--mantine-spacing-xs);
   padding-right: var(--mantine-spacing-sm);
 }
+
+/* The phone's column switch: each choice is a 36 px target. The control's own 4 px of padding would make it 44 px tall
+   and the toolbar's two rows taller, so its margin takes that padding back and the row stays 36 px. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
+  .gallery-toolbar-columns.mantine-SegmentedControl-root {
+    margin-block: -4px;
+  }
+
+  .gallery-toolbar-columns.mantine-SegmentedControl-root .mantine-SegmentedControl-label {
+    display: flex;
+    min-width: 36px;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+  }
+}

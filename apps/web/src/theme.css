@@ -1,3 +1,83 @@
 body {
   background-color: var(--ws-surface-page);
 }
+
+/* The one touch-target rule (owner D6): a surface carrying .ws-touch-targets gets 36 px controls below 48em,
+   without hover, or on a coarse pointer. A mouse at 48em or wider keeps the compact sizes. Mantine's
+   stylesheet loads first, so these selectors tie it on specificity and win by order. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
+  .ws-touch-targets .mantine-Group-root {
+    min-width: 0;
+  }
+
+  .ws-touch-targets .mantine-Button-root {
+    max-width: 100%;
+    height: auto;
+    min-height: 36px;
+  }
+
+  .ws-touch-targets .mantine-Button-root .mantine-Button-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .ws-touch-targets .mantine-CloseButton-root {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .ws-touch-targets .mantine-Select-root {
+    min-width: 0;
+  }
+
+  .ws-touch-targets .mantine-SegmentedControl-root label {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+  }
+
+  .ws-touch-targets .mantine-Tabs-root .mantine-Tabs-list {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ws-touch-targets .mantine-Tabs-root .mantine-Tabs-tab {
+    min-height: 36px;
+  }
+
+  /* A chip's label is its target; the input beside it has no size. */
+  .ws-touch-targets .mantine-Chip-label {
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    min-height: 36px;
+  }
+
+  /* An inline link that is a target of its own, as the Models table's Source link and the viewer's Download are. */
+  .ws-touch-targets .ws-touch-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .ws-touch-targets .mantine-Pill-root {
+    min-height: 36px;
+  }
+
+  .ws-touch-targets .mantine-Pill-root .mantine-Pill-label {
+    align-self: center;
+    line-height: 36px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ws-touch-targets .mantine-Pill-root .mantine-Pill-remove {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+}

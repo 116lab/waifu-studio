@@ -499,7 +499,7 @@
   }
 }
 
-@media (max-width: 28em), (hover: none), (pointer: coarse) {
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
   .mantine-Drawer-close.mantine-CloseButton-root,
   .mantine-Modal-close.mantine-CloseButton-root {
     width: 36px;

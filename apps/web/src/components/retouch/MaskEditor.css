@@ -75,3 +75,10 @@
     max-width: none;
   }
 }
+
+/* The sliders' thumbs and tracks are a 36 px target of their own on touch. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
+  .retouch-editor__slider.mantine-Slider-root {
+    min-height: 36px;
+  }
+}

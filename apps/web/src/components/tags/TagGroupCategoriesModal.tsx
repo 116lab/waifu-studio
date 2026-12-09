@@ -42,7 +42,7 @@ export function TagGroupCategoriesModal({
       title={t("tagGroups.categories.title")}
       size="md"
       closeButtonProps={{ "aria-label": t("tagGroups.categories.close") }}
-      classNames={{ root: "generate-panel__touch-targets" }}
+      classNames={{ root: "ws-touch-targets" }}
       styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}
     >
       <Stack gap="sm">

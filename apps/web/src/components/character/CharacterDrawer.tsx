@@ -345,7 +345,7 @@ export default function CharacterDrawer({
         transitionProps={{ duration: 0 }}
         closeButtonProps={{ "aria-label": t("common.close") }}
         data-testid="character-drawer"
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
       >
         <Stack gap="md" style={{ height: "calc(100vh - 80px)" }}>
           <Button
@@ -532,7 +532,7 @@ export default function CharacterDrawer({
         size="lg"
         transitionProps={{ duration: 0 }}
         data-testid="character-modal"
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
       >
         <Stack gap="sm">
           <TextInput
@@ -654,7 +654,7 @@ export default function CharacterDrawer({
       <ConfirmDialog opened={modalState?.mode === "delete"} onClose={cancelModal} busy={modalBusy}
         title={t("character.modal.delete")} body={t("character.deleteBody", { name: modalState?.character?.name ?? "" })}
         confirmLabel={t("common.delete")} confirmColor="red" onConfirm={handleSave} confirmTestId="btn-confirm-delete-character"
-        modalProps={{ "data-testid": "character-modal", classNames: { root: "generate-panel__touch-targets" } }}>
+        modalProps={{ "data-testid": "character-modal", classNames: { root: "ws-touch-targets" } }}>
         {modalError && <Text c="red" size="xs" role="alert">{formatNotice(t, modalError)}</Text>}
       </ConfirmDialog>
     </>

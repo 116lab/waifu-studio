@@ -39,6 +39,11 @@ afterEach(() => {
 });
 
 describe("ConfirmDialog", () => {
+  it("carries the shared touch-target class, so its buttons are 36 px on a phone or a coarse pointer", () => {
+    render();
+    expect(document.body.querySelector(".mantine-Modal-root")?.classList.contains("ws-touch-targets")).toBe(true);
+  });
+
   it("puts the safe action on the left in the default variant, with the initial focus, and the confirm action on the right", async () => {
     render();
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
