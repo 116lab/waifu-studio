@@ -16,6 +16,9 @@ subject: apps/web/src/components/viewerGestures.ts
 subject: apps/web/src/components/useInfoSheet.ts
 subject: apps/web/src/components/useViewerZoom.ts
 subject: apps/web/src/components/GeneratePanel.tsx
+subject: apps/web/src/components/generate/CreateSurfaces.tsx
+subject: apps/web/src/components/generate/useReuseRestore.ts
+subject: apps/web/src/components/generate/useCreateSubmit.ts
 subject: apps/web/src/components/generate/submitHelpers.ts
 subject: apps/web/src/components/generate/contentLevel.ts
 subject: apps/web/src/components/generate/sourceHelpers.ts
