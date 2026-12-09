@@ -16,10 +16,7 @@ import {
   Alert,
   Box,
   Button,
-  Drawer,
   List,
-  Loader,
-  SegmentedControl,
   Stack,
   Text,
 } from "@mantine/core";
@@ -36,11 +33,7 @@ import {
 } from "../api/client";
 import { randomSeed } from "../seed";
 import { useLazyDrawer } from "./ui/useLazyDrawer";
-import { LazySurface, OpenAfterMount } from "./LazySurface";
 import {
-  LazyCharacterDrawer,
-  LazyMaskEditor,
-  LazyTagGroupSelector,
   preloadCharacterDrawer,
   preloadRetouchSurfaces,
   preloadTagGroupSelector,
@@ -60,6 +53,8 @@ import {
   viewIds,
   type SelectionLists,
 } from "./tags/targetSelection";
+import { CharacterDrawerSurface, MaskEditorSurface } from "./generate/CreateSurfaces";
+import { TagsDrawer } from "./generate/TagsDrawer";
 import { CharacterSlotsRow } from "./generate/CharacterSlotsRow";
 import { ModeModelSection } from "./generate/ModeModelSection";
 import { PromptField } from "./generate/PromptField";
@@ -487,13 +482,14 @@ export default function GeneratePanel({
     note?: Notice;
   } | null>(null);
 
+  const cast = useCharacterCast({ tagGroups, setCharacterDrawerLoaded: characterDrawer.load, setRemovedCardNote });
   const {
     characters, setCharacters, charactersLoaded, charactersRef, selectedCharacterIds, setSelectedCharacterIds,
     selectedCharacterIdsRef, drafts, setDrafts, draftToEdit, setDraftToEdit, freshDraftId, characterWeights,
     setCharacterWeights, characterExtras, setCharacterExtras, characterExtrasRef, characterGroupIds, setCharacterGroupIds,
     loadCurrentCharacters, handleCharactersChange, toggleCharacter, swapCharacters, clearCharacterSelection, addDraft,
     editDraft, cancelDraftEdit, changeDraft, replaceDraftWithCard, castAtSubmit,
-  } = useCharacterCast({ tagGroups, setCharacterDrawerLoaded: characterDrawer.load, setRemovedCardNote });
+  } = cast;
 
   useEffect(() => {
     void loadCurrentCharacters().catch(() => {});
@@ -1634,8 +1630,6 @@ export default function GeneratePanel({
     return true;
   }
 
-  /** The name a slot shows; an unsaved character without a name reads “Unsaved character” in the active language. */
-  const slotName = (card: CharacterCard) => card.name.trim() === "" ? t("character.unsaved") : card.name;
   const stepsCount = steps.trim() === "" ? Number.NaN : Number(steps);
   const imagesCount = parseBatchCount(batchCount);
   const seedModeName = t(seedMode === "random" ? "generate.seed.summaryRandom" : "generate.seed.summaryFixed");
@@ -1884,127 +1878,41 @@ export default function GeneratePanel({
         </div>
       </form>
 
-      {characterDrawer.loaded && <LazySurface onFailure={characterDrawer.fail}>
-        <OpenAfterMount opened={characterDrawer.opened} opener={characterDrawer.opener.current}>{opened => (
-          <LazyCharacterDrawer
-            opened={opened}
-            onClose={characterDrawer.close}
-            onUseModelAndSeed={handleUseModelAndSeed}
-            onToggleCharacter={toggleCharacter}
-            onClearSelection={clearCharacterSelection}
-            selectedCharacterIds={selectedCharacterIds}
-            initialCharacters={charactersLoaded ? characters : undefined}
-            loadCharacters={loadCurrentCharacters}
-            onCharactersChange={handleCharactersChange}
-            onCharacterUpdated={(updated) => {
-              handleCharactersChange(charactersRef.current.map((card) =>
-                card.id === updated.id ? updated : card,
-              ));
-            }}
-            onCharacterDeleted={(deletedId) => {
-              setSelectedCharacterIds((selected) => selected.filter((id) => id !== deletedId));
-            }}
-            currentPrompt={prompt}
-            currentSeed={seed}
-            currentPreset={presetName}
-            presets={presets}
-            onAddDraft={addDraft}
-            draftToEdit={draftToEdit}
-            onDraftEditorClose={() => { freshDraftId.current = null; setDraftToEdit(null); }}
-            onDraftEditorCancel={cancelDraftEdit}
-            onDraftChange={changeDraft}
-            onDraftSaved={replaceDraftWithCard}
-            onCharacterAdded={(card) => {
-              // The list never loaded, so it stays unloaded and the next use fetches the whole list.
-              charactersRef.current = [card, ...charactersRef.current];
-              setCharacters(charactersRef.current);
-            }}
-          />
-        )}</OpenAfterMount>
-      </LazySurface>}
+      <CharacterDrawerSurface
+        drawer={characterDrawer}
+        cast={cast}
+        onUseModelAndSeed={handleUseModelAndSeed}
+        currentPrompt={prompt}
+        currentSeed={seed}
+        currentPreset={presetName}
+        presets={presets}
+      />
 
-      {maskEditorLoaded && <LazySurface onFailure={() => { setMaskEditorOpen(false); setMaskEditorLoaded(false); }}>
-        <OpenAfterMount opened={maskEditorOpen}>{opened => (
-          <LazyMaskEditor
-            opened={opened}
-            sourceUrl={retouchSourceUrl ?? ""}
-            initialMaskUrl={retouchMaskUrl}
-            onDone={(blob, coverage) => {
-              setRetouchMask({ kind: "upload", blob, coverage });
-              setMaskEditorOpen(false);
-            }}
-            onCancel={() => {
-              setMaskEditorOpen(false);
-            }}
-          />
-        )}</OpenAfterMount>
-      </LazySurface>}
+      <MaskEditorSurface
+        loaded={maskEditorLoaded}
+        setLoaded={setMaskEditorLoaded}
+        opened={maskEditorOpen}
+        setOpened={setMaskEditorOpen}
+        sourceUrl={retouchSourceUrl}
+        maskUrl={retouchMaskUrl}
+        setMask={setRetouchMask}
+      />
 
-      <Drawer
-        opened={tagsDrawer.opened}
-        onClose={tagsDrawer.close}
-        title={t("tagGroups.title")}
-        position="right"
-        size="xl"
-        closeButtonProps={{ "aria-label": t("common.close") }}
-        transitionProps={{ duration: 0 }}
-        classNames={{ root: "ws-touch-targets" }}
-        data-testid="tags-drawer"
-      >
-        {selectedCharacters.length === 0 && (
-          <Text size="xs" c="dimmed" mb="sm" data-testid="tag-target-none">
-            {t("generate.tags.noTarget")}
-          </Text>
-        )}
-        {selectedCharacters.length > 0 && (
-          <Stack gap={4} mb="sm">
-            <Text size="sm" fw={500}>{t("generate.tags.applyTo")}</Text>
-            <SegmentedControl
-              size="xs"
-              fullWidth
-              aria-label={t("generate.tags.applyTo")}
-              data-testid="tag-target"
-              value={tagCard === undefined ? "shared" : tagTarget}
-              onChange={setTagTarget}
-              styles={{ control: { minWidth: 0 }, label: { minWidth: 0, overflow: "hidden", paddingInline: 6 }, innerLabel: { minWidth: 0, width: "100%" } }}
-              data={[
-                { value: "shared", name: t("generate.tags.shared") },
-                ...selectedCharacters.map((card, index) => ({
-                  value: CHARACTER_SLOT_LABELS[index]!,
-                  name: t("generate.tags.slot", { slot: CHARACTER_SLOT_LABELS[index]!, name: slotName(card) }),
-                })),
-              ].map(({ value, name }) => ({
-                value,
-                label: (
-                  <span style={{ display: "flex", width: "100%", minWidth: 0, justifyContent: "center" }}>
-                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
-                    {(tagTargetCounts.get(value) ?? 0) > 0 && (
-                      <span style={{ flex: "none", whiteSpace: "pre" }}>{` · ${tagTargetCounts.get(value)}`}</span>
-                    )}
-                  </span>
-                ),
-              }))}
-            />
-            <Text size="xs" c="dimmed" data-testid="tag-target-hint">
-              {t("generate.tags.targetHint")}
-            </Text>
-          </Stack>
-        )}
-        {tagsDrawer.loaded && <LazySurface opener={tagsDrawer.opener.current} onFailure={tagsDrawer.fail} pending={
-          <div role="status" aria-label={t("tagGroups.loadingSelector")}
-            style={{ display: "grid", minHeight: 180, placeItems: "center" }}>
-            <Loader size="sm" aria-hidden="true" />
-          </div>
-        }><LazyTagGroupSelector
-            selectedIds={groupViewIds}
-            onSelectedIdsChange={setGroupViewIds}
-            onEntriesChange={setTagGroups}
-            initialEntries={tagGroupsLoaded ? tagGroups : undefined}
-            loadEntries={loadCurrentTagGroups}
-            initialPackWarning={tagPackWarning}
-            embedded
-          /></LazySurface>}
-      </Drawer>
+      <TagsDrawer
+        drawer={tagsDrawer}
+        selectedCharacters={selectedCharacters}
+        tagCard={tagCard}
+        tagTarget={tagTarget}
+        setTagTarget={setTagTarget}
+        tagTargetCounts={tagTargetCounts}
+        groupViewIds={groupViewIds}
+        setGroupViewIds={setGroupViewIds}
+        tagGroups={tagGroups}
+        setTagGroups={setTagGroups}
+        tagGroupsLoaded={tagGroupsLoaded}
+        loadCurrentTagGroups={loadCurrentTagGroups}
+        tagPackWarning={tagPackWarning}
+      />
 
       {/* Without the layout's top bar, as the standalone panel, the queue shows inline; with it, the
           badge's popover shows the queue and the gallery column holds none. */}
