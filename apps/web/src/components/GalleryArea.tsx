@@ -23,7 +23,7 @@ import {
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
 import { canRegenerate } from "./jobs/regenerate";
-import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "./GalleryTileAlbumPicker";
+import { GalleryDialogs, type FavoritePicker, type PendingAlbumAdd, type SelectionPicker, type TilePicker } from "./gallery/GalleryDialogs";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
 import { useGalleryBatchSelection } from "./useGalleryBatchSelection";
 import { useGalleryJobPages } from "./useGalleryJobPages";
@@ -44,7 +44,6 @@ import { useUndoToast } from "./useUndoToast";
 import { useGalleryTrashActions, type ActionScope } from "./useGalleryTrashActions";
 import { FavoritesStarter, GalleryErrorList, GallerySelectionBar, TrashHeader } from "./GalleryViewParts";
 import { BriefNotice, LoadMoreButton, undoToastText, type TrashToast } from "./galleryNotices";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { StatusBlock } from "./ui/StatusBlock";
 import ThumbnailImage from "./ThumbnailImage";
 
@@ -79,10 +78,6 @@ interface GalleryAreaProps {
 
 /** An open viewer; `opener` is the key of the tile that opened it, `outsideFilters` the id of a job it shows that the search does not list. */
 type ViewerSession = { id: number; entries: GalleryViewerEntry[]; index: number; source: GalleryViewerSource; opener: string; outsideFilters?: string };
-/** Images waiting for the album the new album dialog creates, and the tile that asked, if one did. */
-type PendingAlbumAdd = { targets: ImageTarget[]; fromTile?: TileFocus };
-type TilePicker = TileAlbumRequest & { fromTile: TileFocus };
-type FavoritePicker = TileFavoriteRequest & { fromTile: TileFocus };
 /** A job taken off the job list, with the list it was on, so Undo can put it back on that list only. */
 type RemovedJob = { job: Job; list: string };
 
@@ -143,7 +138,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const [operationMessage, setOperationMessage] = useState<Notice | null>(null);
   const [autoAddAlbum, setAutoAddAlbum] = useState<Album | null>(null);
   // The selection bar's Add to album picker, over the images selected when it was opened.
-  const [selectionPicker, setSelectionPicker] = useState<{ id: number; targets: ImageTarget[]; keys: string[]; note: string } | null>(null);
+  const [selectionPicker, setSelectionPicker] = useState<SelectionPicker | null>(null);
   const addAlbumTrigger = useRef<HTMLButtonElement | null>(null);
   // Counts up when the picker is closed without adding, so focus goes back to the button that opened it.
   const [triggerFocusRequest, setTriggerFocusRequest] = useState(0);
@@ -1114,10 +1109,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     setTilePicker({ id: ++tilePickerId.current, jobId: job.id, images, fromTile });
   }
 
-  function pickerTargets(picker: TilePicker, imageIndexes: number[]): ImageTarget[] {
-    return imageIndexes.map(imageIndex => ({ jobId: picker.jobId, imageIndex }));
-  }
-
   /**
    * Learns how many images an album tile's job has, for its Move job to trash label. A read under way
    * is not started again; one that failed is tried again on a later open.
@@ -1914,53 +1905,11 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
         if (await changeFavorite(target, favorite, !favorite, job.images.find(image => image.index === imageIndex)) && !favorite) offerUndoUnfavorite(target, job);
       }} />
     )}</OpenAfterMount></LazySurface>}
-    {albumEditor.dialog}
-    <GalleryTileFavoritePicker request={favoritePicker}
-      onChoose={(imageIndex, favorite) => {
-        if (!favoritePicker) return;
-        setFavoritePicker(null);
-        runTileAction(favoritePicker.fromTile, () => tileFavorite({ jobId: favoritePicker.jobId, imageIndex }, favorite));
-      }}
-      onClose={() => {
-        if (favoritePicker) setFocusAfter(favoritePicker.fromTile);
-        setFavoritePicker(null);
-      }} />
-    <GalleryTileAlbumPicker request={tilePicker} albums={albums} busy={busy}
-      onAdd={(imageIndexes, album) => {
-        if (!tilePicker) return;
-        setTilePicker(null);
-        runTileAction(tilePicker.fromTile, () => addImagesToAlbum(pickerTargets(tilePicker, imageIndexes), album, { keepSelection: true }));
-      }}
-      onNewAlbum={imageIndexes => {
-        if (!tilePicker) return;
-        setTilePicker(null);
-        pendingAlbumAdd.current = { targets: pickerTargets(tilePicker, imageIndexes), fromTile: tilePicker.fromTile };
-        setCreateAlbumRequest(value => value + 1);
-      }}
-      onClose={() => {
-        if (tilePicker) setFocusAfter(tilePicker.fromTile);
-        setTilePicker(null);
-      }} />
-    <GalleryTileAlbumPicker albums={albums} busy={busy}
-      request={selectionPicker && { id: selectionPicker.id, jobId: "", note: selectionPicker.note, images: selectionPicker.targets.map((_, index) => ({ index, thumbnailUrl: "" })) }}
-      onAdd={(positions, album) => {
-        if (!selectionPicker) return;
-        const targets = positions.flatMap(position => selectionPicker.targets[position] ?? []);
-        setSelectionPicker(null);
-        // The bar goes with the selection, and with it the focus the dialog gave back to its button.
-        void addImagesToAlbum(targets, album).finally(() => setFocusAfter({ key: "", order: [] }));
-      }}
-      onNewAlbum={positions => {
-        if (!selectionPicker) return;
-        pendingAlbumAdd.current = { targets: positions.flatMap(position => selectionPicker.targets[position] ?? []) };
-        setSelectionPicker(null);
-        setCreateAlbumRequest(value => value + 1);
-      }}
-      onClose={() => { setSelectionPicker(null); setTriggerFocusRequest(value => value + 1); }} />
-    <ConfirmDialog opened={confirmation !== null} onClose={cancelConfirmation} busy={busy}
-      title={confirmation?.kind === "empty" ? t("trash.confirm.emptyTitle") : t("trash.confirm.deleteTitle", { count: confirmation?.count ?? 0 })}
-      body={t("trash.confirm.body", { count: confirmation?.count ?? 0 })} confirmColor="red"
-      confirmLabel={t("trash.confirm.delete", { count: confirmation?.count ?? 0 })}
-      confirmDisabled={confirmation === null || confirmation.count === 0} onConfirm={confirmPermanentAction} />
+    <GalleryDialogs albums={albums} busy={busy} albumEditorDialog={albumEditor.dialog}
+      favoritePicker={favoritePicker} setFavoritePicker={setFavoritePicker} tilePicker={tilePicker} setTilePicker={setTilePicker}
+      selectionPicker={selectionPicker} setSelectionPicker={setSelectionPicker} setFocusAfter={setFocusAfter}
+      setTriggerFocusRequest={setTriggerFocusRequest} setCreateAlbumRequest={setCreateAlbumRequest} pendingAlbumAdd={pendingAlbumAdd}
+      runTileAction={runTileAction} tileFavorite={tileFavorite} addImagesToAlbum={addImagesToAlbum}
+      confirmation={confirmation} cancelConfirmation={cancelConfirmation} confirmPermanentAction={confirmPermanentAction} />
   </Box>;
 }

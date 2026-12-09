@@ -44,6 +44,8 @@ const ALLOWED: Record<string, { folders: string[]; files: string[] }> = {
   ui: { folders: [], files: [] },
   jobs: { folders: [], files: [] },
   queue: { folders: ["jobs", "ui"], files: ["requestError"] },
+  // The gallery's root modules it is made of, which a later round moves into the folder, and no other feature.
+  gallery: { folders: ["jobs", "ui"], files: ["GalleryTileAlbumPicker", "galleryKeys", "useGalleryTrashActions"] },
 };
 
 /** The imports of `folder` that its allowlist does not let in. */
@@ -56,6 +58,7 @@ describe("import direction", () => {
   it("sees the folders it guards", () => {
     expect(importsOf("jobs").length).toBeGreaterThan(5);
     expect(importsOf("queue").length).toBeGreaterThan(10);
+    expect(importsOf("gallery").length).toBeGreaterThan(3);
     expect(importsOf("ui").length).toBeGreaterThan(0);
   });
 
@@ -70,6 +73,16 @@ describe("import direction", () => {
 
   it("queue/ imports only queue/, jobs/, ui/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it", () => {
     expect(outsideAllowed("queue", importsOf("queue"))).toEqual([]);
+  });
+
+  it("gallery/ imports only gallery/, jobs/, ui/ and the gallery's own root modules from inside components, so none of the Create form, the queue, the other features, the viewer or the shell", () => {
+    expect(outsideAllowed("gallery", importsOf("gallery"))).toEqual([]);
+    const violating: [string, string][] = [
+      ["gallery/a.ts", "generate/composePrompt"], ["gallery/a.ts", "queue/rowExcerpt"], ["gallery/a.ts", "character/slots"],
+      ["gallery/a.ts", "GeneratePanel"], ["gallery/a.ts", "TopBar"], ["gallery/a.ts", "CreateDrawerContext"], ["gallery/a.ts", "GalleryImageViewer"],
+    ];
+    expect(outsideAllowed("gallery", violating)).toEqual(violating);
+    expect(outsideAllowed("gallery", [["gallery/a.ts", "gallery/b"], ["gallery/a.ts", "jobs/jobRecipe"], ["gallery/a.ts", "ui/ConfirmDialog"], ["gallery/a.ts", "galleryKeys"]])).toEqual([]);
   });
 
   it("the rule names every import outside the allowlist, a shell file and a lazy host and a character module as much as a feature folder", () => {
