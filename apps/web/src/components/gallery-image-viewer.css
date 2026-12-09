@@ -105,7 +105,7 @@
   height: 60%;
 }
 
-/* The strip is the collapsed sheet: the handle and, beside it, Retouch, which stays in reach without
+/* The strip is the collapsed sheet: the handle and, beside it, the icon actions below and Retouch, which stay in reach without
    expanding the details. It is as tall as the handle, so the image keeps its space. The grip is
    centred on the whole strip. */
 .gallery-viewer__strip {
@@ -118,6 +118,20 @@
 .gallery-viewer__strip > .gallery-viewer__retouch {
   flex: none;
   margin-right: var(--mantine-spacing-sm);
+}
+
+/* Collapsed, the strip also holds Reuse settings, Move to trash and Download as 36 px icon buttons (owner D7). They sit
+   along the strip's foot, 12 px below its top, clear of the grip, and the strip stays as tall as the handle alone. */
+.gallery-viewer__strip > .gallery-viewer__strip-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-right: var(--mantine-spacing-sm);
+}
+
+.gallery-viewer__strip > :is(.gallery-viewer__strip-actions, .gallery-viewer__retouch) {
+  align-self: flex-end;
+  margin-bottom: 1px;
 }
 
 /* The handle is the sheet's only drag target; touch-action keeps a finger drag from scrolling the page. */
