@@ -28,11 +28,11 @@ const PRESET: Schemas["PresetResponse"] = {
 };
 const OPEN = "done-3 succeeded, anime · 1girl, smile, view details";
 const createdAt = "2026-10-01T00:00:00Z";
-const tagGroups = [
-  ["group-mood", "My favourite quiet mood", "style", "my favourite mood"],
-  ["group-street", "Evening festival street", "style", "scene"],
-].map(([id, name, kind, category]) => ({
-  id, name, kind, category, group: "", description: "", tags: ["paper lanterns"], created_at: createdAt, updated_at: createdAt,
+const tagGroups: Schemas["TagGroup"][] = [
+  ["group-mood", "My favourite quiet mood", "my favourite mood"],
+  ["group-street", "Evening festival street", "scene"],
+].map(([id, name, category]) => ({
+  id: id!, name: name!, kind: "style", category: category!, group: "", description: "", tags: ["paper lanterns"], created_at: createdAt, updated_at: createdAt,
 }));
 const modelRows = [
   { filename: "verified-model.safetensors", kind: "checkpoint", state: "verified" },
