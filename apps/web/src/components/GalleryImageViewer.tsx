@@ -17,6 +17,7 @@ import { recipeText } from "./jobs/jobRecipe";
 import { JobParameters } from "./jobs/JobParameters";
 import type { FilterValues } from "./useGalleryFilters";
 import { canRegenerate, offersVariations } from "./jobs/regenerate";
+import { useCreateRequests, type ImageSource } from "./jobs/CreateRequestsContext";
 import {
   KEY_PAN_STEP, KEY_ZOOM_STEP, clampView, fitView, isZoomed, panBy, wheelZoomFactor, zoomAbout, zoomPercent,
 } from "./viewerZoom";
@@ -67,8 +68,9 @@ function FavoriteToggle({ pressed, busy, label, onToggle, onRemovedWithFocus }: 
 export default function GalleryImageViewer({
   opened = true,
   sessionId, entries, index, sourceView, albums, onIndexChange, onClose,
-  onChanged, onImageFiled, onImageUnfiled, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onTrash, onRestore, onDelete, undo, onUndo, notice, announce,
-  isFavorite, isFavoritePending, onFavorite, onSearch, presets, onDetailCreated, outsideFilters,
+  onChanged, onImageFiled, onImageUnfiled, onReuse: reuseOverride, onRegenerate: regenerateOverride, onGenerateVariations: variationsOverride, onUseSource: useSourceOverride,
+  onRetouch: retouchOverride, onTrash, onRestore, onDelete, undo, onUndo, notice, announce,
+  isFavorite, isFavoritePending, onFavorite, onSearch, presets, onDetailCreated: detailCreatedOverride, outsideFilters,
 }: {
   opened?: boolean;
   sessionId: number;
@@ -83,11 +85,12 @@ export default function GalleryImageViewer({
   onImageFiled?: (image: { jobId: string; imageIndex: number }, albumId: string) => void;
   /** An image of the shown job was taken out of its last album from the viewer. */
   onImageUnfiled?: (job: Job, imageIndex: number) => void;
+  // The requests to the Create form come from CreateRequestsContext; a prop of the same name wins over it.
   onReuse?: (job: Job) => void;
   onRegenerate?: (job: Job) => void;
   onGenerateVariations?: (job: Job) => void;
-  onUseSource?: (source: { kind: "image"; job_id: string; index: number }) => void;
-  onRetouch?: (source: { kind: "image"; job_id: string; index: number }) => void;
+  onUseSource?: (source: ImageSource) => void;
+  onRetouch?: (source: ImageSource) => void;
   onTrash: (job: Job) => Promise<void>;
   onRestore: (job: Job) => Promise<void>;
   onDelete: (job: Job) => Promise<void>;
@@ -125,6 +128,10 @@ export default function GalleryImageViewer({
   outsideFilters?: { jobId: string; onClear: () => void };
 }) {
   const { t } = useI18n();
+  const { onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated } = useCreateRequests({
+    onReuse: reuseOverride, onRegenerate: regenerateOverride, onGenerateVariations: variationsOverride, onUseSource: useSourceOverride,
+    onRetouch: retouchOverride, onDetailCreated: detailCreatedOverride,
+  });
   useEffect(() => { preloadDetailDialog(); }, []);
   const cache = useRef(new Map<string, Promise<Job>>());
   const [job, setJob] = useState<Job | null>(null);

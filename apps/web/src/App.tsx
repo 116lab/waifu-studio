@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Job, Preset } from "./api/client";
 import GeneratePanel from "./components/GeneratePanel";
 import type { FiledImage } from "./components/jobs/FiledImage";
 import GalleryArea from "./components/GalleryArea";
 import Layout from "./components/Layout";
 import { RetouchOfferedContext } from "./components/CreateDrawerContext";
+import { CreateRequestsContext, type CreateRequests } from "./components/jobs/CreateRequestsContext";
 import { appendLog, EMPTY_LOG, type JobLog } from "./components/jobs/jobLog";
 import type { ImageSourceReference } from "./components/generate/SourceImageField";
 
@@ -49,6 +50,16 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
   // Reuse settings, from the viewer and from a job of the queue popover: a new object each time, so reusing the
   // same job again reapplies its settings.
   const reuseSettings = useCallback((job: Job) => setReuseJob({ ...job }), []);
+  // What the viewer, the gallery's tile menus and the queue popover's rows ask of the form, which they read from a context: the
+  // setters here are the one-shot requests the form consumes and clears (`consume*` above).
+  const createRequests = useMemo<CreateRequests>(() => ({
+    onReuse: reuseSettings,
+    onRegenerate: (job) => setRegenerateJob({ ...job }),
+    onGenerateVariations: (job) => setVariationsJob({ ...job }),
+    onUseSource: setSourceSelection,
+    onRetouch: setRetouchSelection,
+    onDetailCreated: setDetailJob,
+  }), [reuseSettings]);
   const onViewFailure = useCallback((job: Job) => setFailureJobToView(job), []);
   const onFailureJobViewed = useCallback(() => setFailureJobToView(null), []);
   const dismissFailureNotice = useCallback(() => setFailureNotice(null), []);
@@ -58,51 +69,47 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
 
   return (
     <RetouchOfferedContext.Provider value={retouchOffered}>
-      <Layout
-        failureNotice={failureNotice}
-        onDismissFailureNotice={dismissFailureNotice}
-        onViewFailure={onViewFailure}
-        onReuse={reuseSettings}
-        gallery={
-          <GalleryArea
-            settledJobs={settledJobs}
-            filedImages={filedImages}
-            queueDeletedJobIds={queueDeletedJobIds}
-            onReuse={reuseSettings}
-            onRegenerate={(job) => setRegenerateJob({ ...job })}
-            onGenerateVariations={(job) => setVariationsJob({ ...job })}
-            onUseSource={setSourceSelection}
-            onRetouch={setRetouchSelection}
-            presets={presets}
-            onDetailCreated={setDetailJob}
-            onJobsDeleted={onJobsDeleted}
-            initialView={initialView}
-            failureJobToView={failureJobToView}
-            onFailureJobViewed={onFailureJobViewed}
+      <CreateRequestsContext.Provider value={createRequests}>
+        <Layout
+          failureNotice={failureNotice}
+          onDismissFailureNotice={dismissFailureNotice}
+          onViewFailure={onViewFailure}
+          onReuse={reuseSettings}
+          gallery={
+            <GalleryArea
+              settledJobs={settledJobs}
+              filedImages={filedImages}
+              queueDeletedJobIds={queueDeletedJobIds}
+              presets={presets}
+              onJobsDeleted={onJobsDeleted}
+              initialView={initialView}
+              failureJobToView={failureJobToView}
+              onFailureJobViewed={onFailureJobViewed}
+            />
+          }
+        >
+          <GeneratePanel
+            onJobDeleted={(id) => setQueueDeletedJobIds(log => appendLog(log, [id]))}
+            onJobSettled={onJobSettled}
+            onImageFiled={(image) => setFiledImages(log => appendLog(log, [image]))}
+            deletedJobIds={deletedJobIds}
+            reuse={reuseJob}
+            onReuseConsumed={consumeReuse}
+            regenerate={regenerateJob}
+            onRegenerateConsumed={consumeRegenerate}
+            variations={variationsJob}
+            onVariationsConsumed={consumeVariations}
+            useSource={sourceSelection}
+            onUseSourceConsumed={consumeSource}
+            retouchFromViewer={retouchSelection}
+            onRetouchFromViewerConsumed={consumeRetouch}
+            receivedJob={detailJob}
+            onReceivedJobConsumed={consumeDetailJob}
+            onPresetsLoaded={setPresets}
+            onRetouchOffered={setRetouchOffered}
           />
-        }
-      >
-        <GeneratePanel
-          onJobDeleted={(id) => setQueueDeletedJobIds(log => appendLog(log, [id]))}
-          onJobSettled={onJobSettled}
-          onImageFiled={(image) => setFiledImages(log => appendLog(log, [image]))}
-          deletedJobIds={deletedJobIds}
-          reuse={reuseJob}
-          onReuseConsumed={consumeReuse}
-          regenerate={regenerateJob}
-          onRegenerateConsumed={consumeRegenerate}
-          variations={variationsJob}
-          onVariationsConsumed={consumeVariations}
-          useSource={sourceSelection}
-          onUseSourceConsumed={consumeSource}
-          retouchFromViewer={retouchSelection}
-          onRetouchFromViewerConsumed={consumeRetouch}
-          receivedJob={detailJob}
-          onReceivedJobConsumed={consumeDetailJob}
-          onPresetsLoaded={setPresets}
-          onRetouchOffered={setRetouchOffered}
-        />
-      </Layout>
+        </Layout>
+      </CreateRequestsContext.Provider>
     </RetouchOfferedContext.Provider>
   );
 }

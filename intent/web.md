@@ -13,6 +13,7 @@ subject: apps/web/src/test-setup.ts
 subject: apps/web/src/components/*
 subject: apps/web/src/components/jobs/*
 subject: apps/web/src/components/queue/*
+subject: apps/web/src/components/gallery/*
 subject: apps/web/src/components/ui/*
 subject: apps/web/src/components/SystemStatus.tsx
 subject: apps/web/src/components/SystemStatus.test.tsx
@@ -1835,6 +1836,16 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/CreateSheet.test.tsx > Create panel > does not replay viewer Retouch into a drawer after the window crosses 64em`
   - vitest: `apps/web/src/components/CreateSheet.test.tsx > Create panel > preserves a newer one-shot request when an earlier request is consumed`
   - vitest: `apps/web/src/components/GeneratePanel.detail.test.tsx > GeneratePanel Detail switch > consumes a viewer detail job so a form remount does not report it settled again`
+- The requests the gallery's readers of a job make of the Create form (Reuse settings, Regenerate, Generate variations, Use as source image, viewer Retouch and the detail job the viewer created) reach their readers through one context, `CreateRequestsContext` in `components/jobs/`, which App provides with the setters of its one-shot requests. The viewer, a job tile's menu and a queue row's details read it, so `GalleryArea` does not pass them on; a prop of the same name on `GalleryArea`, the viewer or `QueueRowDetails` wins over the context, for a component hosted without App. A missing request hides only the controls that were already offered only with it (Regenerate, Generate variations, the viewer's Detail, a queue row's Reuse settings); the viewer's Reuse settings, Use as source image and Retouch are offered as before, whether or not anything listens. The requests are still one-shot and App still clears each when the form consumes it, as the item above says. The context is in `jobs/` because both the viewer and the queue, which may import `jobs/` and nothing of the Create form, read it; its Use as source and Retouch requests name an image of a job, `{ kind: "image", job_id, index }`, which the form's own source reference, `ImageSourceReference`, is defined as.
+  This is a coordinator call, not an owner decision.
+  The requests were passed through the gallery's props to the viewer and, through the layout and the top bar, to the queue's rows, which made every reader of a job depend on how App routes a request; one context lets a reader ask without knowing the route, and keeps what clears a request in one place.
+  - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > CreateRequestsContext > gives the provider's requests, and a request an override names wins over the one the provider holds, key by key`
+  - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > the viewer's requests > reads Reuse settings, Use as source image and Retouch from the context`
+  - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > the viewer's requests > calls a prop of the same name in place of the context's request`
+  - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > a queue row's requests > reads Reuse settings from the context and shows it only where something listens`
+  - vitest: `apps/web/src/App.test.tsx > App > Reuse settings from a job of the queue popover fills the form as the viewer's Reuse settings does, posts nothing, closes the popover and keeps the job queued`
+  - vitest: `apps/web/src/components/Regenerate.test.tsx > Regenerate > from the viewer posts one job with the original's settings and a new random seed under a fresh key, without asking, and closes the viewer`
+  - vitest: `apps/web/src/components/Regenerate.test.tsx > Regenerate > from a job tile's More actions in All jobs posts one job the same way`
 - The closed create drawer keeps the form mounted by hiding it with `display: none` (`keepMountedMode="display-none"`) rather than Mantine's default React Activity mode, so GeneratePanel restores and polls the queue on narrow screens before the drawer is first opened and after it closes.
   This is a coordinator call, not an owner decision.
   Activity mode suspends the effects of hidden content, which would leave the badge and its popover without the queue on narrow screens until Create is opened.
@@ -2780,12 +2791,14 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/theme.test.ts > theme > exposes page, surface and raised surface tokens and paints the body with the page token`
 - The web's components are grouped by feature into folders, and an import runs one way: `ui`, then `jobs`, then
   the features (`queue`, `generate`, `gallery`, `viewer`, `tools`, and the existing `character`, `tags`, `palette`,
-  `retouch` and `detail`), then `shell`, then App. So far `ui/`, `jobs/` and `queue/` exist; `ui/` imports nothing of the components folder but its own files. `jobs/` reads a recorded job
+  `retouch` and `detail`), then `shell`, then App. So far `ui/`, `jobs/`, `queue/` and `gallery/` exist; `ui/` imports nothing of the components folder but its own files. `jobs/` reads a recorded job
   and imports nothing of the components folder but its own files; the characters marker that a recorded prompt is
   read with, `promptMarker`, and the label of an unsaved character live there, and `character/` imports them from
   it. `queue/` imports only `queue/`, `jobs/`, `ui/` and `requestError` from inside the components folder, so none of the
-  Create form, the other features, the gallery, the viewer or the shell; a new shared root module is let in by an
-  edit to the test's allowlist. GeneratePanel still owns the queue's state and reports it to the top bar. No file
+  Create form, the other features, the gallery, the viewer or the shell. `gallery/` imports only `gallery/`, `jobs/`, `ui/`
+  and the gallery's own root modules, which the test's allowlist names, so none of the Create form, the queue, the other
+  features, the viewer or the shell; the dialogs, the tile menu's actions, the intake of settled jobs and the focus effects
+  split out of `GalleryArea` live there. A new shared root module is let in by an edit to the test's allowlist. GeneratePanel still owns the queue's state and reports it to the top bar. No file
   but App imports GeneratePanel, and tests.
   The big files and every test file stay where they are until a later round moves them, so the intent files
   cite the tests by the paths they have; a folder is a subject glob of this file when it is created.
@@ -2794,6 +2807,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > ui/ holds the app's shared interaction conventions and imports no feature and no file of the components folder: only its own files`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > jobs/ reads a recorded job and imports no feature and no file of the components folder: only its own files`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > queue/ imports only queue/, jobs/, ui/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it`
+  - vitest: `apps/web/src/components/importDirection.test.ts > import direction > gallery/ imports only gallery/, jobs/, ui/ and the gallery's own root modules from inside components, so none of the Create form, the queue, the other features, the viewer or the shell`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > the rule names every import outside the allowlist, a shell file and a lazy host and a character module as much as a feature folder`
 - Every confirmation in the app is one component, `components/ui/ConfirmDialog`, with one layout (owner D2, 2026-12-08, 「y」): the safe action stands on the left in the default variant and has the focus when the dialog opens (`data-autofocus`); the action that confirms stands on the right, filled red when it destroys something and in the theme's primary colour when it does not; the wording of each dialog is unchanged. Cancel, the close button, Escape and a press outside all end in the safe action. While the confirmed action runs, both buttons are disabled and the confirm one shows its loader; Escape, the close button and a press outside do nothing, and focus rests on the dialog itself instead of falling to the page behind a disabled button, and returns to the safe action if the dialog stays open. A caller that handles Escape itself, as the mask editor does, turns the component's Escape off. The dialogs that use it are the gallery's and the viewer's Delete permanently, Delete album, a character card's delete, a tag group's delete, Move category, a single job's cancel and the batch cancel in the queue, the repeat-submit question, and the mask editor's and the Models drawer's discards; a new confirmation uses it too. Every confirmation carries the shared touch-target class (owner D6), so its buttons reach 36 px below 48em and on a coarse pointer; a coordinator call made when the two batch-3 branches were joined.
   The owner decided D2 from the walkthrough, where the queue's two confirmations had the safe “keep” button filled in the primary colour beside the destructive one and the other dialogs each had their own order and focus. The button's own look, and which dialogs share it, is the owner's; one component with its tests rather than a rule written down in each dialog is a coordinator call.

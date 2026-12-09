@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-  Badge, Box, Button, Card, Center, Group, Modal,
+  Badge, Box, Button, Card, Center, Group,
   SegmentedControl, Slider, Stack, Switch, Text, Title, UnstyledButton, VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery, useViewportSize } from "@mantine/hooks";
@@ -12,7 +12,6 @@ import { useGalleryFilters, type FilterValues } from "./useGalleryFilters";
 import { tilePromptLine } from "./jobs/jobRecipe";
 import { requestError } from "./requestError";
 import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../api/client";
-import type { ImageSourceReference } from "./generate/SourceImageField";
 import type { GalleryViewerEntry, GalleryViewerSource } from "./GalleryImageViewer";
 import { LiveStatus } from "./LiveStatus";
 import { LazySurface, OpenAfterMount } from "./LazySurface";
@@ -22,8 +21,11 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
-import { canRegenerate } from "./jobs/regenerate";
-import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "./GalleryTileAlbumPicker";
+import { CreateRequestsContext, useCreateRequests, type ImageSource } from "./jobs/CreateRequestsContext";
+import { useGalleryFocus } from "./gallery/useGalleryFocus";
+import { useGalleryIntake, useQueueDeletedIntake } from "./gallery/useGalleryIntake";
+import { createTileActions, tileMenu, type TileActionsContext } from "./gallery/tileActions";
+import { GalleryDialogs, type FavoritePicker, type PendingAlbumAdd, type SelectionPicker, type TilePicker } from "./gallery/GalleryDialogs";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
 import { useGalleryBatchSelection } from "./useGalleryBatchSelection";
 import { useGalleryJobPages } from "./useGalleryJobPages";
@@ -32,10 +34,10 @@ import GalleryLoadSentinel from "./GalleryLoadSentinel";
 import { gallerySectionLabel, gallerySections } from "./gallerySections";
 import { formatNotice, NoticeError, useI18n, type Notice } from "../i18n";
 import type { FiledImage } from "./jobs/FiledImage";
-import { useLogReader, type JobLog } from "./jobs/jobLog";
+import type { JobLog } from "./jobs/jobLog";
 import { useCoalescedRefresh } from "./useCoalescedRefresh";
 import {
-  NO_FILTERS, PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,
+  PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,
   deleteRace, imageTargetKey, isActiveJob, jobSelectionKey, jobStateLabel, remainingDays, tileJobId, unfiledImages,
   withoutFiled, type ImageTarget, type TileFocus,
 } from "./galleryKeys";
@@ -44,13 +46,13 @@ import { useUndoToast } from "./useUndoToast";
 import { useGalleryTrashActions, type ActionScope } from "./useGalleryTrashActions";
 import { FavoritesStarter, GalleryErrorList, GallerySelectionBar, TrashHeader } from "./GalleryViewParts";
 import { BriefNotice, LoadMoreButton, undoToastText, type TrashToast } from "./galleryNotices";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { StatusBlock } from "./ui/StatusBlock";
 import ThumbnailImage from "./ThumbnailImage";
 
 export { BRIEF_NOTICE_MS, ERRORS_SHOWN, UNDO_TOAST_MS } from "./galleryNotices";
 
 interface GalleryAreaProps {
+  // The requests to the Create form (onReuse to onDetailCreated) come from CreateRequestsContext, which App provides; a prop wins over it.
   /** Jobs that settled, which the gallery merges in place rather than reloading its lists. */
   settledJobs?: JobLog<Job>;
   /** Images the generate panel added to albums as their jobs settled. */
@@ -62,8 +64,8 @@ interface GalleryAreaProps {
   onRegenerate?: (job: Job) => void;
   /** Generate variations: the job's settings with its seed fixed and a variation strength, filled into the form and not posted. */
   onGenerateVariations?: (job: Job) => void;
-  onUseSource?: (source: ImageSourceReference) => void;
-  onRetouch?: (source: ImageSourceReference) => void;
+  onUseSource?: (source: ImageSource) => void;
+  onRetouch?: (source: ImageSource) => void;
   /** The enabled presets, which the viewer's Detail needs; none until the generate panel has read them. */
   presets?: readonly Preset[] | null;
   /** A detail job the viewer created, for the generate panel's queue to follow. */
@@ -79,15 +81,13 @@ interface GalleryAreaProps {
 
 /** An open viewer; `opener` is the key of the tile that opened it, `outsideFilters` the id of a job it shows that the search does not list. */
 type ViewerSession = { id: number; entries: GalleryViewerEntry[]; index: number; source: GalleryViewerSource; opener: string; outsideFilters?: string };
-/** Images waiting for the album the new album dialog creates, and the tile that asked, if one did. */
-type PendingAlbumAdd = { targets: ImageTarget[]; fromTile?: TileFocus };
-type TilePicker = TileAlbumRequest & { fromTile: TileFocus };
-type FavoritePicker = TileFavoriteRequest & { fromTile: TileFocus };
 /** A job taken off the job list, with the list it was on, so Undo can put it back on that list only. */
 type RemovedJob = { job: Job; list: string };
 
 export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobIds, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, presets, onDetailCreated, onJobsDeleted, initialView = "favorites", failureJobToView, onFailureJobViewed }: GalleryAreaProps) {
   const { t, locale } = useI18n();
+  // The requests to the Create form come from App's context; a prop of the same name wins, for a gallery hosted without App.
+  const createRequests = useCreateRequests({ onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated });
   const deletedIds = useRef(new Set<string>());
   const trashedIds = useRef(new Set<string>());
   const jobsRef = useRef<Job[]>([]);
@@ -143,13 +143,10 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const [operationMessage, setOperationMessage] = useState<Notice | null>(null);
   const [autoAddAlbum, setAutoAddAlbum] = useState<Album | null>(null);
   // The selection bar's Add to album picker, over the images selected when it was opened.
-  const [selectionPicker, setSelectionPicker] = useState<{ id: number; targets: ImageTarget[]; keys: string[]; note: string } | null>(null);
+  const [selectionPicker, setSelectionPicker] = useState<SelectionPicker | null>(null);
   const addAlbumTrigger = useRef<HTMLButtonElement | null>(null);
   // Counts up when the picker is closed without adding, so focus goes back to the button that opened it.
   const [triggerFocusRequest, setTriggerFocusRequest] = useState(0);
-  useEffect(() => {
-    if (triggerFocusRequest > 0) addAlbumTrigger.current?.focus();
-  }, [triggerFocusRequest]);
   const [createAlbumRequest, setCreateAlbumRequest] = useState(0);
   const pendingAlbumAdd = useRef<PendingAlbumAdd | null>(null);
   const albumOptionButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -200,10 +197,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const [focusRestored, setFocusRestored] = useState<{ ids: string[]; tiles?: string[]; view: string; albumToken: number } | null>(null);
   const gridElement = useRef<HTMLDivElement | null>(null);
   const mainElement = useRef<HTMLDivElement | null>(null);
-  const seenAutoAddJobs = useRef(new Set<string>());
-  // Settled jobs waiting for auto-add, and the run taking them one after another, with its counts.
-  const autoAddQueue = useRef<{ target: Album; job: Job }[]>([]);
-  const autoAddRun = useRef<{ album: string; done: number; taken: number } | null>(null);
   const selectionAnchor = useRef<string | null>(null);
   const viewRef = useRef({ albumId, isTrashView, isUnfiledView, isFavoritesView });
   viewRef.current = { albumId, isTrashView, isUnfiledView, isFavoritesView };
@@ -230,8 +223,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // load the search started has counted one more by the time the viewer's closing is handled.
   const focusSearchAfterViewer = useRef<number | null>(null);
   const noMatchButton = useRef<HTMLButtonElement | null>(null);
-  // With a coarse pointer, the results take focus once the search's load has started and ended.
-  const focusResultsAfterLoad = useRef<"start" | "end" | null>(null);
 
   const {
     selectionBarHeight, bandHeight, bandNarrow, gridWidth,
@@ -346,16 +337,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     removeFromVisibleLists([...deleted, ...restored]);
   }
 
-  useLogReader(queueDeletedJobIds, jobIds => {
-    const ids = new Set(jobIds);
-    for (const id of ids) deletedIds.current.add(id);
-    jobsSetterRef.current(current => current.filter(job => !ids.has(job.id)));
-    setItems(current => current.filter(item => !ids.has(item.job_id)));
-    favoritesSetterRef.current(current => current.filter(item => !ids.has(item.job_id)));
-    selectedKeysSetterRef.current(current => new Set([...current].filter(key => !ids.has(tileJobId(key)))));
-    for (const id of ids) removeJobFromViewer(id);
-    scheduleAlbumRefresh();
-  });
+  useQueueDeletedIntake(queueDeletedJobIds, { deletedIds, jobsSetterRef, favoritesSetterRef, selectedKeysSetterRef, setItems, scheduleAlbumRefresh, removeJobFromViewer });
 
   useEffect(() => {
     let active = true;
@@ -473,7 +455,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const { selectMode, setSelectMode, selectedKeys, setSelectedKeys, clearSelection, toggleKey, replaceSelection } = batch;
   const {
     confirmation, setConfirmation, progress, setProgress, batchFailure, runBatch, moveJobsToTrash, moveSelectedToTrash,
-    restoreJobs, restoreSelected, deletePermanently, confirmPermanentAction, cancelConfirmation,
+    restoreJobs, restoreSelected, confirmPermanentAction, cancelConfirmation,
   } = useGalleryTrashActions({
     albumId, isTrashView, isUnfiledView, isFavoritesView, summary, jobsRef, viewRef, paging, setOperationMessage, setSkippedJobs, setFocusAfter,
     reportErrors, notifyJobsDeleted, handleTrashed, handleRestored, handlePermanentlyDeleted, showUndoToast,
@@ -488,126 +470,12 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // whose error the list then shows, waits for the user.
   const autoLoad = albumId === null && hasMore && !loadMoreDisabled && !autoLoadPaused && !unfiledReloadPending;
 
-  /**
-   * A settled job joins the job list in place, with no request: All jobs puts it at its place, and
-   * Unfiled, where all images of a new job are unfiled, a succeeded job with images. Trash never
-   * holds a job that has just settled, and Favorites none that has no mark. Only the api can tell
-   * whether a searched list holds the job, so a searched All jobs or Unfiled reloads its first page,
-   * once for a burst of settled jobs; a searched All jobs that already lists the job, as the queued
-   * or running copy it holds, puts the settled job in that copy's place at once.
-   */
-  function placeSettledJob(job: Job) {
-    if (deletedIds.current.has(job.id) || trashedIds.current.has(job.id) || job.trashed_at !== null) return;
-    // The empty Favorites shows the newest images, which this job now is.
-    if (job.state === "succeeded" && job.images.length > 0) recent.place(job);
-    const [trash, unfiled] = JSON.parse(listRef.current) as [boolean, boolean, string];
-    if (trash) return;
-    if (filtersKeyRef.current !== NO_FILTERS) {
-      if (!unfiled) jobsSetterRef.current(current => current.some(value => value.id === job.id) ? current.map(value => value.id === job.id ? job : value) : current);
-      scheduleListRefresh();
-      return;
-    }
-    if (!unfiled) paging.placeJob(job);
-    else if (job.state === "succeeded" && job.images.length > 0) paging.placeJob({ ...job, unfiled_indexes: job.images.map(image => image.index) });
-  }
-
-  /**
-   * Images just added to an album: the album, while it is shown without a search, lists them first at
-   * once, as the api lists the newest first; a searched album reloads its items, once for a burst, as
-   * only the api can tell whether they match; Unfiled lets them go. The album list is refreshed later.
-   */
-  function showFiled(albumId: string, job: Job, indexes: number[]) {
-    if (indexes.length === 0 || deletedIds.current.has(job.id) || trashedIds.current.has(job.id)) return;
-    dropFiled(indexes.map(imageIndex => ({ jobId: job.id, imageIndex })));
-    const view = viewRef.current;
-    if (view.albumId !== albumId || view.isTrashView) return;
-    if (filtersKeyRef.current !== NO_FILTERS) {
-      scheduleItemsRefresh();
-      return;
-    }
-    const addedAt = new Date().toISOString();
-    setItems(current => {
-      const fresh = job.images.filter(image => indexes.includes(image.index) && !current.some(item => item.job_id === job.id && item.image_index === image.index))
-        .map(image => ({
-          job_id: job.id, image_index: image.index, url: image.url, thumbnail_url: image.thumbnail_url,
-          width: image.width, height: image.height, favorite: image.favorite, added_at: addedAt,
-        }));
-      // Added one after another, so the last added comes first.
-      return fresh.length === 0 ? current : [...fresh.reverse(), ...current];
-    });
-  }
-
-  /**
-   * Auto-add files a settled job's images into the album shown, one request per image, as the api has
-   * no batch add. Jobs that settle together wait their turn in one queue, so a burst sends its images
-   * one after another under one progress line, which counts every image waiting, and keeps every
-   * failure of the burst on screen.
-   */
-  function autoAdd(settledJob: Job) {
-    if (settledJob.state !== "succeeded" || seenAutoAddJobs.current.has(settledJob.id)) return;
-    seenAutoAddJobs.current.add(settledJob.id);
-    const target = autoAddAlbumRef.current;
-    const view = viewRef.current;
-    if (!target || view.albumId !== target.id || view.isTrashView || view.isUnfiledView) return;
-    autoAddQueue.current.push({ target, job: settledJob });
-    if (autoAddRun.current) showAutoAddProgress();
-    else void runAutoAdds();
-  }
-
-  /** The burst's one progress line: the images sent so far of every image the queue has taken or waits to send. */
-  function showAutoAddProgress() {
-    const run = autoAddRun.current;
-    if (!run) return;
-    const waiting = autoAddQueue.current.reduce((count, entry) => count + entry.job.images.length, 0);
-    setProgress({ label: { key: "gallery.progress.adding", params: { album: run.album } }, done: run.done, total: run.taken + waiting });
-  }
-
-  async function runAutoAdds() {
-    const errors: Notice[] = [];
-    const run = { album: "", done: 0, taken: 0 };
-    autoAddRun.current = run;
-    setOperationMessage(null);
-    try {
-      for (let next = autoAddQueue.current.shift(); next !== undefined; next = autoAddQueue.current.shift()) {
-        const { target, job } = next;
-        run.album = target.name;
-        run.taken += job.images.length;
-        showAutoAddProgress();
-        const added: number[] = [];
-        for (const image of job.images) {
-          try {
-            await addAlbumItem(target.id, job.id, image.index);
-            added.push(image.index);
-          } catch (failure) {
-            errors.push({ key: "gallery.error.image", params: { job: job.id, image: image.index + 1, error: requestError(failure, "albums.requestFailed") } });
-            reportErrors([errors[errors.length - 1]!]);
-          }
-          run.done += 1;
-          showAutoAddProgress();
-        }
-        setOperationMessage({ key: "gallery.message.addedTo", params: { album: target.name } });
-        showFiled(target.id, job, added);
-      }
-    } finally {
-      autoAddRun.current = null;
-      setProgress(null);
-      // One album list read for the whole burst, however long its requests take.
-      scheduleAlbumRefresh();
-    }
-  }
-
-  useLogReader(settledJobs, settled => {
-    for (const job of settled) placeSettledJob(job);
-    for (const job of settled) autoAdd(job);
-    // An auto-add burst under way reads the album list when it drains, for these jobs too.
-    if (!autoAddRun.current) scheduleAlbumRefresh();
+  useGalleryIntake({
+    settledJobs, filedImages, deletedIds, trashedIds, viewRef, listRef, filtersKeyRef, autoAddAlbumRef, jobsSetterRef, favoritesSetterRef, selectedKeysSetterRef,
+    setItems, placeRecent: recent.place, placeJob: paging.placeJob, scheduleAlbumRefresh, scheduleListRefresh, scheduleItemsRefresh,
+    setProgress, setOperationMessage, reportErrors, dropFiled,
   });
   const isJobsView = albumId === null && !isTrashView && !isUnfiledView && !isFavoritesView && !isAlbumsView;
-  useLogReader(filedImages, filed => {
-    for (const image of filed) showFiled(image.albumId, image.job, [image.index]);
-    scheduleAlbumRefresh();
-  });
-
   function clearGallerySelection() {
     selectionAnchor.current = null;
     clearSelection();
@@ -1114,10 +982,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     setTilePicker({ id: ++tilePickerId.current, jobId: job.id, images, fromTile });
   }
 
-  function pickerTargets(picker: TilePicker, imageIndexes: number[]): ImageTarget[] {
-    return imageIndexes.map(imageIndex => ({ jobId: picker.jobId, imageIndex }));
-  }
-
   /**
    * Learns how many images an album tile's job has, for its Move job to trash label. A read under way
    * is not started again; one that failed is tried again on a later open.
@@ -1128,90 +992,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     void getJob(jobId).then(job => setJobImageCounts(current => new Map(current).set(jobId, job.images.length)))
       .catch(() => { /* the label then names the job without its image count */ })
       .finally(() => imageCountReads.current.delete(jobId));
-  }
-
-  // Once a tile's menu action has finished and the view has settled, focus that a removed tile
-  // took with it goes to the tile, if it is still shown, else the next tile's open button, else the
-  // one before, else the grid. Focus the user has put somewhere else stays where it is.
-  useEffect(() => {
-    if (focusAfter === null || busy || itemsLoading || loading) return;
-    setFocusAfter(null);
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body && active.isConnected) return;
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const shown = new Map(Array.from(grid?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).map(tile => [tile.dataset.tileKey!, tile]));
-    const own = shown.get(focusAfter.key);
-    if (own) {
-      (own.querySelector<HTMLElement>(focusAfter.control ?? ".gallery-tile-menu") ?? own.querySelector<HTMLElement>(".gallery-tile-menu"))?.focus();
-      return;
-    }
-    const at = focusAfter.order.indexOf(focusAfter.key);
-    const neighbours = at < 0 ? focusAfter.order : [...focusAfter.order.slice(at + 1), ...focusAfter.order.slice(0, at).reverse()];
-    const next = neighbours.map(key => shown.get(key)).find(tile => tile !== undefined);
-    const target = next?.querySelector<HTMLElement>(".gallery-tile-action") ?? grid ?? mainElement.current;
-    target?.focus();
-  }, [focusAfter, busy, itemsLoading, loading]);
-
-  // When the viewer closes, by any way, its focused control goes with it and focus would fall to the
-  // page body. It goes back to the open button of the tile that opened the viewer while that tile is
-  // shown, else to the grid, else to the gallery; focus already
-  // elsewhere, as in a drawer that Reuse settings opened, stays where it is.
-  const viewerOpener = useRef<string | null>(null);
-  useEffect(() => {
-    if (viewer !== null) {
-      viewerOpener.current = viewer.opener;
-      return;
-    }
-    const opener = viewerOpener.current;
-    if (opener === null) return;
-    viewerOpener.current = null;
-    const loadsBefore = focusSearchAfterViewer.current;
-    if (loadsBefore !== null) {
-      // With a fine pointer focus goes to the search box, where the search can be changed. A touch
-      // screen would raise its keyboard there, over the results, so focus goes to the results instead.
-      // The grid is replaced by the loading text while the search loads, so focus waits in the gallery
-      // until the results are shown. A search that started no load, as one equal to the one applied,
-      // also from an album whose search All jobs already holds, leaves the results shown, which take it
-      // at once.
-      focusSearchAfterViewer.current = null;
-      if (window.matchMedia?.("(pointer: coarse)").matches === true) {
-        focusResultsAfterLoad.current = null;
-        if (paging.firstPageLoads() === loadsBefore) resultsTarget()?.focus();
-        else {
-          mainElement.current?.focus();
-          // A load already under way when this one started does not change `loading` again.
-          focusResultsAfterLoad.current = loading ? "end" : "start";
-        }
-      } else {
-        searchInput.current?.focus();
-      }
-      return;
-    }
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body && active.isConnected) return;
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const tile = Array.from(mainElement.current?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).find(element => element.dataset.tileKey === opener);
-    (tile?.querySelector<HTMLElement>(".gallery-tile-action") ?? grid ?? mainElement.current)?.focus();
-  }, [viewer]);
-
-  useEffect(() => {
-    const phase = focusResultsAfterLoad.current;
-    if (phase === null) return;
-    if (loading) {
-      focusResultsAfterLoad.current = "end";
-      return;
-    }
-    if (phase !== "end") return;
-    focusResultsAfterLoad.current = null;
-    // Focus the user has moved meanwhile stays where they put it.
-    if (document.activeElement === mainElement.current) resultsTarget()?.focus();
-  }, [loading]);
-
-  /** Where the results of a search are: the grid, else the no-match state's Clear filters, else the gallery. */
-  function resultsTarget(): HTMLElement | null {
-    if (gridElement.current?.isConnected) return gridElement.current;
-    if (noMatchButton.current?.isConnected) return noMatchButton.current;
-    return mainElement.current;
   }
 
   const trashNote = summary === null ? null : summary.retention_days === 0
@@ -1264,29 +1044,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // album's name after opening it, the card of the album the user came from after the way back to the cards
   // (scrolled into view, clear of the views band), and the tab that becomes current after Trash's way back.
   const pendingFocus = useRef<{ kind: "name" } | { kind: "card"; albumId: string } | { kind: "tab"; view: GalleryView } | null>(null);
-  useEffect(() => {
-    const created = newAlbumId.current;
-    if (created === null) return;
-    if (albumErrorMessage !== null) { newAlbumId.current = null; return; }
-    if (!albums.some(album => album.id === created)) return;
-    newAlbumId.current = null;
-    if (!isAlbumsView) return;
-    const card = mainElement.current?.querySelector<HTMLElement>(`[data-album-id="${CSS.escape(created)}"] .gallery-album-card__open`);
-    // Focus scrolls the card into view, clear of the band above it (see its scroll margin).
-    card?.focus();
-    card?.scrollIntoView({ block: "nearest" });
-  }, [albums, albumErrorMessage, isAlbumsView]);
-  useEffect(() => {
-    const target = pendingFocus.current;
-    if (target === null) return;
-    pendingFocus.current = null;
-    const area = mainElement.current?.closest(".gallery-area");
-    if (!area) return;
-    const found = target.kind === "name" ? area.querySelector<HTMLElement>(".gallery-breadcrumb__name")
-      : target.kind === "card" ? area.querySelector<HTMLElement>(`[data-album-id="${CSS.escape(target.albumId)}"] .gallery-album-card__open`) ?? area.querySelector<HTMLElement>("[data-album-new]")
-      : area.querySelector<HTMLElement>(`.gallery-view-tab--${target.view}`);
-    found?.focus();
-  }, [albumId, isAlbumsView, isTrashView, isFavoritesView, isUnfiledView, albums]);
   const selectedIds = selectedJobIds();
   const selectedItems = selectedAlbumItems();
   const jobKeys = jobs.filter(selectableJob).map(job => jobSelectionKey(job.id));
@@ -1324,169 +1081,20 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // Every tile of the view in order, also those that cannot be selected, for focus after a removal.
   const tileOrder = isFavoritesView ? favoriteKeys : albumId !== null ? itemKeys : isUnfiledView ? unfiledKeys : gridJobs.map(job => jobSelectionKey(job.id));
 
-  // A tile's Add to album or Favorites… picker closes once its tile has left the view, by a Refresh
-  // that no longer lists the job, a deletion elsewhere or any other way, since the api would refuse
-  // the add. Only job tiles, Unfiled and Favorites tiles open them; it waits while their list loads.
-  useEffect(() => {
-    if (loading) return;
-    for (const [picker, close] of [[tilePicker, () => setTilePicker(null)], [favoritePicker, () => setFavoritePicker(null)]] as const) {
-      if (picker === null) continue;
-      const { jobId, fromTile } = picker;
-      // Trash lists the trashed jobs its Favorites… picker is opened for.
-      if (tileOrder.includes(fromTile.key) && !deletedIds.current.has(jobId) && (isTrashView || !trashedIds.current.has(jobId))) continue;
-      close();
-      setFocusAfter(fromTile);
-    }
-  });
-
   tileOrderRef.current = tileOrder;
-  // A load records the tiles shown as it starts (onLoadStart above), and the record goes once it has
-  // ended: settled, or ended by a refresh or another list, whose start discards its page. The page a
-  // load brings arrives in the render that ends it, and this runs after that render's commit, so a Load
-  // more the page takes away still finds the record as it unmounts.
-  useEffect(() => {
-    loadFrom.current = null;
-  }, [loadsEnded, favorites.loadsEnded]);
-  // A load that took away a focused Load more gives focus to the open button of the first tile it
-  // added, else the grid. Load more says so only if it held focus as it went, so focus anywhere else
-  // stays where it is; this runs in the same commit, before the browser takes any input, so nothing
-  // can have moved focus from the page body in between.
-  useLayoutEffect(() => {
-    if (focusAdded === null) return;
-    setFocusAdded(null);
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const added = Array.from(grid?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).find(tile => !focusAdded.has(tile.dataset.tileKey!));
-    (added?.querySelector<HTMLElement>(".gallery-tile-action") ?? grid)?.focus();
-  }, [focusAdded]);
-
-  // After an Undo, the first restored tile in the view's order takes focus once it is shown, unless
-  // focus has gone somewhere else meanwhile or the view has changed. A view that has settled without
-  // the tile, such as a search that does not list it, drops the request, so a later load that brings
-  // the tile does not take focus from wherever it is by then.
-  useEffect(() => {
-    if (focusRestored === null) return;
-    const active = document.activeElement;
-    if (focusRestored.view !== currentView || (active instanceof HTMLElement && active !== document.body && active.isConnected)) {
-      setFocusRestored(null);
-      return;
-    }
-    const ids = new Set(focusRestored.ids);
-    const tiles = focusRestored.tiles ? new Set(focusRestored.tiles) : null;
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const tile = Array.from(grid?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).find(element => tiles ? tiles.has(element.dataset.tileKey!) : ids.has(tileJobId(element.dataset.tileKey!)));
-    if (tile === undefined) {
-      // An album's reload after the restore may fail; its error then stands in for the tile.
-      const restoreLoaded = albumId === null || (!itemsLoading && itemsLoadedFor >= focusRestored.albumToken);
-      if (!loading && restoreLoaded) setFocusRestored(null);
-      return;
-    }
-    setFocusRestored(null);
-    tile.querySelector<HTMLElement>(".gallery-tile-action")?.focus();
+  useGalleryFocus({
+    busy, loading, itemsLoading, focusAfter, setFocusAfter, triggerFocusRequest, addAlbumTrigger, gridElement, mainElement, searchInput, noMatchButton,
+    viewer, focusSearchAfterViewer, firstPageLoads: paging.firstPageLoads, albums, albumErrorMessage, newAlbumId, pendingFocus, albumId, isAlbumsView, isTrashView,
+    isFavoritesView, isUnfiledView, tilePicker, setTilePicker, favoritePicker, setFavoritePicker, deletedIds, trashedIds, tileOrder, loadFrom,
+    loadsEnded, favoritesLoadsEnded: favorites.loadsEnded, focusAdded, setFocusAdded, focusRestored, setFocusRestored, currentView, itemsLoadedFor,
   });
-  /**
-   * A tile's More actions: Select or Deselect where the tile can be selected, then Open, then the
-   * view's quick actions for this tile alone, which leave out what cannot apply to it.
-   */
-  function tileActions(key: string | null, open: () => void, openDisabled = false, quick: GalleryTileAction[] = []): GalleryTileAction[] {
-    const actions: GalleryTileAction[] = [];
-    if (key !== null) {
-      actions.push({
-        key: "select", label: selectedKeys.has(key) ? t("gallery.tile.menu.deselect") : t("gallery.tile.menu.select"),
-        disabled: busy, onClick: () => changeSelection(key, currentKeys, { shiftKey: false }),
-      });
-    }
-    actions.push({ key: "open", label: t("gallery.tile.menu.open"), disabled: openDisabled, onClick: open });
-    return [...actions, ...quick.map((action, index) => ({ ...action, disabled: busy || action.disabled === true, divider: index === 0 }))];
-  }
-  /** Move to trash acts on the whole job, and says so where the job has several images or the tile shows one image. */
-  function trashLabel(imageCount: number | undefined, imageTile: boolean): string {
-    if (imageCount !== undefined && imageCount > 1) return t("gallery.tile.menu.moveJobImages", { count: imageCount });
-    return imageTile ? t("gallery.tile.menu.moveJob") : t("gallery.selection.moveToTrash");
-  }
-  /**
-   * An image tile's Add to favorites or Remove from favorites, by its mark. A trashed job's image can
-   * be unmarked but not marked, as the api allows, so there an unmarked image has no entry.
-   */
-  function favoriteEntry(target: ImageTarget, favorite: boolean, fromTile: TileFocus, trashed: boolean): GalleryTileAction[] {
-    if (trashed && !favorite) return [];
-    return [{
-      key: "favorite", label: favorite ? t("gallery.tile.menu.unfavorite") : t("gallery.tile.menu.favorite"),
-      // Unavailable while a change of this image is under way, as the viewer's heart is.
-      disabled: marks.isPending(target.jobId, target.imageIndex),
-      onClick: () => runTileAction(fromTile, () => tileFavorite(target, !favorite)),
-    }];
-  }
-  /** A job tile's entry: on a job of one image it acts on that image, on several it asks which. */
-  function jobFavoriteEntry(job: Job, fromTile: TileFocus): GalleryTileAction[] {
-    const trashed = job.trashed_at !== null;
-    const images = job.images.map(image => ({ index: image.index, thumbnailUrl: image.thumbnail_url, favorite: marks.isFavorite(job.id, image.index, image.favorite) }));
-    if (images.length === 1) return favoriteEntry({ jobId: job.id, imageIndex: images[0]!.index }, images[0]!.favorite, fromTile, trashed);
-    const offered = trashed ? images.filter(image => image.favorite) : images;
-    if (offered.length === 0) return [];
-    return [{ key: "favorite", label: t("gallery.tile.menu.favorites"), disabled: job.images.some(image => marks.isPending(job.id, image.index)), onClick: () => setFavoritePicker({ id: ++tilePickerId.current, jobId: job.id, images: offered, fromTile }) }];
-  }
-  function jobQuickActions(job: Job, key: string): GalleryTileAction[] {
-    const fromTile = { key, order: tileOrder };
-    const keep = { keepSelection: true };
-    if (isTrashView) {
-      return [
-        { key: "restore", label: t("gallery.selection.restore"), onClick: () => runTileAction(fromTile, () => restoreJobs([job.id], keep)) },
-        ...jobFavoriteEntry(job, fromTile),
-        { key: "delete", label: t("gallery.selection.deletePermanently"), danger: true, onClick: () => setConfirmation({ kind: "permanent", ids: [job.id], count: 1, fromTile }) },
-      ];
-    }
-    // A queued or running job has nothing to add and cannot go to the trash (the api answers job_active).
-    if (!selectableJob(job)) return [];
-    const actions: GalleryTileAction[] = [];
-    if (job.images.length > 0) {
-      actions.push({ key: "add", label: t("gallery.tile.menu.addToAlbum"), onClick: () => openTilePicker(job, job.images.map(image => image.index), fromTile) });
-    }
-    actions.push(...jobFavoriteEntry(job, fromTile));
-    if (onRegenerate !== undefined && canRegenerate(job)) {
-      actions.push({
-        key: "regenerate", label: t("gallery.tile.menu.regenerate"), onClick: () => {
-          // Focus goes back to the tile's More actions, and on a phone the create drawer Regenerate opens
-          // hands it back there when it closes after the post.
-          Array.from(gridElement.current?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? [])
-            .find(element => element.dataset.tileKey === key)?.querySelector<HTMLElement>(".gallery-tile-menu")?.focus();
-          onRegenerate(job);
-        },
-      });
-    }
-    actions.push({ key: "trash", label: trashLabel(job.images.length, false), danger: true, onClick: () => runTileAction(fromTile, () => moveJobsToTrash([job.id], keep)) });
-    return actions;
-  }
-  function albumItemQuickActions(item: AlbumItem): GalleryTileAction[] {
-    const fromTile = { key: albumItemSelectionKey(item), order: tileOrder };
-    const keep = { keepSelection: true };
-    const target = { jobId: item.job_id, imageIndex: item.image_index };
-    return [
-      { key: "remove", label: t("gallery.tile.menu.removeFromAlbum"), onClick: () => runTileAction(fromTile, () => removeAlbumImages([item], keep)) },
-      ...favoriteEntry(target, marks.isFavorite(item.job_id, item.image_index, item.favorite), fromTile, false),
-      { key: "trash", label: trashLabel(jobImageCounts.get(item.job_id), true), danger: true, onClick: () => runTileAction(fromTile, () => moveJobsToTrash([item.job_id], keep)) },
-    ];
-  }
-  function unfiledQuickActions(target: ImageTarget): GalleryTileAction[] {
-    const fromTile = { key: imageTargetKey(target), order: tileOrder };
-    const job = jobsById.get(target.jobId);
-    const image = job?.images.find(value => value.index === target.imageIndex);
-    return [
-      ...(job ? [{ key: "add", label: t("gallery.tile.menu.addToAlbum"), onClick: () => openTilePicker(job, [target.imageIndex], fromTile) }] : []),
-      ...favoriteEntry(target, marks.isFavorite(target.jobId, target.imageIndex, image?.favorite), fromTile, false),
-      { key: "trash", label: trashLabel(job?.images.length, true), danger: true, onClick: () => runTileAction(fromTile, () => moveJobsToTrash([target.jobId], { keepSelection: true })) },
-    ];
-  }
-  /** In Favorites: Remove from favorites, as the selection bar does it, then Add to album… and Move job to trash. */
-  function favoriteQuickActions(item: FavoriteItem): GalleryTileAction[] {
-    const fromTile = { key: albumItemSelectionKey(item), order: tileOrder };
-    const keep = { keepSelection: true };
-    const job = { id: item.job_id, images: [{ index: item.image_index, thumbnail_url: item.thumbnail_url }] };
-    return [
-      { key: "favorite", label: t("gallery.tile.menu.unfavorite"), disabled: marks.isPending(item.job_id, item.image_index), onClick: () => runTileAction(fromTile, () => unfavoriteImages([item], keep)) },
-      { key: "add", label: t("gallery.tile.menu.addToAlbum"), onClick: () => openTilePicker(job, [item.image_index], fromTile) },
-      { key: "trash", label: trashLabel(jobImageCounts.get(item.job_id), true), danger: true, onClick: () => runTileAction(fromTile, () => moveJobsToTrash([item.job_id], keep)) },
-    ];
-  }
+  const tileActionsContext: TileActionsContext = {
+    t, busy, isTrashView, selectedKeys, currentKeys, tileOrder, jobsById, jobImageCounts, gridElement, marks, selectableJob, changeSelection,
+    runTileAction, tileFavorite, openTilePicker, openFavoritePicker: request => setFavoritePicker({ id: ++tilePickerId.current, ...request }),
+    restoreJobs, moveJobsToTrash, removeAlbumImages, unfavoriteImages, setConfirmation, onRegenerate: createRequests.onRegenerate,
+  };
+  const { jobQuickActions, albumItemQuickActions, unfiledQuickActions, favoriteQuickActions } = createTileActions(tileActionsContext);
+  const tileActions = (key: string | null, open: () => void, openDisabled = false, quick: GalleryTileAction[] = []) => tileMenu(tileActionsContext, key, open, openDisabled, quick);
   /** An image tile's open button names the image, then, for a favorite, that it is one: the heart is only drawn. */
   function imageTileName(name: string, favorite: boolean): string {
     return favorite ? t("gallery.tile.favoriteName", { name }) : name;
@@ -1885,7 +1493,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       </Box>
       {selectionBar}
     </Stack>
-    {viewer && <LazySurface onFailure={() => setViewer(null)}><OpenAfterMount opened>{opened => (
+    {viewer && <CreateRequestsContext.Provider value={createRequests}><LazySurface onFailure={() => setViewer(null)}><OpenAfterMount opened>{opened => (
       <LazyGalleryImageViewer opened={opened} sessionId={viewer.id} entries={viewer.entries} index={viewer.index} sourceView={viewer.source} albums={albums}
       onIndexChange={index => setViewer(current => current ? { ...current, index } : current)} onClose={() => setViewer(null)} onChanged={refreshAlbums}
       onImageFiled={(target, albumId) => {
@@ -1899,8 +1507,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       }}
       onImageUnfiled={restoreUnfiled}
       onSearch={searchFromViewer}
-      onReuse={onReuse} onRegenerate={onRegenerate} onGenerateVariations={onGenerateVariations} onUseSource={onUseSource} onRetouch={(source) => onRetouch?.(source)} onTrash={moveViewerJobToTrash} onRestore={restoreViewerJob} onDelete={deleteViewerJob}
-      presets={presets} onDetailCreated={onDetailCreated}
+      onTrash={moveViewerJobToTrash} onRestore={restoreViewerJob} onDelete={deleteViewerJob}
+      presets={presets}
       outsideFilters={viewer.outsideFilters === undefined ? undefined : {
         jobId: viewer.outsideFilters,
         onClear: () => { filters.clearAll(); setViewer(current => current === null ? current : { ...current, outsideFilters: undefined }); },
@@ -1913,54 +1521,12 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
         const target = { jobId: job.id, imageIndex };
         if (await changeFavorite(target, favorite, !favorite, job.images.find(image => image.index === imageIndex)) && !favorite) offerUndoUnfavorite(target, job);
       }} />
-    )}</OpenAfterMount></LazySurface>}
-    {albumEditor.dialog}
-    <GalleryTileFavoritePicker request={favoritePicker}
-      onChoose={(imageIndex, favorite) => {
-        if (!favoritePicker) return;
-        setFavoritePicker(null);
-        runTileAction(favoritePicker.fromTile, () => tileFavorite({ jobId: favoritePicker.jobId, imageIndex }, favorite));
-      }}
-      onClose={() => {
-        if (favoritePicker) setFocusAfter(favoritePicker.fromTile);
-        setFavoritePicker(null);
-      }} />
-    <GalleryTileAlbumPicker request={tilePicker} albums={albums} busy={busy}
-      onAdd={(imageIndexes, album) => {
-        if (!tilePicker) return;
-        setTilePicker(null);
-        runTileAction(tilePicker.fromTile, () => addImagesToAlbum(pickerTargets(tilePicker, imageIndexes), album, { keepSelection: true }));
-      }}
-      onNewAlbum={imageIndexes => {
-        if (!tilePicker) return;
-        setTilePicker(null);
-        pendingAlbumAdd.current = { targets: pickerTargets(tilePicker, imageIndexes), fromTile: tilePicker.fromTile };
-        setCreateAlbumRequest(value => value + 1);
-      }}
-      onClose={() => {
-        if (tilePicker) setFocusAfter(tilePicker.fromTile);
-        setTilePicker(null);
-      }} />
-    <GalleryTileAlbumPicker albums={albums} busy={busy}
-      request={selectionPicker && { id: selectionPicker.id, jobId: "", note: selectionPicker.note, images: selectionPicker.targets.map((_, index) => ({ index, thumbnailUrl: "" })) }}
-      onAdd={(positions, album) => {
-        if (!selectionPicker) return;
-        const targets = positions.flatMap(position => selectionPicker.targets[position] ?? []);
-        setSelectionPicker(null);
-        // The bar goes with the selection, and with it the focus the dialog gave back to its button.
-        void addImagesToAlbum(targets, album).finally(() => setFocusAfter({ key: "", order: [] }));
-      }}
-      onNewAlbum={positions => {
-        if (!selectionPicker) return;
-        pendingAlbumAdd.current = { targets: positions.flatMap(position => selectionPicker.targets[position] ?? []) };
-        setSelectionPicker(null);
-        setCreateAlbumRequest(value => value + 1);
-      }}
-      onClose={() => { setSelectionPicker(null); setTriggerFocusRequest(value => value + 1); }} />
-    <ConfirmDialog opened={confirmation !== null} onClose={cancelConfirmation} busy={busy}
-      title={confirmation?.kind === "empty" ? t("trash.confirm.emptyTitle") : t("trash.confirm.deleteTitle", { count: confirmation?.count ?? 0 })}
-      body={t("trash.confirm.body", { count: confirmation?.count ?? 0 })} confirmColor="red"
-      confirmLabel={t("trash.confirm.delete", { count: confirmation?.count ?? 0 })}
-      confirmDisabled={confirmation === null || confirmation.count === 0} onConfirm={confirmPermanentAction} />
+    )}</OpenAfterMount></LazySurface></CreateRequestsContext.Provider>}
+    <GalleryDialogs albums={albums} busy={busy} albumEditorDialog={albumEditor.dialog}
+      favoritePicker={favoritePicker} setFavoritePicker={setFavoritePicker} tilePicker={tilePicker} setTilePicker={setTilePicker}
+      selectionPicker={selectionPicker} setSelectionPicker={setSelectionPicker} setFocusAfter={setFocusAfter}
+      setTriggerFocusRequest={setTriggerFocusRequest} setCreateAlbumRequest={setCreateAlbumRequest} pendingAlbumAdd={pendingAlbumAdd}
+      runTileAction={runTileAction} tileFavorite={tileFavorite} addImagesToAlbum={addImagesToAlbum}
+      confirmation={confirmation} cancelConfirmation={cancelConfirmation} confirmPermanentAction={confirmPermanentAction} />
   </Box>;
 }
