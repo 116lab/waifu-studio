@@ -47,6 +47,21 @@ body {
     min-height: 36px;
   }
 
+  /* A chip's label is its target; the input beside it has no size. */
+  .ws-touch-targets .mantine-Chip-label {
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    min-height: 36px;
+  }
+
+  /* An inline link that is a target of its own, as the Models table's Source link and the viewer's Download are. */
+  .ws-touch-targets .ws-touch-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
   .ws-touch-targets .mantine-Pill-root {
     min-height: 36px;
   }
@@ -63,15 +78,6 @@ body {
     width: 36px;
     min-width: 36px;
     height: 36px;
-    min-height: 36px;
-  }
-}
-
-/* An inline link on a .ws-touch-targets surface that is a target of its own, as the Models table's Source link is. */
-@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
-  .ws-touch-targets .ws-touch-link {
-    display: inline-flex;
-    align-items: center;
     min-height: 36px;
   }
 }

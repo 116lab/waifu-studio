@@ -43,20 +43,27 @@ const modelRows = [
   needed: false, needs_token: false, downloadable: true, bytes_done: null, total: null, reason: null, ...row,
 }));
 
-/** The controls in `root` that a finger could miss: a visible control narrower or shorter than 36 px, by name and size. */
-async function shortControls(root: Locator, selector = "button, a[href], [role=tab], [role=checkbox], [role=menuitem], .mantine-SegmentedControl-label, .mantine-NumberInput-control"): Promise<string[]> {
+/**
+ * The controls in `root` that a finger could miss, by name and size: a visible control shorter than 36 px, or narrower
+ * than that unless it is a link or a menu item, which are as wide as their words or their menu. The number steppers are
+ * judged on their width alone, since two of them share a field. A chip's label is its target; its input has no size.
+ */
+async function shortControls(root: Locator, selector = "button, a[href], [role=tab], [role=checkbox], [role=menuitem], .mantine-SegmentedControl-label, .mantine-Chip-label, .mantine-NumberInput-control"): Promise<string[]> {
   return root.evaluate((element, [query, target]) => {
     const problems: string[] = [];
     for (const control of Array.from(element.querySelectorAll<HTMLElement>(query as string))) {
       const style = getComputedStyle(control);
       const box = control.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || style.visibility === "hidden") continue;
-      // A segmented control's radio input sits under its label, which is the target.
-      const short = Math.round(box.height) < (target as number);
-      // A control that only stands beside text, as the number steppers do, is judged on the field's height and its own width.
-      const narrow = Math.round(box.width) < (target as number);
-      if (short && !control.classList.contains("mantine-NumberInput-control")) problems.push(`${control.tagName.toLowerCase()} "${(control.textContent ?? control.getAttribute("aria-label") ?? "").trim().slice(0, 30)}" is ${Math.round(box.width)}×${Math.round(box.height)}`);
-      else if (narrow && control.classList.contains("mantine-NumberInput-control")) problems.push(`stepper is ${Math.round(box.width)}×${Math.round(box.height)}`);
+      const width = Math.round(box.width);
+      const height = Math.round(box.height);
+      const name = (control.textContent ?? control.getAttribute("aria-label") ?? "").trim().slice(0, 30);
+      if (control.classList.contains("mantine-NumberInput-control")) {
+        if (width < (target as number)) problems.push(`stepper is ${width}×${height}`);
+        continue;
+      }
+      const wordWide = control.matches("a[href], [role=menuitem]");
+      if (height < (target as number) || (!wordWide && width < (target as number))) problems.push(`${control.tagName.toLowerCase()} "${name}" is ${width}×${height}`);
     }
     return problems;
   }, [selector, TARGET] as const);
@@ -107,7 +114,9 @@ for (const viewport of [phone, tablet]) {
         await expect(viewer.getByRole("button", { name: "Reuse settings" }).first()).toBeVisible();
         const details = viewer.locator(".gallery-viewer__sheet-body, [aria-label=Details]").last();
         // The tags and the preset in the settings are links inside running text, which the target rule leaves at their line height.
-        const controls = "button:not(.gallery-viewer__search), a[href], [role=tab], [role=checkbox]";
+        const controls = "button:not(.gallery-viewer__search), a[href], [role=tab], [role=checkbox], .mantine-Chip-label";
+        // The album chips are the details' targets too: the fixtures hold albums, so there are some to measure.
+        expect(await details.locator(".mantine-Chip-label").count()).toBeGreaterThan(0);
         expect(await shortControls(details, controls)).toEqual([]);
       });
 

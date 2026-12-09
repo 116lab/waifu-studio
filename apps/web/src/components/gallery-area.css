@@ -884,6 +884,7 @@
 
   .gallery-toolbar-columns.mantine-SegmentedControl-root .mantine-SegmentedControl-label {
     display: flex;
+    min-width: 36px;
     min-height: 36px;
     align-items: center;
     justify-content: center;

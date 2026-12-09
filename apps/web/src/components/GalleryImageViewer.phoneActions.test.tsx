@@ -159,4 +159,32 @@ describe("the phone viewer's handle row", () => {
     await flush();
     expect(viewer.querySelector('[data-testid="viewer-strip-actions"]')).not.toBeNull();
   });
+  it("keeps focus on the handle when the i key toggles the sheet with focus on a strip icon, and again when it collapses with focus in the details", async () => {
+    const viewer = await openPhoneViewer("focus-job");
+    const handle = viewer.querySelector<HTMLButtonElement>(".gallery-viewer__handle")!;
+    const press = async (from: HTMLElement) => { await act(async () => { from.dispatchEvent(new KeyboardEvent("keydown", { key: "i", bubbles: true, cancelable: true })); }); await flush(); };
+
+    // Expanding takes the strip's icons away; focus on one of them goes to the handle, not to the page.
+    const icon = viewer.querySelector<HTMLButtonElement>('[data-testid="viewer-strip-actions"] [aria-label="Reuse settings"]')!;
+    await act(async () => { icon.focus(); });
+    expect(document.activeElement).toBe(icon);
+    await press(icon);
+    expect(handle.getAttribute("aria-expanded")).toBe("true");
+    expect(viewer.querySelector('[data-testid="viewer-strip-actions"]')).toBeNull();
+    expect(document.activeElement).toBe(handle);
+
+    // Another i from there still reaches the viewer's keys: it collapses, and the icons return.
+    await press(handle);
+    expect(handle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(handle);
+
+    // Collapsing hides the details; focus inside them goes to the handle too.
+    await press(handle);
+    const inDetails = viewer.querySelector<HTMLButtonElement>(".gallery-viewer__sheet-body button")!;
+    await act(async () => { inDetails.focus(); });
+    expect(document.activeElement).toBe(inDetails);
+    await press(inDetails);
+    expect(handle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(handle);
+  });
 });

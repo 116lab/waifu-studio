@@ -520,6 +520,10 @@ export default function GalleryImageViewer({
       act();
     } else if (event.key.toLowerCase() === "i") {
       event.preventDefault();
+      // The toggle takes away what has focus when it is in the sheet: the strip's icons as the details expand, the details'
+      // own controls as they collapse. The handle stays, so focus goes there and the viewer's keys keep working.
+      const target = event.target as Node;
+      if (sheetHandle !== null && sheetHandle !== target && sheetRef.current?.contains(target)) sheetHandle.focus();
       setInfoOpen(value => !value);
     }
   }
