@@ -69,6 +69,8 @@ describe("restoreFromJob", () => {
     expect(s.restoreRetouchSource).toHaveBeenCalledWith(job, [PRESET]);
     expect(s.setRetouchMask).toHaveBeenCalledWith({ kind: "earlier", job_id: "j3", coverage: 0.25 });
     expect(s.setRetouchDenoise).toHaveBeenCalledWith(0.7);
+    // A retouch job's denoise is the inpaint workflow's, not img2img's: the Create form keeps the preset's own img2img denoise.
+    expect(s.setDenoise).toHaveBeenCalledWith(0.6);
   });
 
   it("falls back to the preset's retouch denoise when the job recorded none", () => {
