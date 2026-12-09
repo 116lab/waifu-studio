@@ -56,8 +56,9 @@ function job(id: string, state: Job["state"], overrides: Partial<Job> = {}): Job
 }
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
 }
 // The jobs the gallery has deleted, as the app passes them: a log that only grows, kept for one test.
 let deletedLog: JobLog<string> = EMPTY_LOG;
@@ -588,27 +589,43 @@ async function renderLayout() {
 
 describe("Generation queue that cannot be read", () => {
   it("keeps one failure per source: a good list read does not clear a job's own failure, and the same failure leaves the line untouched across polls", async () => {
+    // As in the browser: the list read works every tick, and the unlisted job's own request answers later, with a 500.
+    // The answer comes in a step of its own, as a network answer does, so a line that a good list read had taken away
+    // would be drawn again by it, and the notice would be seen to change.
     vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued"), job("two", "queued")]).mockResolvedValue([job("two", "queued")]);
-    vi.mocked(getJob).mockRejectedValue(new ApiError(500, ["History unavailable."]));
+    const pending: ReturnType<typeof deferred<Job>>[] = [];
+    vi.mocked(getJob).mockImplementation(() => { const answer = deferred<Job>(); pending.push(answer); return answer.promise; });
+    const answerWithFailure = async () => {
+      const answers = pending.splice(0);
+      await act(async () => { answers.forEach((answer) => answer.reject(new ApiError(500, ["History unavailable."]))); });
+    };
     await renderLayout();
     await act(async () => badge().click());
-    await tick();
     const line = () => notice().textContent;
+    await tick();
+    await answerWithFailure();
     expect(line()).toBe("Could not read the queue: History unavailable.");
     expect(notice().getAttribute("role")).toBe("alert");
-    // Several more polls: the list works each time and the job's read fails each time; nothing in the notice moves.
+    // Several more polls: nothing in the notice moves, the alert element included.
+    const alertText = notice().firstChild;
     const changes: MutationRecord[] = [];
     const watcher = new MutationObserver((records) => changes.push(...records));
     watcher.observe(notice(), { subtree: true, childList: true, characterData: true, attributes: true });
-    await tick(); await tick(); await tick();
+    for (let poll = 0; poll < 3; poll += 1) {
+      await tick();
+      expect(line(), `after the list read of poll ${poll + 1}`).toBe("Could not read the queue: History unavailable.");
+      await answerWithFailure();
+    }
     watcher.takeRecords().forEach((record) => changes.push(record));
     watcher.disconnect();
     expect(changes).toEqual([]);
+    expect(notice().firstChild).toBe(alertText);
     expect(line()).toBe("Could not read the queue: History unavailable.");
     expect(vi.mocked(getJob).mock.calls.length).toBeGreaterThanOrEqual(4);
     // The job's own read working is what clears it.
-    vi.mocked(getJob).mockResolvedValue(job("one", "running"));
     await tick();
+    const answers = pending.splice(0);
+    await act(async () => { answers.forEach((answer) => answer.resolve(job("one", "running"))); });
     expect(line()).toBe("");
     expect(notice().getAttribute("role")).toBeNull();
   });

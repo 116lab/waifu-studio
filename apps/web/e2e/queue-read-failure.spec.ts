@@ -75,5 +75,48 @@ for (const run of runs) {
         await expect(page.getByRole("dialog", { name: "Active jobs" }).getByRole("alert")).toHaveCount(0);
       }
     });
+
+    test("a job whose own read keeps failing leaves the alert in place across polls while the list read works", async ({ page, baseURL }) => {
+      if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
+      unmocked = await mockApi(page, new URL(baseURL).origin, { active: activeJobs(2), createOpen: false });
+      // The restore lists both jobs; once the badge counts them, every list read leaves active-1 out, so it is read on its own, and that read fails.
+      let omit = false;
+      await page.route(/\/jobs\?(?=.*active=true)/, async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        if (!omit) return route.fallback();
+        return route.fulfill({ json: activeJobs(2).filter((job) => job.id !== "active-1") });
+      });
+      let ownReads = 0;
+      await page.route("**/jobs/active-1", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        ownReads += 1;
+        return route.fulfill({ status: 500, json: { detail: { errors: ["History unavailable."] } } });
+      });
+      await page.goto("/");
+      await openAllJobs(page);
+      await expect(badge(page)).toHaveText("2");
+      omit = true;
+      await press(badge(page));
+      const popover = page.getByRole("dialog", { name: "Active jobs" });
+      const notice = popover.getByRole("alert");
+      await expect(notice).toHaveText("Could not read the queue: History unavailable.");
+
+      // From here the notice is watched for any change to its nodes, text or role; the alert element is kept to see it is the same one.
+      await popover.locator(".studio-queue-popover__notice").evaluate((element) => {
+        const w = window as unknown as { __noticeChanges: number; __noticeNode: Element | null };
+        w.__noticeChanges = 0;
+        w.__noticeNode = element;
+        new MutationObserver((records) => { w.__noticeChanges += records.length; })
+          .observe(element, { subtree: true, childList: true, characterData: true, attributes: true });
+      });
+      const readsBefore = ownReads;
+      await expect.poll(() => ownReads - readsBefore, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+      await expect(notice).toHaveText("Could not read the queue: History unavailable.");
+      const changes = await page.evaluate(() => (window as unknown as { __noticeChanges: number }).__noticeChanges);
+      expect(changes, "mutations of the notice over three polls").toBe(0);
+      expect(await popover.locator(".studio-queue-popover__notice").evaluate((element) => (window as unknown as { __noticeNode: Element }).__noticeNode === element)).toBe(true);
+      await expect(notice).toHaveCount(1);
+      await expect(badge(page)).toHaveAttribute("data-unreadable", "true");
+    });
   });
 }
