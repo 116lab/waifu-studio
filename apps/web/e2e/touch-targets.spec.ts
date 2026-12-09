@@ -215,7 +215,7 @@ for (const viewport of [phone, tablet]) {
 test.describe("the phone gallery's column switch and narrow tiles", () => {
   test.use({ viewport: phone, hasTouch: true, isMobile: true });
 
-  test("the 2, 3 and 4 buttons are 36 px, and a tile's controls at 4 columns are no smaller than 32 px", async ({ page, baseURL }) => {
+  test("the 2, 3 and 4 buttons are 36 px, and a tile's controls at 4 columns are no smaller than 32 px at 390 px", async ({ page, baseURL }) => {
     if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
     unmocked = await mockApi(page, new URL(baseURL).origin, { finished: finishedJobs(12) });
     await page.goto("/");

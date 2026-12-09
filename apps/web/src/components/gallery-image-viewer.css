@@ -317,6 +317,16 @@
     white-space: normal;
     line-height: 1.25;
   }
+
+  /* On touch Undo and Close are 36 px targets, 8 px wider than before; the gaps give that room back, so the longest
+     text still reads in two lines. */
+  .gallery-viewer__undo .undo-toast {
+    column-gap: 4px;
+  }
+
+  .gallery-viewer__undo .undo-toast__actions {
+    gap: 0;
+  }
 }
 
 /* A favorite's heart in the filmstrip sits in the thumbnail's corner; it is decorative and takes no taps. */

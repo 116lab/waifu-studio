@@ -168,9 +168,8 @@ describe("theme", () => {
     }
   });
 
-  it("clamps a narrow tile's controls no lower than 32 px and gives the phone column switch 36 px choices", () => {
+  it("gives the phone column switch 36 px choices", () => {
     const gallery = cssSources["./components/gallery-area.css"] ?? "";
-    expect(gallery).toContain("--gallery-tile-control: clamp(32px, (100cqw - 13px) / 2, 36px);");
     expect(gallery).toMatch(/\.gallery-toolbar-columns\.mantine-SegmentedControl-root \.mantine-SegmentedControl-label[\s\S]*?min-height:\s*36px/);
   });
 
