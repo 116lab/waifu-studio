@@ -515,7 +515,7 @@ describe("Gallery quick actions", () => {
     changes = [];
     await choose("job:t1", "Delete permanently…");
     let confirm = dialog("Delete 1 job permanently?")!;
-    expect(confirm.textContent).toContain("1 job and all their images will be deleted for good.");
+    expect(confirm.textContent).toContain("1 job and all its images will be deleted for good.");
     expectConfirmLayout(confirm, { safe: "Cancel", confirm: "Delete 1 permanently", destructive: true });
     await press(confirm, "Cancel");
     expect(changes).toEqual([]);

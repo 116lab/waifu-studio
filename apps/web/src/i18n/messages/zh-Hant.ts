@@ -18,6 +18,7 @@ export const zhHant: Catalog = {
     other: "生成佇列：{count} 個進行中的工作",
   },
   "queue.popover.title": "進行中的工作",
+  "queue.badge.unreadable": "生成佇列：無法讀取",
   "queue.popover.empty": "目前沒有生成中的工作。新工作會出現在這裡，完成後進入圖庫。",
   "queue.preset.none": "無",
   "queue.state.queued": "排隊中",

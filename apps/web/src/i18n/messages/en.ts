@@ -19,6 +19,7 @@ export const en = {
     other: "Generation queue: {count} active jobs",
   },
   "queue.popover.title": "Active jobs",
+  "queue.badge.unreadable": "Generation queue: could not be read",
   "queue.popover.empty": "Nothing is generating. New jobs show up here and finish into the gallery.",
   "queue.preset.none": "none",
   "queue.state.queued": "queued",
@@ -309,7 +310,7 @@ export const en = {
     other: "Delete {count} jobs permanently?",
   },
   "trash.confirm.body": {
-    one: "{count} job and all their images will be deleted for good. This cannot be undone.",
+    one: "{count} job and all its images will be deleted for good. This cannot be undone.",
     other: "{count} jobs and all their images will be deleted for good. This cannot be undone.",
   },
   "trash.confirm.delete": "Delete {count} permanently",

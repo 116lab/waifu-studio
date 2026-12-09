@@ -262,9 +262,11 @@ describe("TagGroupSelector v2", () => {
     await click('[data-testid="btn-manage-categories"]');
     await click('[data-testid="btn-move-category-seasonal"]');
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="input-move-category-target"]')).not.toBeNull());
-    // The move is a confirmation too: Cancel left, the primary Move right, and the field keeps the focus the dialog opens with.
+    // The move is a confirmation too: Cancel left and focused, as in every confirm, and the primary Move right.
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     const moveDialog = document.body.querySelector<HTMLElement>('[data-testid="input-move-category-target"]')!.closest<HTMLElement>('[role="dialog"]');
     expectConfirmLayout(moveDialog, { safe: "Cancel", confirm: "Move 1 group", destructive: false });
+    expect(document.activeElement?.textContent).toBe("Cancel");
     await setInput(inputFor("input-move-category-target"), " seasonal ");
     expect(document.body.textContent).toContain("Choose a different category.");
     expect(document.body.querySelector<HTMLButtonElement>('[data-testid="btn-confirm-move-category"]')?.disabled).toBe(true);

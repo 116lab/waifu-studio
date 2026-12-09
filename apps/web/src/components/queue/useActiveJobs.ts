@@ -32,13 +32,20 @@ function readFailureNotice(error: unknown): Notice {
  */
 export function useActiveJobs({ mountedRef, onJobSettled, onJobDeleted, onImageFiled }: ActiveJobsOptions) {
   const [activeJobs, setActiveJobs] = useState<Job[]>([]);
-  // Why the last read of the queue failed, one line for the queue's popover, until a read succeeds.
+  // Why a read of the queue failed, one line for the queue's popover. Each source keeps its own failure, so
+  // a read of the active list that works does not clear what a job's own read said, and the line stays as it is
+  // while the same failure goes on: the active list's (the restore and each tick's read), and each job's poll.
   const [readFailure, setReadFailureState] = useState<Notice | null>(null);
-  const readFailureRef = useRef<Notice | null>(null);
-  // Set only when it changes, so a read that finds nothing new still renders nothing.
-  function setReadFailure(next: Notice | null) {
-    if (readFailureRef.current === null && next === null) return;
-    readFailureRef.current = next;
+  const listFailure = useRef<Notice | null>(null);
+  const pollFailures = useRef(new Map<string, Notice>());
+  const shownFailure = useRef<Notice | null>(null);
+  /** Shows the list's failure, else the newest job's still held, and does nothing while that is what is shown. */
+  function publishFailure() {
+    for (const id of pollFailures.current.keys()) if (!activeJobsRef.current.has(id)) pollFailures.current.delete(id);
+    const newest = [...pollFailures.current.values()].pop() ?? null;
+    const next = listFailure.current ?? newest;
+    if (JSON.stringify(next) === JSON.stringify(shownFailure.current)) return;
+    shownFailure.current = next;
     setReadFailureState(next);
   }
   const activeJobsRef = useRef(new Map<string, Job>());
@@ -53,13 +60,15 @@ export function useActiveJobs({ mountedRef, onJobSettled, onJobDeleted, onImageF
 
   /** Takes in one read of each job and publishes the list once, and only if a read changed it. */
   function receiveJobs(updates: readonly Job[]) {
-    setReadFailure(null);
     let changed = false;
     for (const updated of updates) if (takeJob(updated)) changed = true;
     if (changed) setActiveJobs([...activeJobsRef.current.values()]);
+    publishFailure();
   }
 
+  /** A read of one job that worked: whatever its own poll failed with is over. */
   function receiveJob(updated: Job) {
+    pollFailures.current.delete(updated.id);
     receiveJobs([updated]);
   }
 
@@ -95,16 +104,25 @@ export function useActiveJobs({ mountedRef, onJobSettled, onJobDeleted, onImageF
     mountedRef.current = true;
     const inFlight = new Set<string>();
     // The restore is a read of the active list too, so no tick starts another while it runs; a job
-    // submitted meanwhile is read on its own until then.
-    let restoring = true;
+    // submitted meanwhile is read on its own until then. One that failed is tried again on each tick, until it works.
+    let restoring = false;
+    let restored = false;
     let listing = false;
-    void listActiveJobs().then((jobs) => {
-      if (!mounted) return;
-      receiveJobs(jobs.filter((restored) => !isTerminal(restored.state) && !activeJobsRef.current.has(restored.id)
-        && !settledJobIds.current.has(restored.id)));
-    }).catch((error: unknown) => {
-      if (mounted) setReadFailure(readFailureNotice(error));
-    }).finally(() => { restoring = false; });
+    function restore() {
+      restoring = true;
+      void listActiveJobs().then((jobs) => {
+        if (!mounted) return;
+        restored = true;
+        listFailure.current = null;
+        receiveJobs(jobs.filter((job) => !isTerminal(job.state) && !activeJobsRef.current.has(job.id)
+          && !settledJobIds.current.has(job.id)));
+      }).catch((error: unknown) => {
+        if (!mounted) return;
+        listFailure.current = readFailureNotice(error);
+        publishFailure();
+      }).finally(() => { restoring = false; });
+    }
+    restore();
     function poll(id: string) {
       if (inFlight.has(id)) return;
       inFlight.add(id);
@@ -113,29 +131,43 @@ export function useActiveJobs({ mountedRef, onJobSettled, onJobDeleted, onImageF
       }).catch((error: unknown) => {
         if (!mounted || deletedIds.current.has(id)) return;
         // A job gone from the api is reported as deleted, as a cancelled one is, so the gallery drops it too.
-        if (error instanceof ApiError && error.status === 404) forgetDeletedJob(id);
-        else setReadFailure(readFailureNotice(error));
+        if (error instanceof ApiError && error.status === 404) {
+          pollFailures.current.delete(id);
+          forgetDeletedJob(id);
+        } else {
+          pollFailures.current.set(id, readFailureNotice(error));
+        }
+        publishFailure();
       }).finally(() => inFlight.delete(id));
     }
     // One read of the active list per tick updates every job it lists, so ComfyUI's queue is read once per
     // page instead of once per job. A job the list leaves out has settled or is gone, and only its own
     // read tells which. Jobs the panel does not hold are left to the restore, as before.
     const timer = window.setInterval(() => {
-      if (restoring) {
+      if (restoring || !restored) {
         for (const id of activeJobsRef.current.keys()) poll(id);
+        if (!restoring) restore();
         return;
       }
-      if (listing || activeJobsRef.current.size === 0) return;
+      if (activeJobsRef.current.size === 0) {
+        // With no job held there is nothing a failed read could have left out, so its line is over.
+        listFailure.current = null;
+        publishFailure();
+        return;
+      }
+      if (listing) return;
       listing = true;
       const heldIds = [...activeJobsRef.current.keys()];
       void listActiveJobs().then((jobs) => {
         if (!mounted) return;
+        listFailure.current = null;
         const listed = new Set<string>();
         const reads: Job[] = [];
         for (const updated of jobs) {
           const held = activeJobsRef.current.get(updated.id);
           if (held === undefined) continue;
           listed.add(updated.id);
+          pollFailures.current.delete(updated.id);
           // ComfyUI never puts a started prompt back in its queue, so a list read before another
           // read saw the job start does not move it back to queued.
           if (!(held.state === "running" && updated.state === "queued")) reads.push(updated);
@@ -143,7 +175,9 @@ export function useActiveJobs({ mountedRef, onJobSettled, onJobDeleted, onImageF
         receiveJobs(reads);
         for (const id of heldIds) if (!listed.has(id) && activeJobsRef.current.has(id)) poll(id);
       }, (error: unknown) => {
-        if (mounted) setReadFailure(readFailureNotice(error));
+        if (!mounted) return;
+        listFailure.current = readFailureNotice(error);
+        publishFailure();
       }).finally(() => { listing = false; });
     }, 2000);
     return () => {

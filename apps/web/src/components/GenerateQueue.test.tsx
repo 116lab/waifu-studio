@@ -420,16 +420,23 @@ describe("Generation queue", () => {
     expect(target.querySelector('form [role="alert"]')).toBeNull();
     expect(button().disabled).toBe(false);
     expect(queue().textContent).toContain("Queue (0)");
+    // The restore is tried again on each tick, with the same line meanwhile and no read of a job nobody holds.
     await tick(6000);
-    expect(listJobs).toHaveBeenCalledTimes(1);
+    expect(listJobs).toHaveBeenCalledTimes(1 + 3);
     expect(getJob).not.toHaveBeenCalled();
     expect(target.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    // A job submitted meanwhile is read on its own, and the line stays until the list reads.
     vi.mocked(createJob).mockResolvedValueOnce(job("one", "queued"));
     await submit();
     expect(createJob).toHaveBeenCalledTimes(1);
     expect(queue().textContent).toContain("Queue (1)");
-    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(target.querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(button().disabled).toBe(false);
+    vi.mocked(listJobs).mockResolvedValue([job("one", "queued"), job("two", "queued")]);
+    vi.mocked(getJob).mockResolvedValue(job("one", "queued"));
+    await tick();
+    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(queue().textContent).toContain("Queue (2)");
   });
 
   it("polling keeps job state in the queue, not the form, and invalid seeds still block submission", async () => {
@@ -568,6 +575,92 @@ function pollStates(states: Map<string, Job>) {
     return current;
   });
 }
+
+async function renderLayout() {
+  openCreatePanel();
+  await act(async () => {
+    root.render(<AppProviders><Layout gallery={<div data-testid="gallery" />}>
+      <GeneratePanel onJobSettled={settled} />
+    </Layout></AppProviders>);
+  });
+  await act(async () => { await Promise.resolve(); });
+}
+
+describe("Generation queue that cannot be read", () => {
+  it("keeps one failure per source: a good list read does not clear a job's own failure, and the same failure leaves the line untouched across polls", async () => {
+    vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued"), job("two", "queued")]).mockResolvedValue([job("two", "queued")]);
+    vi.mocked(getJob).mockRejectedValue(new ApiError(500, ["History unavailable."]));
+    await renderLayout();
+    await act(async () => badge().click());
+    await tick();
+    const line = () => notice().textContent;
+    expect(line()).toBe("Could not read the queue: History unavailable.");
+    expect(notice().getAttribute("role")).toBe("alert");
+    // Several more polls: the list works each time and the job's read fails each time; nothing in the notice moves.
+    const changes: MutationRecord[] = [];
+    const watcher = new MutationObserver((records) => changes.push(...records));
+    watcher.observe(notice(), { subtree: true, childList: true, characterData: true, attributes: true });
+    await tick(); await tick(); await tick();
+    watcher.takeRecords().forEach((record) => changes.push(record));
+    watcher.disconnect();
+    expect(changes).toEqual([]);
+    expect(line()).toBe("Could not read the queue: History unavailable.");
+    expect(vi.mocked(getJob).mock.calls.length).toBeGreaterThanOrEqual(4);
+    // The job's own read working is what clears it.
+    vi.mocked(getJob).mockResolvedValue(job("one", "running"));
+    await tick();
+    expect(line()).toBe("");
+    expect(notice().getAttribute("role")).toBeNull();
+  });
+
+  it("a job's failed read goes with the job when it leaves the queue", async () => {
+    vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued"), job("two", "queued")]).mockResolvedValue([job("two", "queued")]);
+    vi.mocked(getJob).mockRejectedValue(new ApiError(500, ["History unavailable."]));
+    await renderLayout();
+    await act(async () => badge().click());
+    await tick();
+    expect(notice().textContent).toContain("History unavailable.");
+    vi.mocked(getJob).mockRejectedValue(new ApiError(404, ["Job no longer exists."]));
+    await tick();
+    expect(notice().textContent).toBe("");
+    expect(badge().getAttribute("aria-label")).toBe("Generation queue: 1 active job");
+  });
+
+  it("while the restore fails the badge says the queue could not be read, the popover does not claim nothing is generating, and a restore that works takes it all away", async () => {
+    vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await renderLayout();
+    expect(badge().getAttribute("aria-label")).toBe("Generation queue: could not be read");
+    expect(badge().hasAttribute("data-unreadable")).toBe(true);
+    expect(badge().getAttribute("data-variant")).toBe("light");
+    expect(badge().style.getPropertyValue("--button-bg")).toContain("red");
+    // The popover is not opened for it.
+    expect(badge().getAttribute("aria-expanded")).toBe("false");
+    expect(popover() ?? null).toBeNull();
+    await act(async () => badge().click());
+    await vi.waitFor(() => expect(popover()).not.toBeNull());
+    expect(popover().textContent).toContain("Could not read the queue: Queue unavailable.");
+    expect(popover().textContent).not.toContain("Nothing is generating");
+    await tick(); await tick();
+    expect(listJobs).toHaveBeenCalledTimes(3);
+    vi.mocked(listJobs).mockResolvedValue([job("one", "queued"), job("two", "queued")]);
+    vi.mocked(getJob).mockImplementation(async (id) => job(id, "queued"));
+    await tick();
+    expect(badge().hasAttribute("data-unreadable")).toBe(false);
+    expect(badge().getAttribute("aria-label")).toBe("Generation queue: 2 active jobs");
+    expect(popover().textContent).not.toContain("Could not read the queue");
+  });
+
+  it("the badge reads in Traditional Chinese", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await renderLayout();
+    expect(badge().getAttribute("aria-label")).toBe("生成佇列：無法讀取");
+    await act(async () => badge().click());
+    await vi.waitFor(() => expect(popover()).not.toBeNull());
+    expect(popover().textContent).toContain("無法讀取佇列：Queue unavailable.");
+    expect(popover().textContent).not.toContain("目前沒有生成中的工作");
+  });
+});
 
 describe("Generation queue batch cancel", () => {
   it("in the badge's popover every job is listed, queued rows have a checkbox named by their prompt, and the running row's column stays empty", async () => {

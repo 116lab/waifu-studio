@@ -65,7 +65,6 @@ export function TagGroupMoveDialog({
       confirmLabel={t("tagGroups.move.confirm", { count: sourceGroups.length })}
       confirmDisabled={!validTarget || sourceGroups.length === 0}
       confirmTestId="btn-confirm-move-category" onConfirm={() => { if (source) onMove(source, target, sourceGroups); }}>
-      {/* The field comes before the buttons, so it takes the focus the dialog opens with. */}
       <Autocomplete
         label={t("tagGroups.move.target")}
         placeholder={t("tagGroups.move.targetPlaceholder")}
@@ -73,7 +72,6 @@ export function TagGroupMoveDialog({
         value={targetInput}
         onChange={setTargetInput}
         error={targetInput && !resolution.valid ? t("tagGroups.error.categoryLength") : undefined}
-        data-autofocus
         data-testid="input-move-category-target"
       />
       {targetInput.trim() && resolution.valid && (

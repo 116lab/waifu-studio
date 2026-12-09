@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { activeJobs, mockApi, openAllJobs } from "./fixtures";
 
-// A queue that cannot be read says so once, in the queue popover, and the Create form never hears of it:
-// it only submits. The line goes with the next read that works.
+// A queue that cannot be read says so once, in the queue popover, and by a warning on the top bar's badge;
+// the Create form never hears of it: it only submits. Both go once the restore, tried again on each poll, works.
 const runs = [
   { name: "1440x900 with the Create panel closed", use: { viewport: { width: 1440, height: 900 } }, touch: false, opener: "open-create-panel" },
   { name: "390x844 by touch with the Create drawer shut", use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, touch: true, opener: "open-create-drawer" },
@@ -36,11 +36,19 @@ for (const run of runs) {
       await page.goto("/");
       await openAllJobs(page);
 
+      // The badge warns and says why, in words, while the popover stays shut.
+      await expect(badge(page)).toHaveAttribute("aria-label", "Generation queue: could not be read");
+      await expect(badge(page)).toHaveAttribute("data-unreadable", "true");
+      const colour = await badge(page).evaluate((element) => getComputedStyle(element).color);
+      expect(colour).toMatch(/^rgb\((2[0-9]{2}|1[5-9][0-9]), \d+, \d+\)$/);
+      await expect(page.getByRole("dialog", { name: "Active jobs" })).toHaveCount(0);
+
       await press(badge(page));
       const popover = page.getByRole("dialog", { name: "Active jobs" });
       await expect(popover).toBeVisible();
       const notice = popover.getByRole("alert");
       await expect(notice).toHaveText("Could not read the queue: Queue unavailable.");
+      await expect(popover).not.toContainText("Nothing is generating");
       const viewport = page.viewportSize()!;
       const box = (await popover.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(-0.5);
@@ -56,12 +64,16 @@ for (const run of runs) {
       await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
       await expect(page.locator("form").getByText("Queue unavailable.")).toHaveCount(0);
 
-      // The next restore that works takes the line away; the failed tick has nothing to restore from, so a reload does it.
+      // The restore is tried again on each poll: once the api answers, the badge counts the jobs and the line goes,
+      // with no reload. The restore alone reads the list while no job is held, so a successful retry shows both jobs.
       refuse = false;
-      await page.reload();
-      await press(badge(page));
-      await expect(page.getByRole("dialog", { name: "Active jobs" }).getByRole("alert")).toHaveCount(0);
-      await expect(badge(page)).toHaveText("2");
+      await expect(badge(page)).toHaveText("2", { timeout: 10_000 });
+      await expect(badge(page)).not.toHaveAttribute("data-unreadable", "true");
+      await expect(badge(page)).toHaveAttribute("aria-label", "Generation queue: 2 active jobs");
+      if (!run.touch) {
+        await press(badge(page));
+        await expect(page.getByRole("dialog", { name: "Active jobs" }).getByRole("alert")).toHaveCount(0);
+      }
     });
   });
 }

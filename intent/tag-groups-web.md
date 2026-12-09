@@ -200,7 +200,7 @@ subject: README.md
   The existing group update endpoint already supports changing the stored category field.
   - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector v2 > creates normalized categories, blocks overlong input, and PATCHes only category from the menu`
 
-- Bulk category moves patch groups sequentially, continue after individual failures, refetch at the end of each attempt, report the moved count and failed names, and allow retrying only failed groups. Empty custom source categories drop their pick-one override while the target setting remains in effect. The Move category dialog follows the app's confirm dialog: safe left focused, the confirm on the right in the primary colour, as it does not destroy anything (owner D2, 2026-12-08). Its category field keeps the initial focus, since the move cannot be confirmed without it.
+- Bulk category moves patch groups sequentially, continue after individual failures, refetch at the end of each attempt, report the moved count and failed names, and allow retrying only failed groups. Empty custom source categories drop their pick-one override while the target setting remains in effect. The Move category dialog follows the app's confirm dialog: safe left focused, the confirm on the right in the primary colour, as it does not destroy anything (owner D2, 2026-12-08).
   This is a coordinator call, not an owner decision.
   Partial progress stays visible and retryable without overwriting the target category's behavior.
   - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector v2 > previews a merge, moves sequentially after a failure, refetches, retries, and keeps the target switch`
