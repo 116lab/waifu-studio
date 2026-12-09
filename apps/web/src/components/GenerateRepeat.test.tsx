@@ -8,6 +8,7 @@ import { randomSeed } from "../seed";
 import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
 import { namesNotStartingWithVisibleText } from "./localeTestKit";
+import { expectConfirmLayout } from "./confirmDialogTestKit";
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
@@ -236,6 +237,7 @@ describe("Repeat confirmation", () => {
     expect(posts()).toHaveLength(1);
     expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
 
+    expectConfirmLayout(dialog, { safe: "Cancel", confirm: "Generate anyway", destructive: false });
     const generateAnyway = buttonNamed(dialog!, "Generate anyway")!;
     await act(async () => {
       generateAnyway.click();

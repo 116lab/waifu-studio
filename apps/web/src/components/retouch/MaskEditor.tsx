@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 
 import { Button, Group, Modal, SegmentedControl, Slider, Stack, Text } from "@mantine/core";
 import { useI18n, type MessageKey } from "../../i18n";
 import { MaskBuffer, type MaskPoint, type MaskRect } from "./maskModel";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import "./MaskEditor.css";
 
 type Tool = "brush" | "eraser" | "pan";
@@ -514,16 +515,11 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
           </Group>
         </Group>
       </Stack>
-      <Modal opened={discardOpen} onClose={() => setDiscard(false)} closeOnEscape={false} returnFocus={false} centered title={t("retouch.mask.discard.title")}
-        closeButtonProps={{ "aria-label": t("common.close") }} transitionProps={{ duration: 0 }}>
-        <Stack gap="md">
-          <Text>{t("retouch.mask.discard.body")}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" data-autofocus onClick={() => setDiscard(false)}>{t("retouch.mask.discard.keep")}</Button>
-            <Button color="red" onClick={() => { setDiscard(false); onCancel(); }}>{t("retouch.mask.discard.confirm")}</Button>
-          </Group>
-        </Stack>
-      </Modal>
+      {/* The editor owns Escape (see above), so the question does not listen for it. */}
+      <ConfirmDialog opened={discardOpen} onClose={() => setDiscard(false)} closeOnEscape={false} returnFocus={false}
+        title={t("retouch.mask.discard.title")} body={t("retouch.mask.discard.body")}
+        cancelLabel={t("retouch.mask.discard.keep")} confirmLabel={t("retouch.mask.discard.confirm")} confirmColor="red"
+        onConfirm={() => { setDiscard(false); onCancel(); }} />
     </Modal>
   );
 }

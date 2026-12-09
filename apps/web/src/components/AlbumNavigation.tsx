@@ -5,6 +5,7 @@ import { createAlbum, renameAlbum, deleteAlbum, thumbnailUrl, type Album } from 
 import { formatNotice, useI18n, type Notice } from "../i18n";
 import { requestError } from "./requestError";
 import ThumbnailImage from "./ThumbnailImage";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { StatusBlock } from "./ui/StatusBlock";
 
 // How far, in CSS pixels, the album options button may lie from where it was when its menu opened
@@ -178,26 +179,31 @@ export function useAlbumEditor({ onChanged, onCreated, onDeleted, onStartCreate,
       setBusy(false);
     }
   }
-  const dialog = <Modal opened={editing !== null} returnFocus={focusAfterEditing.current === null} closeButtonProps={{ "aria-label": t("common.close") }} onClose={() => {
-    if (busy) return;
+  const closeEditing = () => {
     if (editing?.action === "create") onCancelCreate?.();
     setEditing(null);
-  }}
-    title={editing?.action === "delete" ? t("albums.dialog.deleteTitle") : editing?.action === "rename" ? t("albums.dialog.renameTitle") : t("albums.dialog.newTitle")}
-    transitionProps={{ duration: 0 }} centered>
-    <Stack>
-      {editing?.action === "delete" ? <Text>{t("albums.dialog.deleteBody")}</Text>
-        : <TextInput label={t("albums.dialog.name")} value={name} onChange={event => setName(event.currentTarget.value)} disabled={busy} />}
-      {error && <Text role="alert" c="red">{formatNotice(t, error)}</Text>}
-      <Group justify="flex-end">
-        <Button variant="default" disabled={busy} onClick={() => {
-          if (editing?.action === "create") onCancelCreate?.();
-          setEditing(null);
-        }}>{t("common.cancel")}</Button>
-        <Button disabled={busy} onClick={() => void save()}>{editing?.action === "delete" ? t("albums.delete") : t("albums.dialog.save")}</Button>
-      </Group>
-    </Stack>
-  </Modal>;
+  };
+  const failure = error && <Text role="alert" c="red">{formatNotice(t, error)}</Text>;
+  const dialog = <>
+    <Modal opened={editing !== null && editing.action !== "delete"} returnFocus={focusAfterEditing.current === null} closeButtonProps={{ "aria-label": t("common.close") }}
+      onClose={() => { if (!busy) closeEditing(); }}
+      title={editing?.action === "rename" ? t("albums.dialog.renameTitle") : t("albums.dialog.newTitle")}
+      transitionProps={{ duration: 0 }} centered>
+      <Stack>
+        <TextInput label={t("albums.dialog.name")} value={name} onChange={event => setName(event.currentTarget.value)} disabled={busy} />
+        {failure}
+        <Group justify="flex-end">
+          <Button variant="default" disabled={busy} onClick={closeEditing}>{t("common.cancel")}</Button>
+          <Button disabled={busy} onClick={() => void save()}>{t("albums.dialog.save")}</Button>
+        </Group>
+      </Stack>
+    </Modal>
+    <ConfirmDialog opened={editing?.action === "delete"} returnFocus={focusAfterEditing.current === null} onClose={closeEditing} busy={busy}
+      title={t("albums.dialog.deleteTitle")} body={t("albums.dialog.deleteBody")}
+      confirmLabel={t("albums.delete")} confirmColor="red" onConfirm={save}>
+      {failure}
+    </ConfirmDialog>
+  </>;
   return { dialog, create: () => open("create"), rename: album => open("rename", album), remove: album => open("delete", album) };
 }
 

@@ -431,7 +431,6 @@ export const zhHant: Catalog = {
   "viewer.copyBlocked": "這裡無法複製，請改為選取文字",
   "viewer.outsideFilters": "不在目前的搜尋或篩選結果內",
   "viewer.deletedElsewhere": "這個工作已在別處刪除（404）。",
-  "viewer.confirm.body": "1 個工作及其所有圖片將永久刪除，且無法復原。",
   "viewer.shortcuts": "快捷鍵",
   "viewer.shortcuts.title": "鍵盤快捷鍵",
   "viewer.shortcuts.or": "或",

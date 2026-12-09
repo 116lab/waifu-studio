@@ -10,6 +10,7 @@ import { makeJob, makeJobImage } from "../test-factories";
 import { englishWords, namesNotStartingWithVisibleText } from "./localeTestKit";
 import { loadViewerImages, shownView, stubViewerGeometry } from "./viewerTestKit";
 import { withJobBatches } from "./jobBatchTestKit";
+import { expectConfirmLayout } from "./confirmDialogTestKit";
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
@@ -248,6 +249,8 @@ describe("GalleryImageViewer shortcuts", () => {
       expect(event.defaultPrevented, key).toBe(true);
       const confirmation = dialogTitled("Delete 1 job permanently?");
       expect(confirmation, key).not.toBeNull();
+      expect(confirmation!.textContent).toContain("1 job and all their images will be deleted for good.");
+      expectConfirmLayout(confirmation, { safe: "Cancel", confirm: "Delete 1 permanently", destructive: true });
       expect(spies.onDelete).not.toHaveBeenCalled();
       expect(spies.onRestore).not.toHaveBeenCalled();
       expect(spies.onTrash).not.toHaveBeenCalled();

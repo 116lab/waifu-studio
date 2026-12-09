@@ -11,6 +11,7 @@ import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { endCoalescingWindows } from "./coalesceTestKit";
 import { albumCard, moreViews, openAlbum, openAlbums, viewTabs } from "./galleryNavTestKit";
 import { openCreatePanel } from "./createPanelTestKit";
+import { expectConfirmLayout } from "./confirmDialogTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
 let root: Root;
@@ -577,6 +578,7 @@ describe("Albums", () => {
     failure = null; let count = calls("/albums").length; await click(button("Save album")); expect(albumCard("Renamed").textContent).toContain("1 image"); expect(calls("/albums").length).toBeGreaterThan(count);
     await openAlbum("Renamed"); await named("Album options for Renamed"); await click(button("Delete album"));
     expect(document.body.textContent).toContain("Delete album? Images stay in the gallery."); expect(calls("/albums/a", "DELETE")).toHaveLength(0);
+    expectConfirmLayout(document.body.querySelector<HTMLElement>('[role="dialog"]'), { safe: "Cancel", confirm: "Delete album", destructive: true });
     await click(button("Cancel")); expect(calls("/albums/a", "DELETE")).toHaveLength(0); await named("Album options for Renamed"); await click(button("Delete album"));
     failure = { path: "/albums/a", method: "DELETE", status: 500, detail: "try again" }; await click(button("Delete album")); expect(document.body.querySelector('[role="dialog"]')).not.toBeNull(); expect(document.body.textContent).toContain("try again");
     failure = null; count = calls("/albums").length; await click(button("Delete album")); expect(container.textContent).not.toContain("Renamed"); expect(calls("/albums").length).toBeGreaterThan(count);

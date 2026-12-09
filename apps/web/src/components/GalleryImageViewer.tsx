@@ -24,6 +24,7 @@ import { copyRowButton } from "./jobs/viewerDetails";
 import { editableTarget, pointIn } from "./viewerGestures";
 import { useInfoSheet } from "./useInfoSheet";
 import { useViewerZoom } from "./useViewerZoom";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 
 export { SHEET_SNAP_DISTANCE, sheetExpandedAfterDrag } from "./useInfoSheet";
 
@@ -704,18 +705,15 @@ export default function GalleryImageViewer({
           </Paper>
         </Grid.Col>}
       </Grid>}
-      <Modal opened={deleteConfirm !== null} onClose={() => setDeleteConfirm(null)} title={t("trash.confirm.deleteTitle", { count: 1 })} centered transitionProps={{ duration: 0 }}
-        closeButtonProps={{ "aria-label": t("common.close") }}>
-        <Stack gap="md"><Text>{t("viewer.confirm.body")}</Text><Group justify="flex-end">
-          <Button variant="default" onClick={() => setDeleteConfirm(null)}>{t("common.cancel")}</Button>
-          <Button color="red" disabled={busy || deleteConfirm === null} onClick={() => {
-            const confirmed = deleteConfirm;
-            if (!confirmed) return;
-            setDeleteConfirm(null);
-            void runAction(() => onDelete(confirmed));
-          }}>{t("trash.confirm.delete", { count: 1 })}</Button>
-        </Group></Stack>
-      </Modal>
+      <ConfirmDialog opened={deleteConfirm !== null} onClose={() => setDeleteConfirm(null)}
+        title={t("trash.confirm.deleteTitle", { count: 1 })} body={t("trash.confirm.body", { count: 1 })}
+        confirmLabel={t("trash.confirm.delete", { count: 1 })} confirmColor="red" confirmDisabled={busy}
+        onConfirm={() => {
+          const confirmed = deleteConfirm;
+          if (!confirmed) return;
+          setDeleteConfirm(null);
+          void runAction(() => onDelete(confirmed));
+        }} />
       {detailImage !== null && job !== null && detailOptions !== null && <LazySurface onFailure={() => { detailOpener.current = null; setDetailImage(null); }}>
         <OpenAfterMount opened>{opened => (
           <LazyDetailDialog opened={opened} job={job} index={detailImage} detail={detailOptions}

@@ -29,6 +29,7 @@ import {
 } from "../api/client";
 import { formatNotice, hasMessage, useI18n, type Notice, type Translate } from "../i18n";
 import { apiErrorMessage } from "./requestError";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { StatusBlock } from "./ui/StatusBlock";
 import {
   CopyableCommand,
@@ -504,19 +505,13 @@ export default function ModelsPanel({
           </Stack>
         </Drawer.Body>
       </Drawer.Content>
-      <Modal opened={discardFilename !== null} onClose={() => setDiscardFilename(null)} centered transitionProps={{ duration: 0 }}
-        title={t("models.discard.title")} closeButtonProps={{ "aria-label": t("common.close") }}>
-        <Stack gap="md">
-          <Text>{t("models.discard.body", { filename: discardFilename ?? "" })}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" data-autofocus onClick={() => setDiscardFilename(null)}>{t("models.discard.keep")}</Button>
-            <Button color="red" disabled={actionPending} onClick={() => {
-              setDiscardFilename(null);
-              void runAction(() => cancelModels(true, adminToken));
-            }}>{t("models.cancelDiscard")}</Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <ConfirmDialog opened={discardFilename !== null} onClose={() => setDiscardFilename(null)}
+        title={t("models.discard.title")} body={t("models.discard.body", { filename: discardFilename ?? "" })}
+        cancelLabel={t("models.discard.keep")} confirmLabel={t("models.cancelDiscard")} confirmColor="red" confirmDisabled={actionPending}
+        onConfirm={() => {
+          setDiscardFilename(null);
+          void runAction(() => cancelModels(true, adminToken));
+        }} />
     </Drawer.Root>
   );
 }

@@ -9,6 +9,7 @@ import { openCreatePanel } from "./createPanelTestKit";
 import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { AppProviders } from "../theme";
 import { LOCALE_STORAGE_KEY } from "../i18n";
+import { expectConfirmLayout } from "./confirmDialogTestKit";
 
 vi.mock("../api/client", async (original) => ({
   ...await original<typeof import("../api/client")>(),
@@ -132,6 +133,7 @@ describe("Generation queue", () => {
     await click("Cancel generation");
     expect(document.body.textContent).toContain("Cancel this job? It will be deleted.");
     expect(document.body.querySelector('[role="dialog"] button[aria-label="Close"]')).not.toBeNull();
+    expectConfirmLayout(document.body.querySelector<HTMLElement>('[role="dialog"]'), { safe: "Keep job", confirm: "Cancel and delete", destructive: true });
     await click("Keep job");
     expect(deleteJob).not.toHaveBeenCalled();
     await tick();
@@ -639,6 +641,7 @@ describe("Generation queue batch cancel", () => {
     await press("Cancel selected (2)");
     expect(batchDialog()?.textContent).toContain("Cancel 2 queued jobs? They will be deleted.");
     expect(batchDialog()?.querySelector('button[aria-label="Close"]')).not.toBeNull();
+    expectConfirmLayout(batchDialog(), { safe: "Keep jobs", confirm: "Cancel and delete", destructive: true });
     // The confirmation lies above the popover, which stays open beneath it.
     const modalLayer = Number((batchDialog()!.closest<HTMLElement>(".mantine-Modal-root")!).style.getPropertyValue("--mb-z-index"));
     expect(modalLayer).toBeGreaterThan(Number(popover().style.zIndex));

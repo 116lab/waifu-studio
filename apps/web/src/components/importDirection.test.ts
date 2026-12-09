@@ -43,7 +43,7 @@ const inFolder = (target: string, folder: string) => target.startsWith(`${folder
 const ALLOWED: Record<string, { folders: string[]; files: string[] }> = {
   ui: { folders: [], files: [] },
   jobs: { folders: [], files: [] },
-  queue: { folders: ["jobs"], files: ["requestError"] },
+  queue: { folders: ["jobs", "ui"], files: ["requestError"] },
 };
 
 /** The imports of `folder` that its allowlist does not let in. */
@@ -68,7 +68,7 @@ describe("import direction", () => {
     expect(outsideAllowed("jobs", importsOf("jobs"))).toEqual([]);
   });
 
-  it("queue/ imports only queue/, jobs/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it", () => {
+  it("queue/ imports only queue/, jobs/, ui/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it", () => {
     expect(outsideAllowed("queue", importsOf("queue"))).toEqual([]);
   });
 

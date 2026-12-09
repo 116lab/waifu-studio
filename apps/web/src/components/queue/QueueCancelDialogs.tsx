@@ -1,10 +1,11 @@
 import type { RefObject } from "react";
-import { Box, Button, Group, List, Modal, Text, Title, getDefaultZIndex } from "@mantine/core";
+import { Box, Button, List, Text, Title, getDefaultZIndex } from "@mantine/core";
 import type { Job } from "../../api/client";
 import { useI18n } from "../../i18n";
 import type { GenerationQueueReport } from "./GenerationQueueContext";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
 import { inputText } from "../jobs/inputText";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 
 type InlineQueueProps = {
   /** What the queue shows and does; the list, whether a batch runs and the cancel of one job come from it. */
@@ -57,27 +58,15 @@ export function QueueCancelDialogs({
   const { t } = useI18n();
   return (
     <>
-      <Modal opened={cancelId !== null} onClose={() => { if (!cancelling) setCancelId(null); }}
-        title={t("queue.confirm.title")} closeButtonProps={{ "aria-label": t("common.close") }}
-        transitionProps={{ duration: 0 }} centered>
-        <Group justify="flex-end">
-          <Button disabled={cancelling} onClick={() => setCancelId(null)}>{t("queue.confirm.keep")}</Button>
-          <Button color="red" disabled={cancelling} onClick={() => void cancelGeneration()}>{t("queue.confirm.delete")}</Button>
-        </Group>
-      </Modal>
+      <ConfirmDialog opened={cancelId !== null} onClose={() => setCancelId(null)} busy={cancelling}
+        title={t("queue.confirm.title")} cancelLabel={t("queue.confirm.keep")}
+        confirmLabel={t("queue.confirm.delete")} confirmColor="red" onConfirm={cancelGeneration} />
 
       {/* Above the top bar's queue popover, which stays open beneath it to show the batch's result. */}
-      <Modal opened={batchCancelIds !== null} onClose={closeBatchCancel} returnFocus={false}
+      <ConfirmDialog opened={batchCancelIds !== null} onClose={closeBatchCancel} busy={batchRunning} returnFocus={false}
         zIndex={getDefaultZIndex("popover") + 1}
-        title={t("queue.batch.confirm.title", { count: batchCancelIds?.length ?? 0 })}
-        closeButtonProps={{ "aria-label": t("common.close") }}
-        transitionProps={{ duration: 0 }} centered>
-        <Group justify="flex-end">
-          <Button disabled={batchRunning} onClick={closeBatchCancel}>{t("queue.batch.confirm.keep")}</Button>
-          <Button color="red" disabled={batchRunning} loading={batchRunning}
-            onClick={() => void cancelBatch()}>{t("queue.confirm.delete")}</Button>
-        </Group>
-      </Modal>
+        title={t("queue.batch.confirm.title", { count: batchCancelIds?.length ?? 0 })} cancelLabel={t("queue.batch.confirm.keep")}
+        confirmLabel={t("queue.confirm.delete")} confirmColor="red" onConfirm={cancelBatch} />
     </>
   );
 }

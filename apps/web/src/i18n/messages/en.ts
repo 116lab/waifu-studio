@@ -432,7 +432,6 @@ export const en = {
   "viewer.copyBlocked": "Copy is blocked here; select the text instead",
   "viewer.outsideFilters": "Not in the current search or filters",
   "viewer.deletedElsewhere": "This job was deleted elsewhere (404).",
-  "viewer.confirm.body": "1 job and all its images will be deleted for good. This cannot be undone.",
   "viewer.shortcuts": "Shortcuts",
   "viewer.shortcuts.title": "Keyboard shortcuts",
   "viewer.shortcuts.or": "or",

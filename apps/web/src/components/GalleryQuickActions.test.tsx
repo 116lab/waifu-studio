@@ -9,6 +9,7 @@ import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./l
 import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openTrash, openView } from "./galleryNavTestKit";
+import { expectConfirmLayout } from "./confirmDialogTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
 
@@ -515,6 +516,7 @@ describe("Gallery quick actions", () => {
     await choose("job:t1", "Delete permanently…");
     let confirm = dialog("Delete 1 job permanently?")!;
     expect(confirm.textContent).toContain("1 job and all their images will be deleted for good.");
+    expectConfirmLayout(confirm, { safe: "Cancel", confirm: "Delete 1 permanently", destructive: true });
     await press(confirm, "Cancel");
     expect(changes).toEqual([]);
     expect(tileKeys()).toEqual(["job:t1"]);

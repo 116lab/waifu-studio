@@ -243,9 +243,10 @@ subject: apps/web/src/components/Albums.test.tsx
   This is a coordinator call, not an owner decision.
   Inline errors let the user correct a name without losing their entry.
   - vitest: `apps/web/src/components/Albums.test.tsx > Albums > create validates trimmed names and retains 409 and 422 errors before retry`
-- Rename and delete refresh the album list, retain errors for retry, and delete requires confirmation saying “Delete album? Images stay in the gallery.” Deleting the album that is open returns to the Albums page.
+- Rename and delete refresh the album list, retain errors for retry, and delete requires confirmation saying “Delete album? Images stay in the gallery.” Deleting the album that is open returns to the Albums page. This dialog follows the app's confirm dialog: safe left focused, destructive right red (owner D2, 2026-12-08). Delete album is red, as it destroys the album.
   This is a coordinator call, not an owner decision.
   Confirmation explains that deleting a collection preserves the generated images.
+  - vitest: `apps/web/src/components/Albums.test.tsx > Albums > rename refreshes counts and delete requires confirmation and preserves failures`
   - vitest: `apps/web/src/components/Albums.test.tsx > Albums > rename refreshes counts and delete requires confirmation and preserves failures`
 - Each album's options button opens a menu of Rename and Delete album that renders in a portal outside the album cards and stays inside the viewport; Enter on the button opens it, it takes focus as it opens, and Escape closes it with focus back on the button. A card's button lies over its cover's corner, a sibling of the card's own open button, never inside it, and the open album's header holds the same menu. When the Rename or Delete dialog that an item opens closes, focus goes back to that album's options button if it is still there. That the menu lies inside the viewport, the keyboard opening and closing, and that its items are reached at their centre, edges and corners, for the first album and for the last one, far down the cards, at 390×844 and 1440×900, is measured only by the browser layout check (see the browser-check intent).
   This is a coordinator call, not an owner decision.
