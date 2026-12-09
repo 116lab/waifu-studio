@@ -12,7 +12,6 @@ import { useGalleryFilters, type FilterValues } from "./useGalleryFilters";
 import { tilePromptLine } from "./jobs/jobRecipe";
 import { requestError } from "./requestError";
 import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../api/client";
-import type { ImageSourceReference } from "./generate/SourceImageField";
 import type { GalleryViewerEntry, GalleryViewerSource } from "./GalleryImageViewer";
 import { LiveStatus } from "./LiveStatus";
 import { LazySurface, OpenAfterMount } from "./LazySurface";
@@ -22,6 +21,7 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
+import { CreateRequestsContext, useCreateRequests, type ImageSource } from "./jobs/CreateRequestsContext";
 import { useGalleryFocus } from "./gallery/useGalleryFocus";
 import { useGalleryIntake, useQueueDeletedIntake } from "./gallery/useGalleryIntake";
 import { createTileActions, tileMenu, type TileActionsContext } from "./gallery/tileActions";
@@ -52,6 +52,7 @@ import ThumbnailImage from "./ThumbnailImage";
 export { BRIEF_NOTICE_MS, ERRORS_SHOWN, UNDO_TOAST_MS } from "./galleryNotices";
 
 interface GalleryAreaProps {
+  // The requests to the Create form (onReuse to onDetailCreated) come from CreateRequestsContext, which App provides; a prop wins over it.
   /** Jobs that settled, which the gallery merges in place rather than reloading its lists. */
   settledJobs?: JobLog<Job>;
   /** Images the generate panel added to albums as their jobs settled. */
@@ -63,8 +64,8 @@ interface GalleryAreaProps {
   onRegenerate?: (job: Job) => void;
   /** Generate variations: the job's settings with its seed fixed and a variation strength, filled into the form and not posted. */
   onGenerateVariations?: (job: Job) => void;
-  onUseSource?: (source: ImageSourceReference) => void;
-  onRetouch?: (source: ImageSourceReference) => void;
+  onUseSource?: (source: ImageSource) => void;
+  onRetouch?: (source: ImageSource) => void;
   /** The enabled presets, which the viewer's Detail needs; none until the generate panel has read them. */
   presets?: readonly Preset[] | null;
   /** A detail job the viewer created, for the generate panel's queue to follow. */
@@ -85,6 +86,8 @@ type RemovedJob = { job: Job; list: string };
 
 export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobIds, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, presets, onDetailCreated, onJobsDeleted, initialView = "favorites", failureJobToView, onFailureJobViewed }: GalleryAreaProps) {
   const { t, locale } = useI18n();
+  // The requests to the Create form come from App's context; a prop of the same name wins, for a gallery hosted without App.
+  const createRequests = useCreateRequests({ onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated });
   const deletedIds = useRef(new Set<string>());
   const trashedIds = useRef(new Set<string>());
   const jobsRef = useRef<Job[]>([]);
@@ -1088,7 +1091,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const tileActionsContext: TileActionsContext = {
     t, busy, isTrashView, selectedKeys, currentKeys, tileOrder, jobsById, jobImageCounts, gridElement, marks, selectableJob, changeSelection,
     runTileAction, tileFavorite, openTilePicker, openFavoritePicker: request => setFavoritePicker({ id: ++tilePickerId.current, ...request }),
-    restoreJobs, moveJobsToTrash, removeAlbumImages, unfavoriteImages, setConfirmation, onRegenerate,
+    restoreJobs, moveJobsToTrash, removeAlbumImages, unfavoriteImages, setConfirmation, onRegenerate: createRequests.onRegenerate,
   };
   const { jobQuickActions, albumItemQuickActions, unfiledQuickActions, favoriteQuickActions } = createTileActions(tileActionsContext);
   const tileActions = (key: string | null, open: () => void, openDisabled = false, quick: GalleryTileAction[] = []) => tileMenu(tileActionsContext, key, open, openDisabled, quick);
@@ -1490,7 +1493,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       </Box>
       {selectionBar}
     </Stack>
-    {viewer && <LazySurface onFailure={() => setViewer(null)}><OpenAfterMount opened>{opened => (
+    {viewer && <CreateRequestsContext.Provider value={createRequests}><LazySurface onFailure={() => setViewer(null)}><OpenAfterMount opened>{opened => (
       <LazyGalleryImageViewer opened={opened} sessionId={viewer.id} entries={viewer.entries} index={viewer.index} sourceView={viewer.source} albums={albums}
       onIndexChange={index => setViewer(current => current ? { ...current, index } : current)} onClose={() => setViewer(null)} onChanged={refreshAlbums}
       onImageFiled={(target, albumId) => {
@@ -1504,8 +1507,8 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       }}
       onImageUnfiled={restoreUnfiled}
       onSearch={searchFromViewer}
-      onReuse={onReuse} onRegenerate={onRegenerate} onGenerateVariations={onGenerateVariations} onUseSource={onUseSource} onRetouch={(source) => onRetouch?.(source)} onTrash={moveViewerJobToTrash} onRestore={restoreViewerJob} onDelete={deleteViewerJob}
-      presets={presets} onDetailCreated={onDetailCreated}
+      onTrash={moveViewerJobToTrash} onRestore={restoreViewerJob} onDelete={deleteViewerJob}
+      presets={presets}
       outsideFilters={viewer.outsideFilters === undefined ? undefined : {
         jobId: viewer.outsideFilters,
         onClear: () => { filters.clearAll(); setViewer(current => current === null ? current : { ...current, outsideFilters: undefined }); },
@@ -1518,7 +1521,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
         const target = { jobId: job.id, imageIndex };
         if (await changeFavorite(target, favorite, !favorite, job.images.find(image => image.index === imageIndex)) && !favorite) offerUndoUnfavorite(target, job);
       }} />
-    )}</OpenAfterMount></LazySurface>}
+    )}</OpenAfterMount></LazySurface></CreateRequestsContext.Provider>}
     <GalleryDialogs albums={albums} busy={busy} albumEditorDialog={albumEditor.dialog}
       favoritePicker={favoritePicker} setFavoritePicker={setFavoritePicker} tilePicker={tilePicker} setTilePicker={setTilePicker}
       selectionPicker={selectionPicker} setSelectionPicker={setSelectionPicker} setFocusAfter={setFocusAfter}
