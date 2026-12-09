@@ -41,11 +41,10 @@ import {
 import {
   CHARACTER_SLOT_COUNT,
   CHARACTER_SLOT_LABELS,
-  normalizeCharacterWeight,
   slotSnapshot,
 } from "./character/slots";
 import { loadPromptEntries } from "./tags/loadPromptEntries";
-import { restorePromptEntryIds, type LoadedPromptEntries, type PromptEntry } from "./tags/promptPackEntries";
+import { type LoadedPromptEntries, type PromptEntry } from "./tags/promptPackEntries";
 import {
   countSelected,
   slotIds,
@@ -54,6 +53,7 @@ import {
   type SelectionLists,
 } from "./tags/targetSelection";
 import { CharacterDrawerSurface, MaskEditorSurface } from "./generate/CreateSurfaces";
+import { useReuseRestore } from "./generate/useReuseRestore";
 import { TagsDrawer } from "./generate/TagsDrawer";
 import { CharacterSlotsRow } from "./generate/CharacterSlotsRow";
 import { ModeModelSection } from "./generate/ModeModelSection";
@@ -70,7 +70,7 @@ import {
   type ImageSourceReference,
   type SourceImageValue,
 } from "./generate/SourceImageField";
-import { formatNotice, hasMessage, useI18n, type MessageKey, type Notice } from "../i18n";
+import { formatNotice, useI18n, type MessageKey, type Notice } from "../i18n";
 import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
 import { errorMessages } from "./requestError";
 import {
@@ -79,12 +79,12 @@ import {
   RestoreCreateSubmitFocusContext,
 } from "./CreateDrawerContext";
 import { RetouchBlock } from "./retouch/RetouchBlock";
-import { buildRetouchRequest, readBlobBase64, restoredMaskDetailValue } from "./retouch/request";
+import { buildRetouchRequest, readBlobBase64 } from "./retouch/request";
 import { useRetouchState } from "./retouch/useRetouchState";
 import type { FiledImage } from "./jobs/FiledImage";
 import { useLogReader, type JobLog } from "./jobs/jobLog";
 import {
-  defaultDetailValue, detailBlockedReason, generateDetail, restoredDetailSteps, type DetailValue,
+  defaultDetailValue, detailBlockedReason, generateDetail, type DetailValue,
 } from "./detail/DetailFields";
 import {
   newestJob, presetLorasFor, REPEAT_CHECK_LIMIT, repeatsJob, sameImageSettings, sameLoras, sendsJob, sendsUpload,
@@ -96,14 +96,12 @@ import {
   failureNotices,
   isVariationJob,
   observeGenerateSubmitFocus,
-  tagsOrNone,
   withoutVariation,
   type PendingRegenerate,
   type PreparedSubmit,
   type RegenerateSubmit,
 } from "./generate/submitHelpers";
 import { readContentLevel } from "./generate/contentLevel";
-import { addToExtra, addToPlainList, fallbackNotice, PACK_ENTRY_ID_PREFIX } from "./generate/tagFallback";
 import { useLatestState } from "./generate/useLatestState";
 import { useCharacterCast } from "./generate/useCharacterCast";
 import { useActiveJobs } from "./queue/useActiveJobs";
@@ -113,11 +111,7 @@ import { RepeatSubmitDialog } from "./generate/RepeatSubmitDialog";
 import { inputText } from "./jobs/inputText";
 import {
   defaultImageSize,
-  draftFromSnapshot,
-  recordedName,
-  recordedSlotNote,
   REUSED_PARAM_LABELS,
-  reusedImageSize,
   sameLoraSettings,
   type ImageSizeValue,
 } from "./generate/reuseHelpers";
@@ -125,7 +119,6 @@ import { composeRegionParts, composeTags } from "./generate/composePrompt";
 import {
   fallbackRequestInputs,
   readFileBase64,
-  reusableSource,
   sourceForPreset,
 } from "./generate/sourceHelpers";
 
@@ -357,7 +350,6 @@ export default function GeneratePanel({
     setSource: setRetouchSource,
     setExtendedSource: setExtendedRetouchSource,
     sourceOrigin: retouchSourceOrigin,
-    restoreSource: restoreRetouchSource,
     mask: retouchMask,
     setMask: setRetouchMask,
     setDenoise: setRetouchDenoise,
@@ -371,8 +363,6 @@ export default function GeneratePanel({
     setMaskDetailOn,
     setMaskDetail,
     maskDetailValue,
-    isRetouchJob,
-    maskRecord,
   } = retouchState;
   useEffect(() => {
     if (maskEditorOpen) setMaskEditorLoaded(true);
@@ -484,16 +474,25 @@ export default function GeneratePanel({
 
   const cast = useCharacterCast({ tagGroups, setCharacterDrawerLoaded: characterDrawer.load, setRemovedCardNote });
   const {
-    characters, setCharacters, charactersLoaded, charactersRef, selectedCharacterIds, setSelectedCharacterIds,
-    selectedCharacterIdsRef, drafts, setDrafts, draftToEdit, setDraftToEdit, freshDraftId, characterWeights,
-    setCharacterWeights, characterExtras, setCharacterExtras, characterExtrasRef, characterGroupIds, setCharacterGroupIds,
-    loadCurrentCharacters, handleCharactersChange, toggleCharacter, swapCharacters, clearCharacterSelection, addDraft,
-    editDraft, cancelDraftEdit, changeDraft, replaceDraftWithCard, castAtSubmit,
+    characters, selectedCharacterIds, drafts, characterWeights, setCharacterWeights, characterExtras, setCharacterExtras,
+    characterGroupIds, setCharacterGroupIds, loadCurrentCharacters, toggleCharacter, swapCharacters, addDraft, editDraft,
+    castAtSubmit,
   } = cast;
 
   useEffect(() => {
     void loadCurrentCharacters().catch(() => {});
   }, []);
+
+  const { reapplyToPresets, restoreMaskDetail, applyReuseSettings } = useReuseRestore({
+    presets, reusedSettings, reuseApplyVersion, regeneratingRef, setRegenerateStop, setRegenerateReading,
+    setReuseGroupsPending, setReuseCastPending, setReuseGroupNotice, setReuseCastNotice, setPresetName, setImageSize,
+    setDenoise, setSource, setDetailOn, setDetailSteps, setRatingLevel, setRatingReused, setFallbackWorkflow,
+    setFallbackInputs, setStyleTags, setNegativeTags, styleTagsRef, negativeTagsRef, setSelectedGroupIds,
+    setCharacterLayout, setPrompt, setNegativePrompt, setSteps, setSeed, setSeedMode, setVariationStrength,
+    setVariationSeed, setVariationSeedMode, loadCurrentTagGroups,
+    retouch: retouchState,
+    cast,
+  });
 
   const selectedCharacters = selectedCharacterIds
     .map((id) => characters.find((card) => card.id === id) ?? drafts.find((draft) => draft.id === id))
@@ -751,33 +750,7 @@ export default function GeneratePanel({
         setPresetError(null);
         const reused = reusedSettings.current;
         if (reused !== null) {
-          const reusedPreset = loaded.find((preset) => preset.name === reused.preset);
-          setPresetName(reusedPreset?.name ?? null);
-          setImageSize(reusedImageSize(reused, reusedPreset));
-          restoreRatingSettings(reused, loaded);
-          setSource(reusableSource(reused, loaded));
-          const restoreRetouch = isRetouchJob(reused);
-          setMode(restoreRetouch ? "retouch" : "create");
-          restoreRetouchSource(restoreRetouch ? reused : null, loaded);
-          const storedMask = maskRecord(reused);
-          setRetouchMask(restoreRetouch && storedMask !== null
-            ? { kind: "earlier", job_id: reused.id, coverage: storedMask.coverage }
-            : null);
-          setRetouchDenoise(restoreRetouch
-            ? reusedPreset?.inpaint?.workflow === reused.workflow && typeof reused.inputs["denoise"] === "number"
-              ? reused.inputs["denoise"]
-              : reusedPreset?.inpaint?.denoise.default ?? null
-            : null);
-          restoreMaskDetail(restoreRetouch ? reused : null, reusedPreset);
-          restoreDetail(reused, reusedPreset);
-          if (reusedPreset?.img2img != null) {
-            setDenoise(reusedPreset.img2img.workflow === reused.workflow
-              && typeof reused.inputs["denoise"] === "number"
-              ? reused.inputs["denoise"]
-              : reusedPreset.img2img.denoise.default);
-          } else {
-            setDenoise(null);
-          }
+          reapplyToPresets(reused, loaded);
         } else {
           const initial = loaded.find((preset) => preset.default);
           setPresetName(initial?.name ?? null);
@@ -821,40 +794,10 @@ export default function GeneratePanel({
     if (next !== undefined) setSteps(inputText(next.params.steps));
   }
 
-  /** Puts back the mask detail a reused retouch job ran, or the preset's own settings with it off. */
-  function restoreMaskDetail(settingsJob: Job | null, reusedPreset: Preset | undefined) {
-    const options = reusedPreset?.mask_detail ?? null;
-    const restored = settingsJob === null || options === null ? null : restoredMaskDetailValue(settingsJob, options);
-    setMaskDetailOn(restored !== null);
-    setMaskDetail(restored);
-  }
-
-  /** Puts back the detail a reused job's generation ran, or the preset's own settings with Detail off. */
-  function restoreDetail(settingsJob: Job, reusedPreset: Preset | undefined) {
-    const detail = reusedPreset?.detail ?? null;
-    const restored = detail === null || settingsJob.workflow !== reusedPreset?.workflow
-      ? null : restoredDetailSteps(settingsJob, detail);
-    setDetailOn(restored !== null);
-    setDetailSteps(restored ?? (detail === null ? null : [defaultDetailValue(detail)]));
-  }
-
   function selectedGroupTags(kind: PromptEntry["kind"]): string[] {
     return tagGroups
       .filter((group) => group.kind === kind && selectedGroupIds.includes(group.id))
       .flatMap((group) => group.tags);
-  }
-
-  function restoreRatingSettings(settingsJob: Job, availablePresets: Preset[]) {
-    const recorded = settingsJob.settings;
-    if (recorded === null || recorded === undefined) {
-      setRatingLevel("safe");
-      setRatingReused(true);
-      return;
-    }
-
-    setRatingLevel(recorded.rating ?? "safe");
-    const reusedPreset = availablePresets.find((preset) => preset.name === settingsJob.preset);
-    setRatingReused(recorded.rating === null && Object.keys(reusedPreset?.rating ?? {}).length > 0);
   }
 
   function handleUseModelAndSeed(card: CharacterCard) {
@@ -865,312 +808,6 @@ export default function GeneratePanel({
     if (card.preset && presets.some((p) => p.name === card.preset)) {
       selectPreset(card.preset);
     }
-  }
-
-  function applyReuseSettings(settingsJob: Job) {
-    const applyVersion = ++reuseApplyVersion.current;
-    setRegenerateStop(null);
-    // A restore ends a Regenerate under way, which then sends nothing.
-    regeneratingRef.current = null;
-    setRegenerateReading(null);
-    setReuseGroupsPending(false);
-    setReuseCastPending(false);
-    reusedSettings.current = settingsJob;
-    setPresetName(presets.find((preset) => preset.name === settingsJob.preset)?.name ?? null);
-    const reusedPreset = presets.find((preset) => preset.name === settingsJob.preset);
-    setImageSize(reusedImageSize(settingsJob, reusedPreset));
-    setDenoise(reusedPreset?.img2img?.workflow === settingsJob.workflow
-      && typeof settingsJob.inputs["denoise"] === "number"
-      ? settingsJob.inputs["denoise"]
-      : reusedPreset?.img2img?.denoise.default ?? null);
-    setSource(reusableSource(settingsJob, presets));
-    restoreDetail(settingsJob, reusedPreset);
-    const restoreRetouch = isRetouchJob(settingsJob);
-    setMode(restoreRetouch ? "retouch" : "create");
-    restoreRetouchSource(restoreRetouch ? settingsJob : null, presets);
-    const storedMask = maskRecord(settingsJob);
-    setRetouchMask(restoreRetouch && storedMask !== null
-      ? { kind: "earlier", job_id: settingsJob.id, coverage: storedMask.coverage }
-      : null);
-    setRetouchDenoise(restoreRetouch
-      ? reusedPreset?.inpaint?.workflow === settingsJob.workflow && typeof settingsJob.inputs["denoise"] === "number"
-        ? settingsJob.inputs["denoise"]
-        : reusedPreset?.inpaint?.denoise.default ?? null
-      : null);
-    restoreMaskDetail(restoreRetouch ? settingsJob : null, reusedPreset);
-    setFallbackWorkflow(settingsJob.workflow);
-    setFallbackInputs(settingsJob.inputs);
-    setReuseGroupNotice(null);
-    setReuseCastNotice(null);
-    restoreRatingSettings(settingsJob, presets);
-    if (settingsJob.settings === null || settingsJob.settings === undefined) {
-      setStyleTags([]);
-      setNegativeTags([]);
-      setSelectedGroupIds([]);
-      setSelectedCharacterIds([]);
-      setDrafts([]);
-      setCharacterWeights({});
-      setCharacterExtras({});
-      setCharacterGroupIds({});
-      setCharacterLayout("blend");
-      setPrompt(inputText(settingsJob.inputs.prompt));
-      setNegativePrompt(inputText(settingsJob.inputs.negative_prompt));
-    } else {
-      const recorded = settingsJob.settings;
-      setStyleTags(recorded.style_tags);
-      setNegativeTags(recorded.negative_tags);
-      setPrompt(recorded.prompt);
-      setNegativePrompt(recorded.negative_prompt);
-      setSelectedGroupIds(restorePromptEntryIds(recorded.tag_groups.map((group) => group.id)));
-      setSelectedCharacterIds([]);
-      setDrafts([]);
-      setCharacterWeights({});
-      setCharacterExtras({});
-      setCharacterGroupIds({});
-      setCharacterLayout("blend");
-      // The ids of the slots the cast check put back, which the group check needs to know where a slot group's tags can go.
-      let castSettled: Promise<Set<string>> = Promise.resolve(new Set());
-      if (recorded.version === 1 && recorded.character !== null) {
-        const recordedCharacter = recorded.character;
-        setReuseCastPending(true);
-        void loadCurrentCharacters().then((currentCharacters) => {
-          if (reuseApplyVersion.current !== applyVersion) return;
-          const stillThere = currentCharacters.some((card) => card.id === recordedCharacter.id);
-          setSelectedCharacterIds(stillThere ? [recordedCharacter.id] : []);
-          setReuseCastNotice(stillThere
-            ? null
-            : {
-                heading: { key: "generate.reuse.castChanged" },
-                lines: [{ key: "generate.reuse.cardDeletedV1", params: { name: recordedCharacter.name } }],
-              });
-          setReuseCastPending(false);
-        }).catch(() => {
-          if (reuseApplyVersion.current !== applyVersion) return;
-          setSelectedCharacterIds([]);
-          setReuseCastPending(false);
-        });
-      } else if (recorded.version === 2 && recorded.characters.length > 0) {
-        setReuseCastPending(true);
-        castSettled = loadCurrentCharacters().then((currentCharacters) => {
-          if (reuseApplyVersion.current !== applyVersion) return new Set<string>();
-          const selected: string[] = [];
-          const weights: Record<string, number> = {};
-          const extras: Record<string, string> = {};
-          const restoredDrafts: CharacterCard[] = [];
-          const changed: Notice[] = [];
-          for (const snapshot of recorded.characters) {
-            // A recorded draft comes back as a draft from its own snapshot, so it is never missing.
-            const current = snapshot.draft === true
-              ? draftFromSnapshot(snapshot)
-              : currentCharacters.find((card) => card.id === snapshot.id);
-            if (current === undefined) {
-              changed.push({
-                key: "generate.reuse.cardDeleted",
-                params: { name: recordedName(snapshot), tags: tagsOrNone(snapshot.tags), details: recordedSlotNote(snapshot) },
-              });
-              continue;
-            }
-            if (selected.length >= CHARACTER_SLOT_COUNT) {
-              changed.push({
-                key: "generate.reuse.cardNotSelected",
-                params: {
-                  name: recordedName(snapshot),
-                  count: CHARACTER_SLOT_COUNT,
-                  tags: tagsOrNone(snapshot.tags),
-                  details: recordedSlotNote(snapshot),
-                },
-              });
-              continue;
-            }
-            selected.push(current.id);
-            weights[current.id] = normalizeCharacterWeight(snapshot.weight);
-            extras[current.id] = snapshot.extra ?? "";
-            if (snapshot.draft === true) {
-              restoredDrafts.push(current);
-              continue;
-            }
-            if (current.name !== snapshot.name || current.prompt_tags !== snapshot.tags) {
-              const tags = { tags: tagsOrNone(snapshot.tags), currentTags: tagsOrNone(current.prompt_tags) };
-              changed.push(current.name !== snapshot.name
-                ? { key: "generate.reuse.cardRenamed", params: { name: snapshot.name, current: current.name, ...tags } }
-                : { key: "generate.reuse.cardEdited", params: { name: snapshot.name, ...tags } });
-            }
-          }
-          if (recorded.layout === "side_by_side" && selected.length !== CHARACTER_SLOT_COUNT) {
-            changed.push({ key: "generate.reuse.layoutLine" });
-          }
-          setCharacterWeights(weights);
-          setCharacterExtras(extras);
-          setDrafts(restoredDrafts);
-          setSelectedCharacterIds(selected);
-          setCharacterLayout(
-            recorded.layout === "side_by_side" && selected.length === CHARACTER_SLOT_COUNT
-              ? "side_by_side"
-              : "blend",
-          );
-          setReuseCastNotice(changed.length === 0
-            ? null
-            : {
-                heading: { key: "generate.reuse.castChanged" },
-                lines: changed,
-              });
-          setReuseCastPending(false);
-          return new Set(selected);
-        }).catch(() => {
-          if (reuseApplyVersion.current !== applyVersion) return new Set<string>();
-          // Unsaved characters come from the job itself, so they are restored even when the cards cannot be checked.
-          const recordedDrafts = recorded.characters
-            .filter((snapshot) => snapshot.draft === true)
-            .slice(0, CHARACTER_SLOT_COUNT);
-          const recordedCards = recorded.characters.filter((snapshot) => snapshot.draft !== true);
-          setDrafts(recordedDrafts.map(draftFromSnapshot));
-          setCharacterWeights(Object.fromEntries(recordedDrafts.map((snapshot) => [snapshot.id, normalizeCharacterWeight(snapshot.weight)])));
-          setCharacterExtras(Object.fromEntries(recordedDrafts.map((snapshot) => [snapshot.id, snapshot.extra ?? ""])));
-          setSelectedCharacterIds(recordedDrafts.map((snapshot) => snapshot.id));
-          const sideBySideRestored = recorded.layout === "side_by_side" && recordedDrafts.length === CHARACTER_SLOT_COUNT;
-          setCharacterLayout(sideBySideRestored ? "side_by_side" : "blend");
-          const layoutNote: Notice | null = recorded.layout === "side_by_side" && !sideBySideRestored
-            ? { key: "generate.reuse.layoutNote" }
-            : null;
-          setReuseCastPending(false);
-          setReuseCastNotice(recordedCards.length === 0
-            ? layoutNote === null ? null : { heading: layoutNote, lines: [] }
-            : {
-                heading: { key: "generate.reuse.castUnchecked" },
-                lines: recordedCards.map((card) => ({
-                  key: "generate.reuse.recordedCard",
-                  params: { name: card.name, tags: tagsOrNone(card.tags) },
-                })),
-                ...(layoutNote === null ? {} : { note: layoutNote }),
-              });
-          return new Set(recordedDrafts.map((snapshot) => snapshot.id));
-        });
-      }
-      const recordedCharacterGroups = recorded.version === 2
-        ? recorded.characters.filter((card) => (card.tag_groups ?? []).length > 0)
-        : [];
-      if (recorded.tag_groups.length > 0 || recordedCharacterGroups.length > 0) {
-        setReuseGroupsPending(true);
-        const slotsRestored = recordedCharacterGroups.length > 0 ? castSettled : Promise.resolve(new Set<string>());
-        void Promise.all([loadCurrentTagGroups(), slotsRestored]).then(([{ entries: currentGroups, packWarning }, restoredSlots]) => {
-          if (reuseApplyVersion.current !== applyVersion) return;
-          const changed: Notice[] = [];
-          // A recorded pack module that is missing while the packs failed to load may still exist, so it is only named.
-          const unchecked: Notice[] = [];
-          // A group that cannot be selected as recorded gives its recorded tags back as plain tags:
-          // a shared group to the list of its recorded kind, a slot group to that slot's extra tags.
-          // They are added to what the fields hold now, which the user may have changed while the check ran,
-          // so the limits and the notice follow what is actually added.
-          const plain = { style: [...styleTagsRef.current], negative: [...negativeTagsRef.current] };
-          const extras = new Map<string, string>();
-          const restore = (
-            snapshots: typeof recorded.tag_groups,
-            owner: string | Notice | null,
-            slotId: string | null,
-          ): string[] => {
-            const selected: string[] = [];
-            const addBack = (snapshot: (typeof snapshots)[number]): Notice | null => {
-              if (owner === null) return fallbackNotice(snapshot.kind, addToPlainList(plain[snapshot.kind], snapshot.tags));
-              // A slot holds positive tags only, and a card that was not put back, or has left its slot while
-              // the check ran, has nowhere to hold them.
-              const inSlot = slotId !== null && restoredSlots.has(slotId) && selectedCharacterIdsRef.current.includes(slotId);
-              if (slotId === null || !inSlot || snapshot.kind !== "style") return null;
-              const extra = extras.get(slotId) ?? characterExtrasRef.current[slotId] ?? "";
-              const { value, outcome } = addToExtra(extra, snapshot.tags);
-              extras.set(slotId, value);
-              return fallbackNotice("extra", outcome);
-            };
-            for (const snapshot of snapshots) {
-              const group: string | Notice = owner === null
-                ? snapshot.name
-                : { key: "generate.reuse.groupFor", params: { name: snapshot.name, owner } };
-              // A tag that is blank after trimming counts for nothing, here as in the fallback.
-              const tags = tagsOrNone(snapshot.tags.map((tag) => tag.trim()).filter((tag) => tag !== "").join(", "));
-              const current = currentGroups.find((candidate) => candidate.id === snapshot.id);
-              if (current === undefined && packWarning !== null && snapshot.id.startsWith(PACK_ENTRY_ID_PREFIX)) {
-                changed.push({ key: "generate.reuse.groupUnchecked", params: { group, tags } });
-                unchecked.push({ key: "generate.reuse.recordedGroup", params: { group, tags } });
-                continue;
-              }
-              if (current === undefined) {
-                const fallback = addBack(snapshot);
-                changed.push(fallback === null
-                  ? { key: "generate.reuse.groupDeleted", params: { group, tags } }
-                  : { key: "generate.reuse.groupDeletedFallback", params: { group, fallback } });
-                continue;
-              }
-              // A group of the other kind would send its tags to the opposite prompt, and a slot applies Style groups only.
-              if (current.kind !== snapshot.kind || (owner !== null && current.kind !== "style")) {
-                const kind: string | Notice = hasMessage(`generate.reuse.kind.${current.kind}`) ? { key: `generate.reuse.kind.${current.kind}` } : current.kind;
-                const fallback = addBack(snapshot);
-                changed.push(fallback === null
-                  ? { key: "generate.reuse.groupWrongKind", params: { group, current: current.name, kind, tags } }
-                  : { key: "generate.reuse.groupWrongKindFallback", params: { group, current: current.name, kind, fallback } });
-                continue;
-              }
-              selected.push(current.id);
-              const edited = current.name !== snapshot.name
-                || current.tags.length !== snapshot.tags.length
-                || current.tags.some((tag, index) => tag !== snapshot.tags[index]);
-              if (edited) {
-                const currentTags = tagsOrNone(current.tags.join(", "));
-                changed.push(current.name !== snapshot.name
-                  ? { key: "generate.reuse.groupRenamed", params: { group, current: current.name, tags, currentTags } }
-                  : { key: "generate.reuse.groupEdited", params: { group, tags, currentTags } });
-              }
-            }
-            return selected;
-          };
-          setSelectedGroupIds(restore(recorded.tag_groups, null, null));
-          const bySlot: Record<string, string[]> = {};
-          for (const card of recordedCharacterGroups) bySlot[card.id] = restore(card.tag_groups ?? [], recordedName(card), card.id);
-          setCharacterGroupIds(bySlot);
-          // This follows the cast check's own restore, so the added tags go after the restored plain and extra tags.
-          if (plain.style.length !== styleTagsRef.current.length) setStyleTags(plain.style);
-          if (plain.negative.length !== negativeTagsRef.current.length) setNegativeTags(plain.negative);
-          if (extras.size > 0) setCharacterExtras({ ...characterExtrasRef.current, ...Object.fromEntries(extras) });
-          setReuseGroupNotice(changed.length === 0
-            ? null
-            : changed.length === unchecked.length
-              ? { heading: { key: "generate.reuse.groupsUnchecked" }, lines: unchecked }
-              : { heading: { key: "generate.reuse.groupsChanged" }, lines: changed });
-        }).catch(() => {
-          if (reuseApplyVersion.current !== applyVersion) return;
-          setSelectedGroupIds([]);
-          setCharacterGroupIds({});
-          setReuseGroupNotice({
-            heading: { key: "generate.reuse.groupsUnchecked" },
-            lines: [
-              ...recorded.tag_groups.map((group): Notice => ({
-                key: "generate.reuse.recordedGroup",
-                params: { group: group.name, tags: tagsOrNone(group.tags.join(", ")) },
-              })),
-              ...recordedCharacterGroups.flatMap((card) => (card.tag_groups ?? []).map((group): Notice => ({
-                key: "generate.reuse.recordedGroup",
-                params: {
-                  group: { key: "generate.reuse.groupFor", params: { name: group.name, owner: recordedName(card) } },
-                  tags: tagsOrNone(group.tags.join(", ")),
-                },
-              }))),
-            ],
-          });
-        }).finally(() => {
-          if (reuseApplyVersion.current === applyVersion) setReuseGroupsPending(false);
-        });
-      } else {
-        setSelectedGroupIds([]);
-      }
-    }
-    setSteps(inputText(settingsJob.inputs.steps));
-    setSeed(inputText(settingsJob.inputs.seed));
-    setSeedMode("fixed");
-    // A job made with a variation comes back with its strength and its variation seed fixed; any other with none.
-    const recordedStrength = settingsJob.inputs["variation_strength"];
-    const recordedVariationSeed = settingsJob.inputs["variation_seed"];
-    const varied = typeof recordedStrength === "number" && recordedStrength > 0 && typeof recordedVariationSeed === "number";
-    setVariationStrength(varied ? String(recordedStrength) : "0");
-    setVariationSeed(varied ? String(recordedVariationSeed) : "");
-    setVariationSeedMode(varied ? "fixed" : "random");
   }
 
   function handleFormKeyDown(event: ReactKeyboardEvent<HTMLFormElement>) {
