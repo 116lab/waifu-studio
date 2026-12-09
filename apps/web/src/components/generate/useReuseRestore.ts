@@ -71,6 +71,78 @@ export type ReuseRestoreDeps = {
     | "characterExtrasRef" | "setCharacterGroupIds" | "loadCurrentCharacters">;
 };
 
+/** The setters `restoreFromJob` calls: the form's own, for the fields every restore of a recorded job sets. */
+export type RestoreSetters = Pick<ReuseRestoreDeps,
+  | "setPresetName" | "setImageSize" | "setDenoise" | "setSource" | "setDetailOn" | "setDetailSteps" | "setRatingLevel"
+  | "setRatingReused"> & {
+  setMode: RetouchState["setMode"];
+  restoreRetouchSource: RetouchState["restoreSource"];
+  setRetouchMask: RetouchState["setMask"];
+  setRetouchDenoise: RetouchState["setDenoise"];
+  setMaskDetailOn: RetouchState["setMaskDetailOn"];
+  setMaskDetail: RetouchState["setMaskDetail"];
+};
+
+/**
+ * Puts back what a recorded job ran with that the form holds as a choice against the presets: the preset, the size, the
+ * source image, the denoise strengths, Detail, Retouch with its mask and mask detail, and the content level. The preset is
+ * the one the job names among `presets`, or none when it is no longer listed.
+ */
+export function restoreFromJob(job: Job, presets: Preset[], s: RestoreSetters) {
+  const reusedPreset = presets.find((preset) => preset.name === job.preset);
+  s.setPresetName(reusedPreset?.name ?? null);
+  s.setImageSize(reusedImageSize(job, reusedPreset));
+  s.setDenoise(reusedPreset?.img2img?.workflow === job.workflow && typeof job.inputs["denoise"] === "number"
+    ? job.inputs["denoise"]
+    : reusedPreset?.img2img?.denoise.default ?? null);
+  s.setSource(reusableSource(job, presets));
+  restoreDetail(job, reusedPreset, s);
+  const restoreRetouch = isRetouchJob(job);
+  s.setMode(restoreRetouch ? "retouch" : "create");
+  s.restoreRetouchSource(restoreRetouch ? job : null, presets);
+  const storedMask = maskRecord(job);
+  s.setRetouchMask(restoreRetouch && storedMask !== null
+    ? { kind: "earlier", job_id: job.id, coverage: storedMask.coverage }
+    : null);
+  s.setRetouchDenoise(restoreRetouch
+    ? reusedPreset?.inpaint?.workflow === job.workflow && typeof job.inputs["denoise"] === "number"
+      ? job.inputs["denoise"]
+      : reusedPreset?.inpaint?.denoise.default ?? null
+    : null);
+  restoreMaskDetail(restoreRetouch ? job : null, reusedPreset, s);
+  restoreRatingSettings(job, presets, s);
+}
+
+/** Puts back the mask detail a reused retouch job ran, or the preset's own settings with it off. */
+export function restoreMaskDetail(settingsJob: Job | null, reusedPreset: Preset | undefined, s: Pick<RestoreSetters, "setMaskDetailOn" | "setMaskDetail">) {
+  const options = reusedPreset?.mask_detail ?? null;
+  const restored = settingsJob === null || options === null ? null : restoredMaskDetailValue(settingsJob, options);
+  s.setMaskDetailOn(restored !== null);
+  s.setMaskDetail(restored);
+}
+
+/** Puts back the detail a reused job's generation ran, or the preset's own settings with Detail off. */
+function restoreDetail(settingsJob: Job, reusedPreset: Preset | undefined, s: Pick<RestoreSetters, "setDetailOn" | "setDetailSteps">) {
+  const detail = reusedPreset?.detail ?? null;
+  const restored = detail === null || settingsJob.workflow !== reusedPreset?.workflow
+    ? null : restoredDetailSteps(settingsJob, detail);
+  s.setDetailOn(restored !== null);
+  s.setDetailSteps(restored ?? (detail === null ? null : [defaultDetailValue(detail)]));
+}
+
+function restoreRatingSettings(settingsJob: Job, availablePresets: Preset[], s: Pick<RestoreSetters, "setRatingLevel" | "setRatingReused">) {
+  const recorded = settingsJob.settings;
+  if (recorded === null || recorded === undefined) {
+    s.setRatingLevel("safe");
+    s.setRatingReused(true);
+    return;
+  }
+
+  s.setRatingLevel(recorded.rating ?? "safe");
+  const reusedPreset = availablePresets.find((preset) => preset.name === settingsJob.preset);
+  s.setRatingReused(recorded.rating === null && Object.keys(reusedPreset?.rating ?? {}).length > 0);
+}
+
 /** Puts a recorded job's settings back into the Create form: for Reuse settings, Regenerate and Generate variations, and for the presets' arrival. */
 export function useReuseRestore(deps: ReuseRestoreDeps) {
   const {
@@ -89,67 +161,10 @@ export function useReuseRestore(deps: ReuseRestoreDeps) {
     setSelectedCharacterIds, selectedCharacterIdsRef, setDrafts, setCharacterWeights, setCharacterExtras,
     characterExtrasRef, setCharacterGroupIds, loadCurrentCharacters,
   } = deps.cast;
-
-  /** The form once the presets have arrived while a reused job is held: its settings put back against the presets just read. */
-  function reapplyToPresets(reused: Job, loaded: Preset[]) {
-    const reusedPreset = loaded.find((preset) => preset.name === reused.preset);
-    setPresetName(reusedPreset?.name ?? null);
-    setImageSize(reusedImageSize(reused, reusedPreset));
-    restoreRatingSettings(reused, loaded);
-    setSource(reusableSource(reused, loaded));
-    const restoreRetouch = isRetouchJob(reused);
-    setMode(restoreRetouch ? "retouch" : "create");
-    restoreRetouchSource(restoreRetouch ? reused : null, loaded);
-    const storedMask = maskRecord(reused);
-    setRetouchMask(restoreRetouch && storedMask !== null
-      ? { kind: "earlier", job_id: reused.id, coverage: storedMask.coverage }
-      : null);
-    setRetouchDenoise(restoreRetouch
-      ? reusedPreset?.inpaint?.workflow === reused.workflow && typeof reused.inputs["denoise"] === "number"
-        ? reused.inputs["denoise"]
-        : reusedPreset?.inpaint?.denoise.default ?? null
-      : null);
-    restoreMaskDetail(restoreRetouch ? reused : null, reusedPreset);
-    restoreDetail(reused, reusedPreset);
-    if (reusedPreset?.img2img != null) {
-      setDenoise(reusedPreset.img2img.workflow === reused.workflow
-        && typeof reused.inputs["denoise"] === "number"
-        ? reused.inputs["denoise"]
-        : reusedPreset.img2img.denoise.default);
-    } else {
-      setDenoise(null);
-    }
-  }
-
-  /** Puts back the mask detail a reused retouch job ran, or the preset's own settings with it off. */
-  function restoreMaskDetail(settingsJob: Job | null, reusedPreset: Preset | undefined) {
-    const options = reusedPreset?.mask_detail ?? null;
-    const restored = settingsJob === null || options === null ? null : restoredMaskDetailValue(settingsJob, options);
-    setMaskDetailOn(restored !== null);
-    setMaskDetail(restored);
-  }
-
-  /** Puts back the detail a reused job's generation ran, or the preset's own settings with Detail off. */
-  function restoreDetail(settingsJob: Job, reusedPreset: Preset | undefined) {
-    const detail = reusedPreset?.detail ?? null;
-    const restored = detail === null || settingsJob.workflow !== reusedPreset?.workflow
-      ? null : restoredDetailSteps(settingsJob, detail);
-    setDetailOn(restored !== null);
-    setDetailSteps(restored ?? (detail === null ? null : [defaultDetailValue(detail)]));
-  }
-
-  function restoreRatingSettings(settingsJob: Job, availablePresets: Preset[]) {
-    const recorded = settingsJob.settings;
-    if (recorded === null || recorded === undefined) {
-      setRatingLevel("safe");
-      setRatingReused(true);
-      return;
-    }
-
-    setRatingLevel(recorded.rating ?? "safe");
-    const reusedPreset = availablePresets.find((preset) => preset.name === settingsJob.preset);
-    setRatingReused(recorded.rating === null && Object.keys(reusedPreset?.rating ?? {}).length > 0);
-  }
+  const restoreSetters: RestoreSetters = {
+    setPresetName, setImageSize, setDenoise, setSource, setDetailOn, setDetailSteps, setRatingLevel, setRatingReused,
+    setMode, restoreRetouchSource, setRetouchMask, setRetouchDenoise, setMaskDetailOn, setMaskDetail,
+  };
 
   function applyReuseSettings(settingsJob: Job) {
     const applyVersion = ++reuseApplyVersion.current;
@@ -160,33 +175,11 @@ export function useReuseRestore(deps: ReuseRestoreDeps) {
     setReuseGroupsPending(false);
     setReuseCastPending(false);
     reusedSettings.current = settingsJob;
-    setPresetName(presets.find((preset) => preset.name === settingsJob.preset)?.name ?? null);
-    const reusedPreset = presets.find((preset) => preset.name === settingsJob.preset);
-    setImageSize(reusedImageSize(settingsJob, reusedPreset));
-    setDenoise(reusedPreset?.img2img?.workflow === settingsJob.workflow
-      && typeof settingsJob.inputs["denoise"] === "number"
-      ? settingsJob.inputs["denoise"]
-      : reusedPreset?.img2img?.denoise.default ?? null);
-    setSource(reusableSource(settingsJob, presets));
-    restoreDetail(settingsJob, reusedPreset);
-    const restoreRetouch = isRetouchJob(settingsJob);
-    setMode(restoreRetouch ? "retouch" : "create");
-    restoreRetouchSource(restoreRetouch ? settingsJob : null, presets);
-    const storedMask = maskRecord(settingsJob);
-    setRetouchMask(restoreRetouch && storedMask !== null
-      ? { kind: "earlier", job_id: settingsJob.id, coverage: storedMask.coverage }
-      : null);
-    setRetouchDenoise(restoreRetouch
-      ? reusedPreset?.inpaint?.workflow === settingsJob.workflow && typeof settingsJob.inputs["denoise"] === "number"
-        ? settingsJob.inputs["denoise"]
-        : reusedPreset?.inpaint?.denoise.default ?? null
-      : null);
-    restoreMaskDetail(restoreRetouch ? settingsJob : null, reusedPreset);
+    restoreFromJob(settingsJob, presets, restoreSetters);
     setFallbackWorkflow(settingsJob.workflow);
     setFallbackInputs(settingsJob.inputs);
     setReuseGroupNotice(null);
     setReuseCastNotice(null);
-    restoreRatingSettings(settingsJob, presets);
     if (settingsJob.settings === null || settingsJob.settings === undefined) {
       setStyleTags([]);
       setNegativeTags([]);
@@ -457,5 +450,10 @@ export function useReuseRestore(deps: ReuseRestoreDeps) {
     setVariationSeedMode(varied ? "fixed" : "random");
   }
 
-  return { reapplyToPresets, restoreMaskDetail, applyReuseSettings };
+  return {
+    /** The form once the presets have arrived while a reused job is held: its settings put back against the presets just read. */
+    reapplyToPresets: (reused: Job, loaded: Preset[]) => restoreFromJob(reused, loaded, restoreSetters),
+    restoreMaskDetail: (settingsJob: Job | null, reusedPreset: Preset | undefined) => restoreMaskDetail(settingsJob, reusedPreset, restoreSetters),
+    applyReuseSettings,
+  };
 }
