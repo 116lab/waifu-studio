@@ -649,10 +649,10 @@
 
 /* Below 48em and for a coarse pointer the boxes are 36 px. A tile too narrow for two of them, their
    4 px insets and a 5 px gap between them, as with 4 columns on a phone, shrinks both, to no less
-   than 24 px; the tile is the container 100cqw measures. */
+   than 32 px; the tile is the container 100cqw measures. */
 @media (max-width: 47.999em), (pointer: coarse) {
   .gallery-tile > :is(.gallery-tile-checkbox, .gallery-tile-menu, .gallery-tile-album) {
-    --gallery-tile-control: clamp(24px, (100cqw - 13px) / 2, 36px);
+    --gallery-tile-control: clamp(32px, (100cqw - 13px) / 2, 36px);
     top: 4px;
   }
 
@@ -873,4 +873,14 @@
 .brief-notice {
   padding-block: var(--mantine-spacing-xs);
   padding-right: var(--mantine-spacing-sm);
+}
+
+/* The phone's column switch: each choice is a 36 px target. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
+  .gallery-toolbar-columns.mantine-SegmentedControl-root .mantine-SegmentedControl-label {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+  }
 }

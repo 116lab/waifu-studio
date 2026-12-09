@@ -575,7 +575,7 @@ export function TagGroupSelector({
         </Tabs>
       )}
 
-      <Modal opened={manageOpened} onClose={() => { setManageOpened(false); resetForm(); }} title={`⚙️ ${t("tagGroups.manage")}`} size="lg" closeButtonProps={{ "aria-label": t("tagGroups.closeManage") }} classNames={{ root: "generate-panel__touch-targets" }} styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}>
+      <Modal opened={manageOpened} onClose={() => { setManageOpened(false); resetForm(); }} title={`⚙️ ${t("tagGroups.manage")}`} size="lg" closeButtonProps={{ "aria-label": t("tagGroups.closeManage") }} classNames={{ root: "ws-touch-targets" }} styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}>
         <Stack gap="md">
           {errorMessage && <Alert color="red" p="xs" data-testid="tag-group-management-error">{formatNotice(t, errorMessage)}</Alert>}
           {formError && <Alert color="red" p="xs">{formatNotice(t, formError)}</Alert>}
@@ -673,7 +673,7 @@ export function TagGroupSelector({
         onMove={(source, target, items) => void handleMove(source, target, items)}
       />
 
-      <Modal opened={deletingGroup !== null} onClose={() => { if (!deleteSubmitting) { setDeletingGroup(null); setDeleteError(null); } }} closeOnClickOutside={!deleteSubmitting} closeOnEscape={!deleteSubmitting} title={t("tagGroups.delete.title")} size="sm" classNames={{ root: "generate-panel__touch-targets" }}>
+      <Modal opened={deletingGroup !== null} onClose={() => { if (!deleteSubmitting) { setDeletingGroup(null); setDeleteError(null); } }} closeOnClickOutside={!deleteSubmitting} closeOnEscape={!deleteSubmitting} title={t("tagGroups.delete.title")} size="sm" classNames={{ root: "ws-touch-targets" }}>
         <Stack gap="sm">
           {deleteError && <Alert color="red" p="xs" data-testid="delete-tag-group-error">{formatNotice(t, deleteError)}</Alert>}
           <Text size="sm">{t("tagGroups.delete.body", { name: deletingGroup?.name ?? "" })}</Text>

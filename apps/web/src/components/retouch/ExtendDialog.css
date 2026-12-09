@@ -7,3 +7,15 @@
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-dark-8);
 }
+
+/* The number steppers are two stacked halves of the field's height; on touch the field is 52 px so each half, less its border, is 24 px, and 36 px wide. Mantine sets both as inline custom properties on the field, which only !important outranks. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
+  .retouch-extend .mantine-NumberInput-wrapper {
+    --input-height: 52px !important;
+    --input-right-section-width: 36px !important;
+  }
+
+  .retouch-extend .mantine-NumberInput-controls {
+    max-width: 36px;
+  }
+}

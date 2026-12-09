@@ -145,9 +145,33 @@ describe("theme", () => {
     expect(layout).toMatch(/\.mantine-Drawer-close[\s\S]*?min-height:\s*36px/);
     expect(layout).toMatch(/\.studio-queue-popover \.mantine-Button-root[\s\S]*?min-height:\s*36px/);
     expect(generate).toMatch(touchQuery);
-    expect(generate).toMatch(/\.generate-panel__touch-targets \.mantine-Button-root[\s\S]*?min-height:\s*36px/);
+    expect(themeCss).toMatch(touchQuery);
+    expect(themeCss).toMatch(/\.ws-touch-targets \.mantine-Button-root[\s\S]*?min-height:\s*36px/);
     expect(viewer).toMatch(touchQuery);
     expect(viewer).toMatch(/\.gallery-viewer__actions \.mantine-Button-root[\s\S]*?min-height:\s*36px/);
+  });
+
+  it("has one touch query, below 48em, without hover or on a coarse pointer, and no 28em rule left", () => {
+    const one = "@media (max-width: 47.999em), (hover: none), (pointer: coarse) {";
+    for (const path of ["./theme.css", "./components/layout.css", "./components/generate-panel.css", "./components/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
+      expect(cssSources[path], path).toContain(one);
+    }
+    for (const [path, css] of Object.entries(cssSources)) expect(css, path).not.toMatch(/max-width:\s*28em/);
+    // The surfaces that were measured short carry the shared class, and nothing carries the form's old name.
+    for (const path of [
+      "./components/GeneratePanel.tsx", "./components/character/CharacterDrawer.tsx", "./components/tags/TagGroupSelector.tsx", "./components/tags/TagGroupCategoriesModal.tsx",
+      "./components/tags/TagGroupMoveDialog.tsx", "./components/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
+      "./components/ModelsPanel.tsx", "./components/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
+    ]) expect(scriptSources[path], path).toContain("ws-touch-targets");
+    for (const [path, source] of [...Object.entries(scriptSources), ...Object.entries(cssSources)]) {
+      if (!path.endsWith("theme.test.ts")) expect(source, path).not.toContain("generate-panel__touch-targets");
+    }
+  });
+
+  it("clamps a narrow tile's controls no lower than 32 px and gives the phone column switch 36 px choices", () => {
+    const gallery = cssSources["./components/gallery-area.css"] ?? "";
+    expect(gallery).toContain("--gallery-tile-control: clamp(32px, (100cqw - 13px) / 2, 36px);");
+    expect(gallery).toMatch(/\.gallery-toolbar-columns\.mantine-SegmentedControl-root \.mantine-SegmentedControl-label[\s\S]*?min-height:\s*36px/);
   });
 
   it("uses a system font stack with Traditional Chinese fonts in order before sans-serif", () => {

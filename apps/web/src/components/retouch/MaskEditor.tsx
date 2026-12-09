@@ -449,7 +449,7 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
   }
 
   return (
-    <Modal opened={opened} onClose={requestCancel} closeOnEscape={false} fullScreen title={t("retouch.paintMask")}
+    <Modal opened={opened} onClose={requestCancel} closeOnEscape={false} fullScreen title={t("retouch.paintMask")} classNames={{ root: "ws-touch-targets" }}
       closeButtonProps={{ "aria-label": t("common.close") }} data-testid="mask-editor" transitionProps={{ duration: 0 }}>
       <Stack gap="sm" className="retouch-editor">
         <Group gap="xs" wrap="wrap" align="flex-end" className="retouch-editor__toolbar">

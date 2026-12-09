@@ -58,7 +58,7 @@ export function TagGroupMoveDialog({
   };
 
   return (
-    <Modal opened={opened} onClose={resetAndClose} title={t("tagGroups.move.title")} size="sm" closeOnClickOutside={!busy} closeOnEscape={!busy}>
+    <Modal opened={opened} onClose={resetAndClose} title={t("tagGroups.move.title")} size="sm" closeOnClickOutside={!busy} closeOnEscape={!busy} classNames={{ root: "ws-touch-targets" }}>
       <Stack gap="sm">
         <Text size="sm">{withStrong(t("tagGroups.move.from", { category: STRONG, count: sourceGroups.length }), source ? shownCategory(source) : "")}</Text>
         <Autocomplete

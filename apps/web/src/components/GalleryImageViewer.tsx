@@ -570,7 +570,7 @@ export default function GalleryImageViewer({
     </Group>}
   </Stack>;
 
-  const details = job === null ? <Text role="status">{t("viewer.loadingDetails")}</Text> : <Stack gap="sm">
+  const details = job === null ? <Text role="status">{t("viewer.loadingDetails")}</Text> : <Stack gap="sm" className="ws-touch-targets">
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Text fw={600}>{t("viewer.settings")}</Text>
       <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => void copy(recipeText(job), "settings")}>{copied === "settings" ? t("common.copied") : t("viewer.copySettings")}</Button>
@@ -585,7 +585,7 @@ export default function GalleryImageViewer({
         if (change.added) onImageFiled?.({ jobId: job.id, imageIndex: change.imageIndex }, albumId);
         else if (!change.filed) onImageUnfiled?.(job, change.imageIndex);
       }} />}
-    {fullImageUrl && <Anchor href={fullImageUrl} download={`job-${job.id}-image-${(selectedImageIndex ?? 0) + 1}`} target="_self">{t("viewer.download")}</Anchor>}
+    {fullImageUrl && <Anchor className="ws-touch-link" href={fullImageUrl} download={`job-${job.id}-image-${(selectedImageIndex ?? 0) + 1}`} target="_self">{t("viewer.download")}</Anchor>}
     <Stack gap="xs" mt="auto">
       {job.trashed_at !== null ? <Group>
         <Button {...busyAware} onClick={() => { if (!busy) void runAction(() => onRestore(job)); }}>{t("viewer.restore")}</Button>

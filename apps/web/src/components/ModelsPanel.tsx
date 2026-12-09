@@ -295,7 +295,7 @@ export default function ModelsPanel({
   function licence(row: ModelRow) {
     return <>
       <Text size="sm">{row.license}</Text>{" "}
-      <Anchor href={row.source_url} target="_blank" rel="noopener noreferrer">{t("models.source")}</Anchor>
+      <Anchor className="ws-touch-link" href={row.source_url} target="_blank" rel="noopener noreferrer">{t("models.source")}</Anchor>
     </>;
   }
 
@@ -372,6 +372,7 @@ export default function ModelsPanel({
       closeOnEscape={discardFilename === null}
       position="right"
       size="62rem"
+      className="ws-touch-targets"
       transitionProps={{ duration: 0 }}
       data-testid="models-drawer"
     >

@@ -344,7 +344,7 @@ export default function CharacterDrawer({
         transitionProps={{ duration: 0 }}
         closeButtonProps={{ "aria-label": t("common.close") }}
         data-testid="character-drawer"
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
       >
         <Stack gap="md" style={{ height: "calc(100vh - 80px)" }}>
           <Button
@@ -533,7 +533,7 @@ export default function CharacterDrawer({
         size={modalState?.mode === "delete" ? "md" : "lg"}
         transitionProps={{ duration: 0 }}
         data-testid="character-modal"
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
       >
         {modalState?.mode === "delete" ? (
           <Stack gap="md">
