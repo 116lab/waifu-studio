@@ -577,7 +577,7 @@ describe("Albums", () => {
     await click(button("Save album")); expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("album name already exists");
     failure = null; let count = calls("/albums").length; await click(button("Save album")); expect(albumCard("Renamed").textContent).toContain("1 image"); expect(calls("/albums").length).toBeGreaterThan(count);
     await openAlbum("Renamed"); await named("Album options for Renamed"); await click(button("Delete album"));
-    expect(document.body.textContent).toContain("Delete album? Images stay in the gallery."); expect(calls("/albums/a", "DELETE")).toHaveLength(0);
+    expect(document.body.textContent).toContain("Images stay in the gallery."); expect(document.body.textContent?.match(/Delete album\?/g)).toHaveLength(1); expect(calls("/albums/a", "DELETE")).toHaveLength(0);
     expectConfirmLayout(document.body.querySelector<HTMLElement>('[role="dialog"]'), { safe: "Cancel", confirm: "Delete album", destructive: true });
     await click(button("Cancel")); expect(calls("/albums/a", "DELETE")).toHaveLength(0); await named("Album options for Renamed"); await click(button("Delete album"));
     failure = { path: "/albums/a", method: "DELETE", status: 500, detail: "try again" }; await click(button("Delete album")); expect(document.body.querySelector('[role="dialog"]')).not.toBeNull(); expect(document.body.textContent).toContain("try again");

@@ -343,7 +343,7 @@ export const en = {
   "albums.dialog.deleteTitle": "Delete album?",
   "albums.dialog.renameTitle": "Rename album",
   "albums.dialog.newTitle": "New album",
-  "albums.dialog.deleteBody": "Delete album? Images stay in the gallery.",
+  "albums.dialog.deleteBody": "Images stay in the gallery.",
   "albums.dialog.name": "Album name",
   "albums.dialog.nameLength": "Album name must contain 1–64 characters after trimming.",
   "albums.dialog.save": "Save album",

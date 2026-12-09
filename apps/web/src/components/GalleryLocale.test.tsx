@@ -383,7 +383,7 @@ describe("gallery screens in Traditional Chinese", () => {
     await click(buttonNamed(`「${ALBUM}」的相簿選項`, gallery.querySelector<HTMLElement>(".gallery-album-header")!));
     await click(buttonNamed("刪除相簿", document.body.querySelector<HTMLElement>('[role="menu"]')!));
     const remove = dialogTitled("要刪除相簿嗎？");
-    expect(remove.textContent).toContain("要刪除相簿嗎？圖片仍會保留在圖庫中。");
+    expect(remove.textContent).toContain("圖片仍會保留在圖庫中。"); expect(remove.textContent?.match(/要刪除相簿嗎？/g)).toHaveLength(1);
     expect(buttonNamed("刪除相簿", remove)).toBeDefined();
     expect(englishWords(remove)).toEqual([]);
     await click(buttonNamed("取消", remove));

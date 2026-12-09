@@ -342,7 +342,7 @@ export const zhHant: Catalog = {
   "albums.dialog.deleteTitle": "要刪除相簿嗎？",
   "albums.dialog.renameTitle": "重新命名相簿",
   "albums.dialog.newTitle": "新增相簿",
-  "albums.dialog.deleteBody": "要刪除相簿嗎？圖片仍會保留在圖庫中。",
+  "albums.dialog.deleteBody": "圖片仍會保留在圖庫中。",
   "albums.dialog.name": "相簿名稱",
   "albums.dialog.nameLength": "相簿名稱去除前後空白後須為 1–64 個字元。",
   "albums.dialog.save": "儲存相簿",
