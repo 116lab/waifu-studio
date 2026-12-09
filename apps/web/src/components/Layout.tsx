@@ -22,6 +22,7 @@ import {
 import TopBar from "./TopBar";
 import type { JobFailureNoticeState } from "./TopBar";
 import { useI18n } from "../i18n";
+import { useLazyDrawer } from "./ui/useLazyDrawer";
 import "./layout.css";
 
 interface LayoutProps extends PropsWithChildren {
@@ -38,15 +39,9 @@ type PanelFocus = "prompt" | "invalid";
 
 export default function Layout({ children, gallery, failureNotice, onDismissFailureNotice, onViewFailure, onReuse }: LayoutProps) {
   const { t } = useI18n();
-  const [systemStatusOpened, setSystemStatusOpened] = useState(false);
-  const [modelsOpened, setModelsOpened] = useState(false);
-  const [reverseTagsOpened, setReverseTagsOpened] = useState(false);
-  const [systemStatusLoaded, setSystemStatusLoaded] = useState(false);
-  const [modelsLoaded, setModelsLoaded] = useState(false);
-  const [reverseTagsLoaded, setReverseTagsLoaded] = useState(false);
-  const systemStatusOpener = useRef<HTMLElement | null>(null);
-  const modelsOpener = useRef<HTMLElement | null>(null);
-  const reverseTagsOpener = useRef<HTMLElement | null>(null);
+  const systemStatus = useLazyDrawer();
+  const models = useLazyDrawer();
+  const reverseTags = useLazyDrawer();
   // From 64em the Create form is a panel beside the gallery, open or closed as the viewer left it; below it, a drawer
   // (from the right from 48em, from the bottom below it) that starts closed on every load and is not carried across
   // 64em, as the panel's state is not carried into it. Between 48em and 64em and below 48em it is the same drawer.
@@ -145,24 +140,6 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
   function pressCreate() {
     if (panelOpen) focusPanel("prompt");
     else openPanel("prompt");
-  }
-
-  function openSystemStatus(opener: HTMLElement) {
-    systemStatusOpener.current = opener;
-    setSystemStatusLoaded(true);
-    setSystemStatusOpened(true);
-  }
-
-  function openModels(opener: HTMLElement) {
-    modelsOpener.current = opener;
-    setModelsLoaded(true);
-    setModelsOpened(true);
-  }
-
-  function openReverseTags(opener: HTMLElement) {
-    reverseTagsOpener.current = opener;
-    setReverseTagsLoaded(true);
-    setReverseTagsOpened(true);
   }
 
   // A drawer is not carried across 64em in either direction; across 48em it is the same drawer and stays as it is.
@@ -287,7 +264,7 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
         ? panelRef.current?.contains(target) ?? false
         : target.closest(".studio-create-drawer") !== null || target === document.body;
       if (!inside) return;
-      const openSurface = systemStatusOpened || modelsOpened || reverseTagsOpened || Array.from(document.querySelectorAll<HTMLElement>(
+      const openSurface = systemStatus.opened || models.opened || reverseTags.opened || Array.from(document.querySelectorAll<HTMLElement>(
         '[aria-expanded="true"][aria-haspopup], [role="menu"], [role="listbox"], [role="dialog"]',
       )).some((surface) => surface.getClientRects().length > 0 && surface.closest(".studio-create-drawer") === null);
       if (openSurface || target.closest('[role="menu"], [role="listbox"]') !== null) return;
@@ -299,7 +276,7 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
     window.addEventListener("keydown", onKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- closePanel reads only refs and setters
-  }, [createShown, docked, systemStatusOpened, modelsOpened, reverseTagsOpened]);
+  }, [createShown, docked, systemStatus.opened, models.opened, reverseTags.opened]);
 
   const form = (
     <RestoreCreateSubmitFocusContext.Provider value={restoreCreateSubmitFocus}>
@@ -328,9 +305,9 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
         onDismissFailureNotice={onDismissFailureNotice}
         onViewFailure={onViewFailure}
         onReuse={onReuse}
-        onOpenModels={openModels}
-        onOpenSystem={openSystemStatus}
-        onOpenReverseTags={openReverseTags}
+        onOpenModels={models.open}
+        onOpenSystem={systemStatus.open}
+        onOpenReverseTags={reverseTags.open}
         create={docked ? { ref: createButton, onPress: pressCreate } : undefined}
       />
       <Container component="main" fluid px={{ base: "md", md: "xl" }} py="md" className="studio-layout">
@@ -404,14 +381,14 @@ export default function Layout({ children, gallery, failureNotice, onDismissFail
         </GenerationQueueReportContext.Provider>
       </Container>
 
-      {systemStatusLoaded && <LazySurface onFailure={() => { setSystemStatusOpened(false); setSystemStatusLoaded(false); }}><OpenAfterMount opened={systemStatusOpened} opener={systemStatusOpener.current}>{opened =>
-        <LazySystemStatus opened={opened} onClose={() => setSystemStatusOpened(false)} onOpenModels={openModels} />
+      {systemStatus.loaded && <LazySurface onFailure={systemStatus.fail}><OpenAfterMount opened={systemStatus.opened} opener={systemStatus.opener.current}>{opened =>
+        <LazySystemStatus opened={opened} onClose={systemStatus.close} onOpenModels={models.open} />
       }</OpenAfterMount></LazySurface>}
-      {modelsLoaded && <LazySurface onFailure={() => { setModelsOpened(false); setModelsLoaded(false); }}><OpenAfterMount opened={modelsOpened} opener={modelsOpener.current}>{opened =>
-        <LazyModelsPanel opened={opened} onClose={() => setModelsOpened(false)} />
+      {models.loaded && <LazySurface onFailure={models.fail}><OpenAfterMount opened={models.opened} opener={models.opener.current}>{opened =>
+        <LazyModelsPanel opened={opened} onClose={models.close} />
       }</OpenAfterMount></LazySurface>}
-      {reverseTagsLoaded && <LazySurface onFailure={() => { setReverseTagsOpened(false); setReverseTagsLoaded(false); }}><OpenAfterMount opened={reverseTagsOpened} opener={reverseTagsOpener.current}>{opened =>
-        <LazyReverseTagsDrawer opened={opened} onClose={() => setReverseTagsOpened(false)} />
+      {reverseTags.loaded && <LazySurface onFailure={reverseTags.fail}><OpenAfterMount opened={reverseTags.opened} opener={reverseTags.opener.current}>{opened =>
+        <LazyReverseTagsDrawer opened={opened} onClose={reverseTags.close} />
       }</OpenAfterMount></LazySurface>}
     </div>
     </LazySurfaceNoticeProvider>

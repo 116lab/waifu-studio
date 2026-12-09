@@ -35,6 +35,7 @@ import {
   type MaskRequest,
 } from "../api/client";
 import { randomSeed } from "../seed";
+import { useLazyDrawer } from "./ui/useLazyDrawer";
 import { LazySurface, OpenAfterMount } from "./LazySurface";
 import {
   LazyCharacterDrawer,
@@ -246,16 +247,12 @@ export default function GeneratePanel({
   }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures, readFailure]);
   useEffect(() => () => reportQueue?.(null), [reportQueue]);
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
-  const [characterDrawerOpen, setCharacterDrawerOpen] = useState(false);
-  const [characterDrawerLoaded, setCharacterDrawerLoaded] = useState(false);
-  const characterDrawerOpener = useRef<HTMLElement | null>(null);
+  const characterDrawer = useLazyDrawer();
   const [negativeOpen, setNegativeOpen] = useState(false);
   const [styleTagsOpen, setStyleTagsOpen] = useState(false);
   const [imageInputOpen, setImageInputOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tagsOpened, setTagsOpened] = useState(false);
-  const [tagSelectorLoaded, setTagSelectorLoaded] = useState(reuse !== null);
-  const tagGroupsOpener = useRef<HTMLElement | null>(null);
+  const tagsDrawer = useLazyDrawer(reuse !== null);
   const [maskEditorLoaded, setMaskEditorLoaded] = useState(false);
   const [tagTarget, setTagTarget] = useState<string>("shared");
   const [characterLayout, setCharacterLayout] = useState<"blend" | "side_by_side">("blend");
@@ -354,7 +351,7 @@ export default function GeneratePanel({
   const [reuseGroupNotice, setReuseGroupNotice] = useState<{ heading: Notice; lines: Notice[] } | null>(null);
   const [removedCardNote, setRemovedCardNote] = useState<Notice | null>(null);
   useEffect(() => {
-    if (reuse !== null) setTagSelectorLoaded(true);
+    if (reuse !== null) tagsDrawer.load();
   }, [reuse]);
   const selectedPreset = presets.find((preset) => preset.name === presetName);
   const retouchState = useRetouchState(selectedPreset, presets);
@@ -390,17 +387,13 @@ export default function GeneratePanel({
   }, [mode]);
 
   function openCharacterDrawer(opener: HTMLElement) {
-    characterDrawerOpener.current = opener;
     preloadCharacterDrawer();
-    setCharacterDrawerLoaded(true);
-    setCharacterDrawerOpen(true);
+    characterDrawer.open(opener);
   }
 
   function openTagGroups(opener: HTMLElement) {
-    tagGroupsOpener.current = opener;
     preloadTagGroupSelector();
-    setTagSelectorLoaded(true);
-    setTagsOpened(true);
+    tagsDrawer.open(opener);
   }
 
   function openMaskEditor() {
@@ -500,7 +493,7 @@ export default function GeneratePanel({
     setCharacterWeights, characterExtras, setCharacterExtras, characterExtrasRef, characterGroupIds, setCharacterGroupIds,
     loadCurrentCharacters, handleCharactersChange, toggleCharacter, swapCharacters, clearCharacterSelection, addDraft,
     editDraft, cancelDraftEdit, changeDraft, replaceDraftWithCard, castAtSubmit,
-  } = useCharacterCast({ tagGroups, setCharacterDrawerLoaded, setRemovedCardNote });
+  } = useCharacterCast({ tagGroups, setCharacterDrawerLoaded: characterDrawer.load, setRemovedCardNote });
 
   useEffect(() => {
     void loadCurrentCharacters().catch(() => {});
@@ -1753,7 +1746,7 @@ export default function GeneratePanel({
           <StyleTagsSection
             selectedPreset={selectedPreset}
             selectedGroupCount={selectedGroupCount}
-            tagsOpened={tagsOpened}
+            tagsOpened={tagsDrawer.opened}
             openTagGroups={openTagGroups}
             clearTagGroups={() => { setSelectedGroupIds([]); setCharacterGroupIds({}); }}
             styleTagsOpen={styleTagsOpen}
@@ -1891,11 +1884,11 @@ export default function GeneratePanel({
         </div>
       </form>
 
-      {characterDrawerLoaded && <LazySurface onFailure={() => { setCharacterDrawerOpen(false); setCharacterDrawerLoaded(false); }}>
-        <OpenAfterMount opened={characterDrawerOpen} opener={characterDrawerOpener.current}>{opened => (
+      {characterDrawer.loaded && <LazySurface onFailure={characterDrawer.fail}>
+        <OpenAfterMount opened={characterDrawer.opened} opener={characterDrawer.opener.current}>{opened => (
           <LazyCharacterDrawer
             opened={opened}
-            onClose={() => setCharacterDrawerOpen(false)}
+            onClose={characterDrawer.close}
             onUseModelAndSeed={handleUseModelAndSeed}
             onToggleCharacter={toggleCharacter}
             onClearSelection={clearCharacterSelection}
@@ -1948,8 +1941,8 @@ export default function GeneratePanel({
       </LazySurface>}
 
       <Drawer
-        opened={tagsOpened}
-        onClose={() => setTagsOpened(false)}
+        opened={tagsDrawer.opened}
+        onClose={tagsDrawer.close}
         title={t("tagGroups.title")}
         position="right"
         size="xl"
@@ -1997,7 +1990,7 @@ export default function GeneratePanel({
             </Text>
           </Stack>
         )}
-        {tagSelectorLoaded && <LazySurface opener={tagGroupsOpener.current} onFailure={() => { setTagsOpened(false); setTagSelectorLoaded(false); }} pending={
+        {tagsDrawer.loaded && <LazySurface opener={tagsDrawer.opener.current} onFailure={tagsDrawer.fail} pending={
           <div role="status" aria-label={t("tagGroups.loadingSelector")}
             style={{ display: "grid", minHeight: 180, placeItems: "center" }}>
             <Loader size="sm" aria-hidden="true" />
