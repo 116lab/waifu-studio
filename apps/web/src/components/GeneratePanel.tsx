@@ -53,6 +53,7 @@ import {
   type SelectionLists,
 } from "./tags/targetSelection";
 import { CharacterDrawerSurface, MaskEditorSurface } from "./generate/CreateSurfaces";
+import { planSeeds } from "./generate/seedPlan";
 import { useReuseRestore } from "./generate/useReuseRestore";
 import { TagsDrawer } from "./generate/TagsDrawer";
 import { CharacterSlotsRow } from "./generate/CharacterSlotsRow";
@@ -132,7 +133,6 @@ const DISABLED_LORA_PRESET_NOTICE: MessageKey = "generate.notice.disabledLora";
 const NO_RETOUCH_NOTICE: MessageKey = "generate.notice.noRetouch";
 const RETOUCH_LOADING_NOTICE: MessageKey = "generate.notice.retouchLoading";
 const DISABLED_RETOUCH_PRESET_NOTICE: MessageKey = "generate.notice.disabledRetouch";
-const INVALID_SEED_NOTICE: Notice = { key: "generate.seed.invalid", params: { max: String(Number.MAX_SAFE_INTEGER) } };
 /** The strength a Generate variations press sets when the job had none. */
 const VARIATIONS_STRENGTH = "0.25";
 /** The images a Generate variations press asks for. */
@@ -846,26 +846,13 @@ export default function GeneratePanel({
       return;
     }
     const formData = new FormData(event.currentTarget);
-    let rawSeed = String(formData.get("seed") ?? "");
-    const drawn = seedMode === "random" ? Array.from({ length: images }, () => randomSeed()) : [];
-    if (seedMode === "random") {
-      rawSeed = String(drawn[0]);
-      flushSync(() => setSeed(rawSeed));
-    }
-    if (!/^[0-9]+$/.test(rawSeed)) {
-      setErrors([INVALID_SEED_NOTICE]);
+    const plan = planSeeds({ mode: seedMode, typed: String(formData.get("seed") ?? ""), images, keepFirst: false, draw: randomSeed });
+    if ("error" in plan) {
+      setErrors([plan.error]);
       return;
     }
-    const numericSeed = Number(rawSeed);
-    if (!Number.isSafeInteger(numericSeed) || numericSeed < 0) {
-      setErrors([INVALID_SEED_NOTICE]);
-      return;
-    }
-    const seeds = seedMode === "random" ? drawn : consecutiveSeeds(numericSeed, images);
-    if (seeds === null) {
-      setErrors([{ key: "generate.images.seedOverflow", params: { seed: rawSeed, images, max: String(Number.MAX_SAFE_INTEGER) } }]);
-      return;
-    }
+    if (plan.shown !== null) flushSync(() => setSeed(plan.shown!));
+    const { seed: numericSeed, seeds } = plan;
     const denoise = retouchState.denoise ?? inpaint.denoise.default;
     const { slotsAtSubmit, targetAlbumIds } = castAtSubmit();
     const promptText = String(formData.get("prompt") ?? "");
@@ -1099,30 +1086,14 @@ export default function GeneratePanel({
       setErrors([{ key: "generate.variation.seed.overflow", params: { seed: variationSeed, images, max: String(variationSeedMax) } }]);
       return false;
     }
-    let rawSeed = String(formData.get("seed") ?? "");
     // With a variation every job keeps the first job's seed and varies its variation seed, so only one seed is drawn.
-    const drawn = seedMode === "random" ? Array.from({ length: variationActive ? 1 : images }, () => randomSeed()) : [];
-    if (seedMode === "random") {
-      rawSeed = String(drawn[0]);
-      flushSync(() => setSeed(rawSeed));
-    }
-
-    if (!/^[0-9]+$/.test(rawSeed)) {
-      setErrors([INVALID_SEED_NOTICE]);
+    const plan = planSeeds({ mode: seedMode, typed: String(formData.get("seed") ?? ""), images, keepFirst: variationActive, draw: randomSeed });
+    if ("error" in plan) {
+      setErrors([plan.error]);
       return false;
     }
-
-    const numericSeed = Number(rawSeed);
-    if (!Number.isSafeInteger(numericSeed) || numericSeed < 0) {
-      setErrors([INVALID_SEED_NOTICE]);
-      return false;
-    }
-    const seeds = variationActive ? Array.from({ length: images }, () => numericSeed)
-      : seedMode === "random" ? drawn : consecutiveSeeds(numericSeed, images);
-    if (seeds === null) {
-      setErrors([{ key: "generate.images.seedOverflow", params: { seed: rawSeed, images, max: String(Number.MAX_SAFE_INTEGER) } }]);
-      return false;
-    }
+    if (plan.shown !== null) flushSync(() => setSeed(plan.shown!));
+    const { seed: numericSeed, seeds } = plan;
     if (variationSeeds !== null && variationSeedMode === "random") {
       // Drawn after the checks that can stop the submit, so a refused one changes nothing in the form.
       for (let index = 0; index < images; index++) variationSeeds.push(randomSeed());
