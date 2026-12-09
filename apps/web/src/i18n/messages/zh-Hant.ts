@@ -34,6 +34,7 @@ export const zhHant: Catalog = {
   "queue.confirm.keep": "保留工作",
   "queue.confirm.delete": "取消並刪除",
   "queue.cancel.failed": "無法取消工作「{prompt}」（{preset}）：{error}",
+  "queue.readFailed": "無法讀取佇列：{error}",
   "queue.cancel.failedMore": {
     one: "另有 {count} 個",
     other: "另有 {count} 個",

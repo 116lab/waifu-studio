@@ -14,6 +14,8 @@ type QueueCancelOptions = Pick<
   mountedRef: RefObject<boolean>;
   /** The jobs the queue lists, oldest first. */
   jobs: Job[];
+  /** Why the last read of the queue failed, until a read succeeds. */
+  readFailure: Notice | null;
 };
 
 /**
@@ -21,7 +23,7 @@ type QueueCancelOptions = Pick<
  * it: the ticked jobs, the cancel of one job, the batch cancel and its confirmation and result.
  */
 export function useQueueCancel({
-  mountedRef, jobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
+  mountedRef, jobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
 }: QueueCancelOptions) {
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -67,6 +69,7 @@ export function useQueueCancel({
     batchConfirming: batchCancelIds !== null,
     batchRunning,
     batchNotice,
+    readFailure,
     // Read against the jobs now, so a line about a job that left while its request ran never shows.
     cancelFailures: cancelFailures.filter((failure) => jobs.some((job) => job.id === failure.jobId)).map((failure) => failure.notice),
   };

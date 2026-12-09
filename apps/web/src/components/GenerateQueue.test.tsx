@@ -392,7 +392,8 @@ describe("Generation queue", () => {
     await submit();
     await tick();
     expect(queue().textContent).toContain("Queue (0)");
-    expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Job no longer exists."]);
+    // The job is dropped without a message: the gallery is told, and nothing reaches the form or the queue's notice.
+    expect(target.querySelector('[role="alert"]')).toBeNull();
     // The gallery hears of it on the path cancellations use, so it drops the job's copy.
     expect(deleted).toEqual(["one"]);
     await tick(6000);
@@ -411,7 +412,10 @@ describe("Generation queue", () => {
   it("a failed mount restore shows one error and leaves the form usable", async () => {
     vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue restore unavailable."]));
     await render();
-    expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Queue restore unavailable."]);
+    // One line in the queue's notice, not in the form.
+    expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Could not read the queue: Queue restore unavailable."]);
+    expect(queue().querySelector('[role="alert"]')).not.toBeNull();
+    expect(target.querySelector('form [role="alert"]')).toBeNull();
     expect(button().disabled).toBe(false);
     expect(queue().textContent).toContain("Queue (0)");
     await tick(6000);
@@ -454,6 +458,32 @@ describe("Generation queue", () => {
     expect(target.querySelector('[role="alert"]')).not.toBeNull();
     expect(queue().textContent).toContain("Queue (2)");
     expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it("a failed read of the queue never replaces the form's error, shows one line in the queue, and goes with the next good read", async () => {
+    vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued")]);
+    vi.mocked(getJob).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await render();
+    await act(async () => {
+      const input = target.querySelector<HTMLInputElement>("#seed")!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "invalid");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await submit();
+    const formAlert = () => target.querySelector('form [role="alert"]')?.textContent;
+    const validation = formAlert();
+    expect(validation).toBeTruthy();
+    vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await tick();
+    await tick();
+    // The validation error is still the form's alone; the failed read is one line in the queue, however many ticks failed.
+    expect(formAlert()).toBe(validation);
+    expect([...queue().querySelectorAll('[role="alert"] > *')].map((line) => line.textContent))
+      .toEqual(["Could not read the queue: Queue unavailable."]);
+    vi.mocked(listJobs).mockResolvedValue([job("one", "queued")]);
+    await tick();
+    expect(queue().querySelector('[role="alert"]')).toBeNull();
+    expect(formAlert()).toBe(validation);
   });
 
   it("a pending restore cannot undo deletion and a settled job adds no form status", async () => {

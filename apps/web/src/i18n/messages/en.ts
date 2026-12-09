@@ -35,6 +35,7 @@ export const en = {
   "queue.confirm.keep": "Keep job",
   "queue.confirm.delete": "Cancel and delete",
   "queue.cancel.failed": "Could not cancel “{prompt}” ({preset}): {error}",
+  "queue.readFailed": "Could not read the queue: {error}",
   "queue.cancel.failedMore": {
     one: "and {count} more",
     other: "and {count} more",

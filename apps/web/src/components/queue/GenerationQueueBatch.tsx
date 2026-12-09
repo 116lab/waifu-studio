@@ -57,19 +57,22 @@ export function QueueBatchActions({ queue, fallback }: {
 export const FAILURES_SHOWN = 3;
 
 /**
- * The last batch's result, and under it a line for each job the api refused to cancel, a single cancel's or the
- * batch's, up to `FAILURES_SHOWN` and then “and N more”. With any failure the whole block is one red alert, since
- * the job is still queued and the user has to act; otherwise it is a polite live region. It stays mounted with the
- * queue, also while empty, so a result that appears in it is announced; a live region added with its text is often not.
+ * One line when the queue could not be read, then the last batch's result, and under it a line for each job the
+ * api refused to cancel, a single cancel's or the batch's, up to `FAILURES_SHOWN` and then “and N more”. With any
+ * failure the whole block is one red alert, since the user has to act; otherwise it is a polite live region. It
+ * stays mounted with the queue, also while empty, so a result that appears in it is announced; a live region
+ * added with its text is often not.
  */
 export function QueueBatchNotice({ queue, className }: { queue: GenerationQueueReport; className?: string }) {
   const { t } = useI18n();
   const failures = queue.cancelFailures;
-  const alert = failures.length > 0;
+  const readFailure = queue.readFailure;
+  const alert = failures.length > 0 || readFailure !== null;
   return (
     <Box aria-live={alert ? undefined : "polite"} aria-atomic="true" role={alert ? "alert" : undefined} className={className}>
       {queue.batchNotice === null ? null
         : <Text size="xs" c={alert ? "red" : undefined}>{formatNotice(t, queue.batchNotice)}</Text>}
+      {readFailure !== null && <Text size="xs" c="red">{formatNotice(t, readFailure)}</Text>}
       {failures.slice(0, FAILURES_SHOWN).map((failure, index) => (
         <Text key={index} size="xs" c="red">{formatNotice(t, failure)}</Text>
       ))}

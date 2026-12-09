@@ -14,6 +14,7 @@ export function queueReport(jobs: Job[], overrides: Partial<GenerationQueueRepor
     batchRunning: false,
     batchNotice: null,
     cancelFailures: [],
+    readFailure: null,
     ...overrides,
   };
 }

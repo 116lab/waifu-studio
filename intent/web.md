@@ -500,9 +500,15 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   Polling stops for terminal or deleted jobs and on unmount;
   pending responses cannot restore deleted jobs or settle jobs after unmount.
   A poll returning 404 removes the job from the queue, records its id
-  as deleted for the panel session, stops polling it, shows its error once and reports it as
+  as deleted for the panel session, stops polling it, shows no message and reports it as
   deleted on the path a cancellation uses, so the gallery drops its copy of the job.
-  This is a coordinator call, not an owner decision.
+  Any other failed read of the queue, a poll of a job or a read of the active list, shows one line in
+  the queue's popover, “Could not read the queue: {reason}” / 「無法讀取佇列：{reason}」, in the same
+  notice as the cancel results, as an alert; the next successful read clears it, and the Create form
+  never receives it, so it cannot replace a validation or submit error the user is reading. That the line shows in the popover, fits it, and that a form opened afterwards has no alert is measured by the browser check `apps/web/e2e/queue-read-failure.spec.ts` at 1440×900 with the panel closed and 390×844 by touch.
+  The 404 and read-failure rules are a coordinator call under the owner's 2026-11-18 rule that the
+  Create form only submits, not an owner decision; a poll that failed on a job already gone adds
+  nothing to the gallery's deleted report, which says it, and a message would only repeat it.
   A single shared timer with a per-job in-flight guard bounds requests and avoids
   duplicate callbacks or stale UI updates.
   A job the api no longer has is gone like a cancelled one; without the report the gallery kept its
@@ -521,6 +527,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > polls once per job per tick and settles each once while keeping the latest result`
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > skips overlapping reads and ignores pending responses after deletion and unmount`
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > removes a missing polled job once, reports it deleted as a cancellation does, and prevents a delayed restore from resurrecting it`
+  - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > a failed read of the queue never replaces the form's error, shows one line in the queue, and goes with the next good read`
   - vitest: `apps/web/src/App.test.tsx > App > a listed job the queue's poll finds gone leaves the badge's count, without a Refresh`
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > each tick reads the active list once and reads alone only the jobs it leaves out`
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > starts no read of the active list while the last one is still in flight`
@@ -530,7 +537,8 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   after the last job of each full page, and polls them; completed historical jobs are neither
   queued nor notified as new settlements. A page whose cursor job is gone, as a batch cancel
   deletes jobs, starts the read again from the first page, at most twice, and only that fresh
-  read counts; a job that a page boundary moved past while the pages load is kept once. A failed restore shows one panel error and leaves the form usable.
+  read counts; a job that a page boundary moved past while the pages load is kept once. A failed restore shows one line in the queue's popover (see the poll item), never in the
+  Create form, and leaves the form usable.
   This is a coordinator call, not an owner decision.
   The owner reported 「queue在ui最多顯示100」: restoring from the newest 100 jobs of every
   state left out each queued job older than them, so the strip, the badge and Cancel all queued
@@ -540,6 +548,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   showing part of the queue.
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > restores every active job page by page oldest first and polls them`
   - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > a failed mount restore shows one error and leaves the form usable`
+  - vitest: `apps/web/src/components/GenerateQueue.test.tsx > Generation queue > a failed read of the queue never replaces the form's error, shows one line in the queue, and goes with the next good read`
   - vitest: `apps/web/src/components/activeJobs.test.ts > listActiveJobs > reads after the last job of each full page until a short one`
   - vitest: `apps/web/src/components/activeJobs.test.ts > listActiveJobs > starts again from the first page when a cursor job is gone, and returns only the fresh read`
   - vitest: `apps/web/src/components/activeJobs.test.ts > listActiveJobs > keeps one copy of a job that a page boundary moved past while the pages load`

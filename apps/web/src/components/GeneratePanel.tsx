@@ -223,8 +223,8 @@ export default function GeneratePanel({
   };
   const mountedRef = useRef(false);
   const [errors, setErrors] = useState<Notice[]>([]);
-  const { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
-    mountedRef, setErrors, onJobSettled, onJobDeleted, onImageFiled,
+  const { activeJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
+    mountedRef, onJobSettled, onJobDeleted, onImageFiled,
   });
   const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
   const {
@@ -232,7 +232,7 @@ export default function GeneratePanel({
     setBatchNotice, batchOpenerRef, batchFallbackRef, batchFocusPending, queueHeadingRef, queueReport,
     forgetDeletedJob, cancelGeneration, closeBatchCancel, cancelBatch,
   } = useQueueCancel({
-    mountedRef, jobs: sortedActiveJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
+    mountedRef, jobs: sortedActiveJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
   });
 
   useLayoutEffect(() => {
@@ -243,7 +243,7 @@ export default function GeneratePanel({
   useEffect(() => {
     reportQueue?.(queueReport);
     // queueReport is rebuilt every render; these are what change it.
-  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures]);
+  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures, readFailure]);
   useEffect(() => () => reportQueue?.(null), [reportQueue]);
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [characterDrawerOpen, setCharacterDrawerOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { ApiError, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
 import { isTerminal, listActiveJobs } from "./activeJobs";
@@ -8,7 +8,6 @@ import { errorMessages } from "../requestError";
 type ActiveJobsOptions = {
   /** Whether the panel is mounted; the panel owns it, since its submit and restore read it too. */
   mountedRef: RefObject<boolean>;
-  setErrors: Dispatch<SetStateAction<Notice[]>>;
   onJobSettled?: (job: Job) => void;
   onJobDeleted?: (id: string) => void;
   onImageFiled?: (image: FiledImage) => void;
@@ -19,13 +18,29 @@ function sameQueuedJob(held: Job, read: Job): boolean {
   return held.state === read.state && held.updated_at === read.updated_at && held.preset === read.preset;
 }
 
+/** One line for a failed read, with the api's reasons joined as a cancel's are. */
+function readFailureNotice(error: unknown): Notice {
+  const reasons = errorMessages(error);
+  return { key: "queue.readFailed", params: { error: reasons.reduce((first, second) => ({ key: "apiError.joined", params: { first, second } })) } };
+}
+
 /**
  * The jobs the panel follows until they settle, which feed the top bar's queue popover, with the ids it
  * has been told are deleted. The api files a succeeded job's images to its albums; the panel only reports
- * each filed image, from the albums the job names.
+ * each filed image, from the albums the job names. A failed read of the queue is reported as `readFailure`, never
+ * to the Create form, which only submits; a job the api no longer has is dropped without a message.
  */
-export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDeleted, onImageFiled }: ActiveJobsOptions) {
+export function useActiveJobs({ mountedRef, onJobSettled, onJobDeleted, onImageFiled }: ActiveJobsOptions) {
   const [activeJobs, setActiveJobs] = useState<Job[]>([]);
+  // Why the last read of the queue failed, one line for the queue's popover, until a read succeeds.
+  const [readFailure, setReadFailureState] = useState<Notice | null>(null);
+  const readFailureRef = useRef<Notice | null>(null);
+  // Set only when it changes, so a read that finds nothing new still renders nothing.
+  function setReadFailure(next: Notice | null) {
+    if (readFailureRef.current === null && next === null) return;
+    readFailureRef.current = next;
+    setReadFailureState(next);
+  }
   const activeJobsRef = useRef(new Map<string, Job>());
   const deletedIds = useRef(new Set<string>());
   const settledCallback = useRef(onJobSettled);
@@ -38,6 +53,7 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
 
   /** Takes in one read of each job and publishes the list once, and only if a read changed it. */
   function receiveJobs(updates: readonly Job[]) {
+    setReadFailure(null);
     let changed = false;
     for (const updated of updates) if (takeJob(updated)) changed = true;
     if (changed) setActiveJobs([...activeJobsRef.current.values()]);
@@ -87,7 +103,7 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
       receiveJobs(jobs.filter((restored) => !isTerminal(restored.state) && !activeJobsRef.current.has(restored.id)
         && !settledJobIds.current.has(restored.id)));
     }).catch((error: unknown) => {
-      if (mounted) setErrors(errorMessages(error));
+      if (mounted) setReadFailure(readFailureNotice(error));
     }).finally(() => { restoring = false; });
     function poll(id: string) {
       if (inFlight.has(id)) return;
@@ -98,7 +114,7 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
         if (!mounted || deletedIds.current.has(id)) return;
         // A job gone from the api is reported as deleted, as a cancelled one is, so the gallery drops it too.
         if (error instanceof ApiError && error.status === 404) forgetDeletedJob(id);
-        setErrors(errorMessages(error));
+        else setReadFailure(readFailureNotice(error));
       }).finally(() => inFlight.delete(id));
     }
     // One read of the active list per tick updates every job it lists, so ComfyUI's queue is read once per
@@ -127,7 +143,7 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
         receiveJobs(reads);
         for (const id of heldIds) if (!listed.has(id) && activeJobsRef.current.has(id)) poll(id);
       }, (error: unknown) => {
-        if (mounted) setErrors(errorMessages(error));
+        if (mounted) setReadFailure(readFailureNotice(error));
       }).finally(() => { listing = false; });
     }, 2000);
     return () => {
@@ -137,5 +153,5 @@ export function useActiveJobs({ mountedRef, setErrors, onJobSettled, onJobDelete
     };
   }
 
-  return { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling };
+  return { activeJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling };
 }
