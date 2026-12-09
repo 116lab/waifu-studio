@@ -1,6 +1,12 @@
 import type { CreateJobRequest, Job } from "../../api/client";
-import type { Notice } from "../../i18n";
+import type { MessageKey, Notice } from "../../i18n";
 import type { PresetLoras } from "./repeatJob";
+
+/** The notice keys the form shows for a submit that cannot go out, here and where the submit is held back. */
+export const NO_MODEL_NOTICE: MessageKey = "generate.noModel.reason";
+export const DISABLED_IMG2IMG_PRESET_NOTICE: MessageKey = "generate.notice.disabledImg2img";
+export const DISABLED_LORA_PRESET_NOTICE: MessageKey = "generate.notice.disabledLora";
+export const NO_RETOUCH_NOTICE: MessageKey = "generate.notice.noRetouch";
 
 const VARIATION_INPUTS = ["variation_seed", "variation_strength"];
 
