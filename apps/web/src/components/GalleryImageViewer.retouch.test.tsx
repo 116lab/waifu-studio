@@ -109,7 +109,8 @@ describe("GalleryImageViewer Retouch when the selected preset cannot retouch", (
     expect(described.textContent).toBe(reason);
     expect(strip.contains(described)).toBe(true);
     expect(described.className).toContain("mantine-VisuallyHidden-root");
-    expect(Array.from(strip.children)).toEqual([strip.querySelector(".gallery-viewer__handle"), retouch, described]);
+    // The handle row's three icon actions (owner D7) come after them, and add no visible line.
+    expect(Array.from(strip.children)).toEqual([strip.querySelector(".gallery-viewer__handle"), retouch, described, strip.querySelector(".gallery-viewer__strip-actions")]);
     expect(retouch.getAttribute("title")).toBe(reason);
     expect(retouch.getAttribute("aria-disabled")).toBe("true");
     await act(async () => { retouch.click(); });

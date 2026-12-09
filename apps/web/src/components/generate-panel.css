@@ -176,7 +176,9 @@
   background-color: var(--mantine-color-default-hover);
 }
 
-@media (max-width: 28em) {
+/* One touch rule for the whole app: below 48em, without hover, or on a coarse pointer (D6). The generic
+   button, chip and field sizes are in theme.css under .ws-touch-targets; what is left here is the form's own. */
+@media (max-width: 47.999em), (hover: none), (pointer: coarse) {
   .generate-panel__tag-helpers {
     align-items: stretch;
   }
@@ -186,97 +188,36 @@
     max-width: 100%;
   }
 
-  .generate-panel__touch-targets .mantine-Group-root {
-    min-width: 0;
-  }
-
   .generate-panel__size-chips.mantine-Group-root {
     width: 100%;
     flex-wrap: wrap;
     justify-content: flex-start;
   }
 
-  .generate-panel__touch-targets .mantine-Tabs-root .mantine-Tabs-list {
-    min-width: 0;
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 28em), (hover: none), (pointer: coarse) {
-  .generate-panel__touch-targets .mantine-Group-root {
-    min-width: 0;
-  }
-
-  .generate-panel__touch-targets .mantine-Button-root {
-    max-width: 100%;
-    height: auto;
-    min-height: 36px;
-  }
-
-  .generate-panel__touch-targets .mantine-Button-root .mantine-Button-label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  .generate-panel__touch-targets [data-testid^="character-add-draft"].mantine-Button-root .mantine-Button-label {
+  .ws-touch-targets [data-testid^="character-add-draft"].mantine-Button-root .mantine-Button-label {
     overflow: hidden;
     overflow-wrap: normal;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .generate-panel__touch-targets .generate-panel__toggle.mantine-Button-root .mantine-Button-label > :first-child {
+  .ws-touch-targets .generate-panel__toggle.mantine-Button-root .mantine-Button-label > :first-child {
     overflow-wrap: normal;
     white-space: nowrap;
   }
 
-  .generate-panel__touch-targets .mantine-Select-root {
+  .ws-touch-targets .character-drawer__toggle.mantine-Button-root {
     min-width: 0;
   }
 
-  .generate-panel__touch-targets .character-drawer__toggle.mantine-Button-root {
-    min-width: 0;
-  }
-
-  .generate-panel__touch-targets .character-drawer__toggle.mantine-Button-root .mantine-Group-root > .mantine-Text-root {
+  .ws-touch-targets .character-drawer__toggle.mantine-Button-root .mantine-Group-root > .mantine-Text-root {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-
-  .generate-panel__touch-targets .mantine-SegmentedControl-root label {
-    display: flex;
-    min-height: 36px;
-    align-items: center;
-  }
-
-  .generate-panel__touch-targets .mantine-Tabs-root .mantine-Tabs-tab {
-    min-height: 36px;
-  }
-
-  .generate-panel__touch-targets .mantine-Pill-root {
-    min-height: 36px;
-  }
-
-  .generate-panel__touch-targets .mantine-Pill-root .mantine-Pill-label {
-    align-self: center;
-    line-height: 36px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .generate-panel__character-chip-name.mantine-Text-root {
     max-width: 12rem;
     overflow-wrap: anywhere;
-  }
-
-  .generate-panel__touch-targets .mantine-Pill-root .mantine-Pill-remove {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
   }
 
   .generate-panel__character-chip.mantine-Paper-root {

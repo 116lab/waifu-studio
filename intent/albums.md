@@ -243,7 +243,7 @@ subject: apps/web/src/components/Albums.test.tsx
   This is a coordinator call, not an owner decision.
   Inline errors let the user correct a name without losing their entry.
   - vitest: `apps/web/src/components/Albums.test.tsx > Albums > create validates trimmed names and retains 409 and 422 errors before retry`
-- Rename and delete refresh the album list, retain errors for retry, and delete requires confirmation saying “Delete album? Images stay in the gallery.” Deleting the album that is open returns to the Albums page.
+- Rename and delete refresh the album list, retain errors for retry, and delete requires confirmation titled “Delete album?” whose body says only “Images stay in the gallery.” (the owner dropped the repeated question from the body, 2026-12-10, 「相簿確認框內文改掉重複」) Deleting the album that is open returns to the Albums page. This dialog follows the app's confirm dialog: safe left focused, destructive right red (owner D2, 2026-12-08). Delete album is red, as it destroys the album.
   This is a coordinator call, not an owner decision.
   Confirmation explains that deleting a collection preserves the generated images.
   - vitest: `apps/web/src/components/Albums.test.tsx > Albums > rename refreshes counts and delete requires confirmation and preserves failures`

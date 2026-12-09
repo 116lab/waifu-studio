@@ -36,7 +36,7 @@ function queuedJob(n: number, overrides: Partial<Job> = {}): Job {
 
 function Probe() {
   const mountedRef = useRef(false);
-  const { activeJobs, startPolling } = useActiveJobs({ mountedRef, setErrors: () => undefined });
+  const { activeJobs, startPolling } = useActiveJobs({ mountedRef });
   renders += 1;
   latest = activeJobs;
   useEffect(() => startPolling(() => undefined), []);

@@ -64,10 +64,11 @@ subject: apps/web/src/api/client.ts
   Allowing users to refine tags, change seeds, or update bound albums keeps character cards maintainable.
   - vitest: `apps/web/src/components/character/CharacterDrawer.test.tsx > CharacterDrawer component > edits an existing character card and sends PATCH with callback notification`
 
-- Deleting a character card requires explicit modal confirmation and sends a DELETE request to securely purge the card.
+- Deleting a character card requires explicit modal confirmation and sends a DELETE request to securely purge the card. This dialog follows the app's confirm dialog: safe left focused, destructive right red (owner D2, 2026-12-08).
   This is a coordinator call, not an owner decision.
   Requiring confirmation prevents accidental deletion of cherished character identities.
   - vitest: `apps/web/src/components/character/CharacterDrawer.test.tsx > CharacterDrawer component > deletes a character card after confirmation and notifies callback`
+  - vitest: `apps/web/src/components/character/CharacterDrawer.test.tsx > CharacterDrawer component > announces a failed delete as an alert and keeps the card`
 
 - In Create and in Retouch the Characters section follows Model/preset, in Retouch after the Source & mask section, and stands above Prompt. With no card selected, the section is a header line with "(optional)", the 0/2 count and Add, over slots A and B as two empty rows, "A · empty" and "B · empty", in the bordered style of a filled slot; an empty slot has no action of its own while none is selected, and Add's accessible description keeps the explanation of what a second character unlocks reachable, and once the visible hint shows Add points at it, so the text is read once. After a card is selected, its slot holds the card, weight field and remove control, and the next empty slot offers an unsaved character, along with the hint about a second character and, with one card, what its weight and prompt box do. In Create mode a Blend or Side by side switch, a Swap A and B button and, beside them, a (?) that holds the hint for the chosen layout appear when both slots are filled, with the reason Side by side cannot be used, when it cannot, in sight under them; in Retouch, which has no layout control, the (?) stands beside Swap A and B, named “About Characters” / 「關於角色」. The (?) stays beside the control it explains at every width. The picker disables an unselected card when both slots are filled.
   This is a coordinator call, not an owner decision.

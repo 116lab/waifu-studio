@@ -200,10 +200,11 @@ subject: README.md
   The existing group update endpoint already supports changing the stored category field.
   - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector v2 > creates normalized categories, blocks overlong input, and PATCHes only category from the menu`
 
-- Bulk category moves patch groups sequentially, continue after individual failures, refetch at the end of each attempt, report the moved count and failed names, and allow retrying only failed groups. Empty custom source categories drop their pick-one override while the target setting remains in effect.
+- Bulk category moves patch groups sequentially, continue after individual failures, refetch at the end of each attempt, report the moved count and failed names, and allow retrying only failed groups. Empty custom source categories drop their pick-one override while the target setting remains in effect. The Move category dialog follows the app's confirm dialog: safe left focused, the confirm on the right in the primary colour, as it does not destroy anything (owner D2, 2026-12-08).
   This is a coordinator call, not an owner decision.
   Partial progress stays visible and retryable without overwriting the target category's behavior.
   - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector v2 > previews a merge, moves sequentially after a failure, refetches, retries, and keeps the target switch`
+  - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector v2 > blocks a move into the same category`
   - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector v2 > blocks a move into the same category`
 
 - Standard categories use their assigned Mantine theme colors; custom categories use a stable FNV-1a color choice from the approved theme palette. Red and gray are excluded for custom categories, and color is accompanied by category text and selected-state cues.
@@ -223,11 +224,12 @@ subject: README.md
   Collapsible sections preserve screen real estate on mobile and desktop viewports while keeping tag groups easily accessible.
   - vitest: `apps/web/src/components/tags/TagGroupSelector.test.tsx > TagGroupSelector > toggles collapse and expand of tag groups list`
 
-- Tag groups management modal supports CRUD creation, editing, and deletion with confirmation and actionable error formatting, and reports the current groups to the generate panel after each change so that an edited group applies its new tags and a deleted group applies nothing.
+- Tag groups management modal supports CRUD creation, editing, and deletion with confirmation and actionable error formatting, and reports the current groups to the generate panel after each change so that an edited group applies its new tags and a deleted group applies nothing. The delete confirmation follows the app's confirm dialog: safe left focused, destructive right red (owner D2, 2026-12-08).
   This is a coordinator call, not an owner decision.
   In-app tag management allows users to create custom style shortcuts, update tag bundles, and securely delete presets after explicit confirmation.
   - vitest: `apps/web/src/components/tags/TagGroupSelector.test.tsx > TagGroupSelector > manages tag groups: creates, edits, and deletes with confirmation`
   - vitest: `apps/web/src/components/tags/TagGroupSelector.test.tsx > TagGroupSelector > formats error messages via tagGroupError`
+  - vitest: `apps/web/src/components/tags/TagGroupSelector.test.tsx > TagGroupSelector > manages tag groups: creates, edits, and deletes with confirmation`
 
 - The tag group selector (its header and counts, the Style and Negative tabs, the category headings, the group headings with their entry counts, the pick one and stackable badges, the Selected list with its Ungrouped fallback, the description line, the filter, the category filter, Clear filters, Collapse all and Expand all, the empty states, each entry's tooltip and the pack badge, and the search with its label, its options' kind badges and its lines for no match and for more matches), the management modal, the categories modal, the Change category menu, the move dialog and the delete confirmation take every built-in string from the en and zh-Hant catalogs. The nine standard categories are shown by their name in the active language (畫風, 光影, 構圖, 畫質, 人體結構, 一般, 場景, 服裝, 姿勢) wherever the value comes from, a database group, a pack module or the form's default, and stored by their value as before; the form's category field shows that name too. Any other category, typed by a user or supplied by a pack, is shown as stored. Group names, group headings and labels, descriptions, tags and pack titles are shown as the user or the pack gave them, and “Saved as” shows the value that is stored. English names one group in the singular in the move dialog (“Move 1 group”).
   The owner approved a plan that translates the screens one by one, with the characters, the palette and the tags after Models and System, and answered 「y」 to never translating user data such as tag group names and tags or the prompt-pack entries supplied by files.

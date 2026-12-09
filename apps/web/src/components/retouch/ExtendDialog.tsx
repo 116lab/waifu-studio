@@ -261,6 +261,7 @@ export function ExtendDialog({ opened, sourceUrl, maskExists, onApply, onClose }
       closeButtonProps={{ "aria-label": t("common.close") }}
       transitionProps={{ duration: 0 }}
       size="lg"
+      classNames={{ root: "ws-touch-targets" }}
     >
       <Stack gap="sm" className="retouch-extend">
         <SegmentedControl

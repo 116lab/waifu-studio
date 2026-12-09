@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Autocomplete, Button, Group, Modal, Stack, Text } from "@mantine/core";
+import { Autocomplete, Button, Stack, Text } from "@mantine/core";
 import type { TagGroup } from "../../api/client";
 import { knownCategories } from "./TagGroupCategoriesModal";
 import { useI18n } from "../../i18n";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { categoryKey, categoryName, resolveShownCategory, type CategoryNamer } from "./tagGroupCategories";
 
 // Stands in for the category name in a message, so the name can be shown in bold wherever the language puts it.
@@ -58,56 +59,47 @@ export function TagGroupMoveDialog({
   };
 
   return (
-    <Modal opened={opened} onClose={resetAndClose} title={t("tagGroups.move.title")} size="sm" closeOnClickOutside={!busy} closeOnEscape={!busy}>
-      <Stack gap="sm">
-        <Text size="sm">{withStrong(t("tagGroups.move.from", { category: STRONG, count: sourceGroups.length }), source ? shownCategory(source) : "")}</Text>
-        <Autocomplete
-          label={t("tagGroups.move.target")}
-          placeholder={t("tagGroups.move.targetPlaceholder")}
-          data={Array.from(new Set(known.map((category) => shownCategory(category.value))))}
-          value={targetInput}
-          onChange={setTargetInput}
-          error={targetInput && !resolution.valid ? t("tagGroups.error.categoryLength") : undefined}
-          data-testid="input-move-category-target"
-        />
-        {targetInput.trim() && resolution.valid && (
-          <Text size="xs" c="dimmed" data-testid="move-category-saved-as">{t("tagGroups.form.savedAs", { value: target })}</Text>
-        )}
-          {validTarget && !attempted && (
-          <Text size="sm" data-testid="move-category-preview">
-            {[
-              t("tagGroups.move.preview", { count: sourceGroups.length, category: shownCategory(target) }),
-              ...(merging ? [t("tagGroups.move.merge")] : []),
-              t(isPickOne(target) ? "tagGroups.move.pickOneOn" : "tagGroups.move.pickOneOff"),
-            ].join(t("common.sentenceSeparator"))}
-          </Text>
-        )}
-        {source && targetInput.trim() && categoryKey(source) === categoryKey(target) && (
-          <Text size="xs" c="red">{t("tagGroups.move.sameCategory")}</Text>
-        )}
-        {attempted && (
-          <Stack gap="xs" data-testid="move-category-result">
-            <Text size="sm">{t("tagGroups.move.result", { moved, total })}</Text>
-            {failures.length > 0 && <>
-              <Text size="sm">{t("tagGroups.move.failed", { names: failures.map((group) => group.name).join(t("common.listSeparator")) })}</Text>
-              <Button size="xs" variant="light" disabled={busy || !validTarget} onClick={() => source && onMove(source, target, failures)} data-testid="btn-retry-failed-moves">
-                {t("tagGroups.move.retry")}
-              </Button>
-            </>}
-          </Stack>
-        )}
-        <Group justify="flex-end">
-          <Button variant="default" onClick={resetAndClose} disabled={busy}>{t("common.cancel")}</Button>
-          {!attempted && <Button
-              onClick={() => source && onMove(source, target, sourceGroups)}
-              disabled={!validTarget || sourceGroups.length === 0 || busy}
-              loading={busy}
-              data-testid="btn-confirm-move-category"
-            >
-              {t("tagGroups.move.confirm", { count: sourceGroups.length })}
-            </Button>}
-        </Group>
-      </Stack>
-    </Modal>
+    <ConfirmDialog opened={opened} onClose={resetAndClose} busy={busy} confirmHidden={attempted} confirmColor="primary"
+      title={t("tagGroups.move.title")} modalProps={{ size: "sm" }}
+      body={withStrong(t("tagGroups.move.from", { category: STRONG, count: sourceGroups.length }), source ? shownCategory(source) : "")}
+      confirmLabel={t("tagGroups.move.confirm", { count: sourceGroups.length })}
+      confirmDisabled={!validTarget || sourceGroups.length === 0}
+      confirmTestId="btn-confirm-move-category" onConfirm={() => { if (source) onMove(source, target, sourceGroups); }}>
+      <Autocomplete
+        label={t("tagGroups.move.target")}
+        placeholder={t("tagGroups.move.targetPlaceholder")}
+        data={Array.from(new Set(known.map((category) => shownCategory(category.value))))}
+        value={targetInput}
+        onChange={setTargetInput}
+        error={targetInput && !resolution.valid ? t("tagGroups.error.categoryLength") : undefined}
+        data-testid="input-move-category-target"
+      />
+      {targetInput.trim() && resolution.valid && (
+        <Text size="xs" c="dimmed" data-testid="move-category-saved-as">{t("tagGroups.form.savedAs", { value: target })}</Text>
+      )}
+      {validTarget && !attempted && (
+        <Text size="sm" data-testid="move-category-preview">
+          {[
+            t("tagGroups.move.preview", { count: sourceGroups.length, category: shownCategory(target) }),
+            ...(merging ? [t("tagGroups.move.merge")] : []),
+            t(isPickOne(target) ? "tagGroups.move.pickOneOn" : "tagGroups.move.pickOneOff"),
+          ].join(t("common.sentenceSeparator"))}
+        </Text>
+      )}
+      {source && targetInput.trim() && categoryKey(source) === categoryKey(target) && (
+        <Text size="xs" c="red">{t("tagGroups.move.sameCategory")}</Text>
+      )}
+      {attempted && (
+        <Stack gap="xs" data-testid="move-category-result">
+          <Text size="sm">{t("tagGroups.move.result", { moved, total })}</Text>
+          {failures.length > 0 && <>
+            <Text size="sm">{t("tagGroups.move.failed", { names: failures.map((group) => group.name).join(t("common.listSeparator")) })}</Text>
+            <Button size="xs" variant="light" disabled={busy || !validTarget} onClick={() => source && onMove(source, target, failures)} data-testid="btn-retry-failed-moves">
+              {t("tagGroups.move.retry")}
+            </Button>
+          </>}
+        </Stack>
+      )}
+    </ConfirmDialog>
   );
 }

@@ -9,6 +9,7 @@ import { openCreatePanel } from "./createPanelTestKit";
 import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { AppProviders } from "../theme";
 import { LOCALE_STORAGE_KEY } from "../i18n";
+import { expectConfirmLayout } from "./confirmDialogTestKit";
 
 vi.mock("../api/client", async (original) => ({
   ...await original<typeof import("../api/client")>(),
@@ -55,8 +56,9 @@ function job(id: string, state: Job["state"], overrides: Partial<Job> = {}): Job
 }
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
 }
 // The jobs the gallery has deleted, as the app passes them: a log that only grows, kept for one test.
 let deletedLog: JobLog<string> = EMPTY_LOG;
@@ -132,6 +134,7 @@ describe("Generation queue", () => {
     await click("Cancel generation");
     expect(document.body.textContent).toContain("Cancel this job? It will be deleted.");
     expect(document.body.querySelector('[role="dialog"] button[aria-label="Close"]')).not.toBeNull();
+    expectConfirmLayout(document.body.querySelector<HTMLElement>('[role="dialog"]'), { safe: "Keep job", confirm: "Cancel and delete", destructive: true });
     await click("Keep job");
     expect(deleteJob).not.toHaveBeenCalled();
     await tick();
@@ -392,7 +395,8 @@ describe("Generation queue", () => {
     await submit();
     await tick();
     expect(queue().textContent).toContain("Queue (0)");
-    expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Job no longer exists."]);
+    // The job is dropped without a message: the gallery is told, and nothing reaches the form or the queue's notice.
+    expect(target.querySelector('[role="alert"]')).toBeNull();
     // The gallery hears of it on the path cancellations use, so it drops the job's copy.
     expect(deleted).toEqual(["one"]);
     await tick(6000);
@@ -411,19 +415,29 @@ describe("Generation queue", () => {
   it("a failed mount restore shows one error and leaves the form usable", async () => {
     vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue restore unavailable."]));
     await render();
-    expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Queue restore unavailable."]);
+    // One line in the queue's notice, not in the form.
+    expect([...target.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)).toEqual(["Could not read the queue: Queue restore unavailable."]);
+    expect(queue().querySelector('[role="alert"]')).not.toBeNull();
+    expect(target.querySelector('form [role="alert"]')).toBeNull();
     expect(button().disabled).toBe(false);
     expect(queue().textContent).toContain("Queue (0)");
+    // The restore is tried again on each tick, with the same line meanwhile and no read of a job nobody holds.
     await tick(6000);
-    expect(listJobs).toHaveBeenCalledTimes(1);
+    expect(listJobs).toHaveBeenCalledTimes(1 + 3);
     expect(getJob).not.toHaveBeenCalled();
     expect(target.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    // A job submitted meanwhile is read on its own, and the line stays until the list reads.
     vi.mocked(createJob).mockResolvedValueOnce(job("one", "queued"));
     await submit();
     expect(createJob).toHaveBeenCalledTimes(1);
     expect(queue().textContent).toContain("Queue (1)");
-    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(target.querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(button().disabled).toBe(false);
+    vi.mocked(listJobs).mockResolvedValue([job("one", "queued"), job("two", "queued")]);
+    vi.mocked(getJob).mockResolvedValue(job("one", "queued"));
+    await tick();
+    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(queue().textContent).toContain("Queue (2)");
   });
 
   it("polling keeps job state in the queue, not the form, and invalid seeds still block submission", async () => {
@@ -454,6 +468,32 @@ describe("Generation queue", () => {
     expect(target.querySelector('[role="alert"]')).not.toBeNull();
     expect(queue().textContent).toContain("Queue (2)");
     expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it("a failed read of the queue never replaces the form's error, shows one line in the queue, and goes with the next good read", async () => {
+    vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued")]);
+    vi.mocked(getJob).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await render();
+    await act(async () => {
+      const input = target.querySelector<HTMLInputElement>("#seed")!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "invalid");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await submit();
+    const formAlert = () => target.querySelector('form [role="alert"]')?.textContent;
+    const validation = formAlert();
+    expect(validation).toBeTruthy();
+    vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await tick();
+    await tick();
+    // The validation error is still the form's alone; the failed read is one line in the queue, however many ticks failed.
+    expect(formAlert()).toBe(validation);
+    expect([...queue().querySelectorAll('[role="alert"] > *')].map((line) => line.textContent))
+      .toEqual(["Could not read the queue: Queue unavailable."]);
+    vi.mocked(listJobs).mockResolvedValue([job("one", "queued")]);
+    await tick();
+    expect(queue().querySelector('[role="alert"]')).toBeNull();
+    expect(formAlert()).toBe(validation);
   });
 
   it("a pending restore cannot undo deletion and a settled job adds no form status", async () => {
@@ -537,6 +577,108 @@ function pollStates(states: Map<string, Job>) {
   });
 }
 
+async function renderLayout() {
+  openCreatePanel();
+  await act(async () => {
+    root.render(<AppProviders><Layout gallery={<div data-testid="gallery" />}>
+      <GeneratePanel onJobSettled={settled} />
+    </Layout></AppProviders>);
+  });
+  await act(async () => { await Promise.resolve(); });
+}
+
+describe("Generation queue that cannot be read", () => {
+  it("keeps one failure per source: a good list read does not clear a job's own failure, and the same failure leaves the line untouched across polls", async () => {
+    // As in the browser: the list read works every tick, and the unlisted job's own request answers later, with a 500.
+    // The answer comes in a step of its own, as a network answer does, so a line that a good list read had taken away
+    // would be drawn again by it, and the notice would be seen to change.
+    vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued"), job("two", "queued")]).mockResolvedValue([job("two", "queued")]);
+    const pending: ReturnType<typeof deferred<Job>>[] = [];
+    vi.mocked(getJob).mockImplementation(() => { const answer = deferred<Job>(); pending.push(answer); return answer.promise; });
+    const answerWithFailure = async () => {
+      const answers = pending.splice(0);
+      await act(async () => { answers.forEach((answer) => answer.reject(new ApiError(500, ["History unavailable."]))); });
+    };
+    await renderLayout();
+    await act(async () => badge().click());
+    const line = () => notice().textContent;
+    await tick();
+    await answerWithFailure();
+    expect(line()).toBe("Could not read the queue: History unavailable.");
+    expect(notice().getAttribute("role")).toBe("alert");
+    // Several more polls: nothing in the notice moves, the alert element included.
+    const alertText = notice().firstChild;
+    const changes: MutationRecord[] = [];
+    const watcher = new MutationObserver((records) => changes.push(...records));
+    watcher.observe(notice(), { subtree: true, childList: true, characterData: true, attributes: true });
+    for (let poll = 0; poll < 3; poll += 1) {
+      await tick();
+      expect(line(), `after the list read of poll ${poll + 1}`).toBe("Could not read the queue: History unavailable.");
+      await answerWithFailure();
+    }
+    watcher.takeRecords().forEach((record) => changes.push(record));
+    watcher.disconnect();
+    expect(changes).toEqual([]);
+    expect(notice().firstChild).toBe(alertText);
+    expect(line()).toBe("Could not read the queue: History unavailable.");
+    expect(vi.mocked(getJob).mock.calls.length).toBeGreaterThanOrEqual(4);
+    // The job's own read working is what clears it.
+    await tick();
+    const answers = pending.splice(0);
+    await act(async () => { answers.forEach((answer) => answer.resolve(job("one", "running"))); });
+    expect(line()).toBe("");
+    expect(notice().getAttribute("role")).toBeNull();
+  });
+
+  it("a job's failed read goes with the job when it leaves the queue", async () => {
+    vi.mocked(listJobs).mockResolvedValueOnce([job("one", "queued"), job("two", "queued")]).mockResolvedValue([job("two", "queued")]);
+    vi.mocked(getJob).mockRejectedValue(new ApiError(500, ["History unavailable."]));
+    await renderLayout();
+    await act(async () => badge().click());
+    await tick();
+    expect(notice().textContent).toContain("History unavailable.");
+    vi.mocked(getJob).mockRejectedValue(new ApiError(404, ["Job no longer exists."]));
+    await tick();
+    expect(notice().textContent).toBe("");
+    expect(badge().getAttribute("aria-label")).toBe("Generation queue: 1 active job");
+  });
+
+  it("while the restore fails the badge says the queue could not be read, the popover does not claim nothing is generating, and a restore that works takes it all away", async () => {
+    vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await renderLayout();
+    expect(badge().getAttribute("aria-label")).toBe("Generation queue: could not be read");
+    expect(badge().hasAttribute("data-unreadable")).toBe(true);
+    expect(badge().getAttribute("data-variant")).toBe("light");
+    expect(badge().style.getPropertyValue("--button-bg")).toContain("red");
+    // The popover is not opened for it.
+    expect(badge().getAttribute("aria-expanded")).toBe("false");
+    expect(popover() ?? null).toBeNull();
+    await act(async () => badge().click());
+    await vi.waitFor(() => expect(popover()).not.toBeNull());
+    expect(popover().textContent).toContain("Could not read the queue: Queue unavailable.");
+    expect(popover().textContent).not.toContain("Nothing is generating");
+    await tick(); await tick();
+    expect(listJobs).toHaveBeenCalledTimes(3);
+    vi.mocked(listJobs).mockResolvedValue([job("one", "queued"), job("two", "queued")]);
+    vi.mocked(getJob).mockImplementation(async (id) => job(id, "queued"));
+    await tick();
+    expect(badge().hasAttribute("data-unreadable")).toBe(false);
+    expect(badge().getAttribute("aria-label")).toBe("Generation queue: 2 active jobs");
+    expect(popover().textContent).not.toContain("Could not read the queue");
+  });
+
+  it("the badge reads in Traditional Chinese", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    vi.mocked(listJobs).mockRejectedValue(new ApiError(503, ["Queue unavailable."]));
+    await renderLayout();
+    expect(badge().getAttribute("aria-label")).toBe("生成佇列：無法讀取");
+    await act(async () => badge().click());
+    await vi.waitFor(() => expect(popover()).not.toBeNull());
+    expect(popover().textContent).toContain("無法讀取佇列：Queue unavailable.");
+    expect(popover().textContent).not.toContain("目前沒有生成中的工作");
+  });
+});
+
 describe("Generation queue batch cancel", () => {
   it("in the badge's popover every job is listed, queued rows have a checkbox named by their prompt, and the running row's column stays empty", async () => {
     const jobs = [ordered("run", 0, "running"), ordered("a", 1), ordered("b", 2), ordered("c", 3)];
@@ -609,6 +751,7 @@ describe("Generation queue batch cancel", () => {
     await press("Cancel selected (2)");
     expect(batchDialog()?.textContent).toContain("Cancel 2 queued jobs? They will be deleted.");
     expect(batchDialog()?.querySelector('button[aria-label="Close"]')).not.toBeNull();
+    expectConfirmLayout(batchDialog(), { safe: "Keep jobs", confirm: "Cancel and delete", destructive: true });
     // The confirmation lies above the popover, which stays open beneath it.
     const modalLayer = Number((batchDialog()!.closest<HTMLElement>(".mantine-Modal-root")!).style.getPropertyValue("--mb-z-index"));
     expect(modalLayer).toBeGreaterThan(Number(popover().style.zIndex));

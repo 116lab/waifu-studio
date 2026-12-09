@@ -10,6 +10,7 @@ import {
 import { ApiError, type TagGroup } from "../../api/client";
 import { formatNotice } from "../../i18n";
 import { createTranslator } from "../../i18n/translate";
+import { expectConfirmLayout } from "../confirmDialogTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   configurable: true,
@@ -468,6 +469,7 @@ describe("TagGroupSelector", () => {
       '[data-testid="btn-confirm-delete-tag-group"]',
     ) as HTMLButtonElement;
     expect(confirmDeleteBtn).not.toBeNull();
+    expectConfirmLayout(confirmDeleteBtn.closest<HTMLElement>('[role="dialog"]'), { safe: "Cancel", confirm: "Delete", destructive: true });
 
     // 4a. Simulate delete failure: verify error alert rendered in confirmation modal and modal stays open
     let failDelete = true;

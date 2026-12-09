@@ -246,6 +246,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
       position="right"
       closeButtonProps={{ "aria-label": t("common.close") }}
       size="lg"
+      classNames={{ root: "ws-touch-targets" }}
       transitionProps={{ duration: 0 }}
       data-testid="reverse-tags-drawer"
     >

@@ -44,6 +44,7 @@ import { useUndoToast } from "./useUndoToast";
 import { useGalleryTrashActions, type ActionScope } from "./useGalleryTrashActions";
 import { FavoritesStarter, GalleryErrorList, GallerySelectionBar, TrashHeader } from "./GalleryViewParts";
 import { BriefNotice, LoadMoreButton, undoToastText, type TrashToast } from "./galleryNotices";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { StatusBlock } from "./ui/StatusBlock";
 import ThumbnailImage from "./ThumbnailImage";
 
@@ -1956,14 +1957,10 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
         setCreateAlbumRequest(value => value + 1);
       }}
       onClose={() => { setSelectionPicker(null); setTriggerFocusRequest(value => value + 1); }} />
-    <Modal opened={confirmation !== null} onClose={cancelConfirmation} closeButtonProps={{ "aria-label": t("common.close") }}
-      title={confirmation?.kind === "empty" ? t("trash.confirm.emptyTitle") : t("trash.confirm.deleteTitle", { count: confirmation?.count ?? 0 })} centered transitionProps={{ duration: 0 }}>
-      <Stack><Text>{t("trash.confirm.body", { count: confirmation?.count ?? 0 })}</Text>
-        <Group justify="flex-end"><Button variant="default" disabled={busy} onClick={cancelConfirmation}>{t("common.cancel")}</Button>
-          <Button color="red" disabled={busy || confirmation === null || confirmation.count === 0} onClick={() => void confirmPermanentAction()}>
-            {t("trash.confirm.delete", { count: confirmation?.count ?? 0 })}
-          </Button></Group>
-      </Stack>
-    </Modal>
+    <ConfirmDialog opened={confirmation !== null} onClose={cancelConfirmation} busy={busy}
+      title={confirmation?.kind === "empty" ? t("trash.confirm.emptyTitle") : t("trash.confirm.deleteTitle", { count: confirmation?.count ?? 0 })}
+      body={t("trash.confirm.body", { count: confirmation?.count ?? 0 })} confirmColor="red"
+      confirmLabel={t("trash.confirm.delete", { count: confirmation?.count ?? 0 })}
+      confirmDisabled={confirmation === null || confirmation.count === 0} onConfirm={confirmPermanentAction} />
   </Box>;
 }

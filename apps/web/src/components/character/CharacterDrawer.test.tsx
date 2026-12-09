@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../../theme";
 import CharacterDrawer from "./CharacterDrawer";
 import type { Album, CharacterCard } from "../../api/client";
+import { expectConfirmLayout } from "../confirmDialogTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   configurable: true,
@@ -657,6 +658,7 @@ describe("CharacterDrawer component", () => {
       (document.querySelector('[data-testid="btn-delete-character-char-1"]') as HTMLButtonElement).click();
       await flush();
     });
+    expectConfirmLayout(document.querySelector<HTMLElement>('[data-testid="btn-confirm-delete-character"]')!.closest<HTMLElement>('[role="dialog"]'), { safe: "Cancel", confirm: "Delete", destructive: true });
     await act(async () => {
       (document.querySelector('[data-testid="btn-confirm-delete-character"]') as HTMLButtonElement).click();
       await flush();

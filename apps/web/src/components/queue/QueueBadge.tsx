@@ -136,6 +136,9 @@ export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | 
   const focusedRef = useRef<HTMLElement | null>(null);
   const jobs = queue?.jobs ?? [];
   const count = jobs.length;
+  // While the queue cannot be read, the badge says so, since the jobs it counts may not be all there are; the
+  // popover is not opened for it, as a connection that comes and goes would open it on every failure.
+  const unreadable = queue?.readFailure != null;
   const batchConfirming = queue?.batchConfirming ?? false;
   // A touch screen: no hover or a coarse primary pointer, the query the gallery tiles' controls use, so
   // the popover and the tiles agree on what a touch screen is.
@@ -218,10 +221,11 @@ export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | 
     <Popover opened={opened} onChange={setOpened} onExitTransitionEnd={restoreBadgeFocusIfLost}
       position="bottom-end" width={360} shadow="md" trapFocus returnFocus={false} withArrow closeOnClickOutside={!batchConfirming}>
       <Popover.Target>
-        <Button ref={badgeRef} size="sm" variant={count > 0 ? "light" : "subtle"} color={count > 0 ? undefined : "gray"}
+        <Button ref={badgeRef} size="sm" variant={count > 0 || unreadable ? "light" : "subtle"}
+          color={unreadable ? "red" : count > 0 ? undefined : "gray"}
           leftSection={<IconStack2 size={18} aria-hidden="true" />}
-          aria-label={count > 0 ? t("queue.badge.active", { count }) : t("queue.badge.idle")}
-          data-testid="queue-badge" data-active={count > 0 || undefined}
+          aria-label={unreadable ? t("queue.badge.unreadable") : count > 0 ? t("queue.badge.active", { count }) : t("queue.badge.idle")}
+          data-testid="queue-badge" data-active={count > 0 || undefined} data-unreadable={unreadable || undefined}
           onClick={() => setOpened((current) => !current)}>
           {count}
         </Button>
@@ -234,7 +238,7 @@ export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | 
           <Text ref={titleRef} fw={600} id={titleId} tabIndex={-1} data-autofocus className="studio-queue-popover__title">
             {t("queue.popover.title")}
           </Text>
-          {count === 0 && <Text size="sm" c="dimmed">{t("queue.popover.empty")}</Text>}
+          {count === 0 && !unreadable && <Text size="sm" c="dimmed">{t("queue.popover.empty")}</Text>}
           {queue !== null && (
             <>
               <QueueBatchActions queue={queue} fallback={() => [titleRef.current]} />

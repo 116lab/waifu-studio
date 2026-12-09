@@ -32,6 +32,8 @@ export interface GenerationQueueReport {
    * has left the queue. A new one opens the top bar's popover, so it is seen with the form shut.
    */
   cancelFailures: readonly Notice[];
+  /** Why the last read of the queue (the restore, the list or a job's poll) failed, until a read succeeds; never shown in the Create form. */
+  readFailure: Notice | null;
 }
 
 /** The jobs still queued, oldest first, and those of them ticked: what the batch counts and sends. */

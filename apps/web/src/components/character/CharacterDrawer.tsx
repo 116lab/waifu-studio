@@ -5,6 +5,7 @@ import { CHARACTER_SLOT_COUNT } from "./slots";
 import { formatNotice, useI18n, type Notice } from "../../i18n";
 import { requestError } from "../requestError";
 import { MoePalette } from "../palette/MoePalette";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import {
   Badge,
   Button,
@@ -344,7 +345,7 @@ export default function CharacterDrawer({
         transitionProps={{ duration: 0 }}
         closeButtonProps={{ "aria-label": t("common.close") }}
         data-testid="character-drawer"
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
       >
         <Stack gap="md" style={{ height: "calc(100vh - 80px)" }}>
           <Button
@@ -514,9 +515,9 @@ export default function CharacterDrawer({
         </Stack>
       </Drawer>
 
-      {/* Create / Edit / Delete Modal */}
+      {/* Create / Edit Modal; the delete confirmation follows it */}
       <Modal
-        opened={modalState !== null}
+        opened={modalState !== null && modalState.mode !== "delete"}
         onClose={() => !modalBusy && cancelModal()}
         withCloseButton={!modalBusy}
         closeOnClickOutside={!modalBusy}
@@ -526,157 +527,136 @@ export default function CharacterDrawer({
             ? t("character.modal.new")
             : modalState?.mode === "edit"
               ? t("character.modal.edit")
-              : modalState?.mode === "draft"
-                ? t("character.unsaved")
-                : t("character.modal.delete")
+              : t("character.unsaved")
         }
-        size={modalState?.mode === "delete" ? "md" : "lg"}
+        size="lg"
         transitionProps={{ duration: 0 }}
         data-testid="character-modal"
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
       >
-        {modalState?.mode === "delete" ? (
-          <Stack gap="md">
-            <Text size="sm">
-              {t("character.deleteBody", { name: modalState.character?.name ?? "" })}
-            </Text>
-            {modalError && <Text c="red" size="xs" role="alert">{formatNotice(t, modalError)}</Text>}
-            <Group justify="flex-end" gap="sm">
-              <Button
-                variant="default"
-                onClick={cancelModal}
-                disabled={modalBusy}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                color="red"
-                onClick={handleSave}
-                loading={modalBusy}
-                data-testid="btn-confirm-delete-character"
-              >
-                {t("common.delete")}
-              </Button>
-            </Group>
+        <Stack gap="sm">
+          <TextInput
+            label={t("character.name")}
+            placeholder={modalState?.mode === "draft" ? t("character.unsaved") : t("character.namePlaceholder")}
+            description={modalState?.mode === "draft" ? t("character.nameOptional") : undefined}
+            required={modalState?.mode !== "draft"}
+            value={formName}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setFormName(e.currentTarget.value)}
+            disabled={modalBusy}
+            data-testid="input-character-name"
+          />
+          <Textarea
+            label={t("character.tags")}
+            description={modalState?.mode === "create"
+              ? t("character.tagsFromPrompt", { marker: CHARACTERS_MARKER })
+              : modalState?.mode === "draft"
+                ? t("character.tagsDraft")
+                : undefined}
+            placeholder={t("character.tagsPlaceholder", { tags: TAGS_EXAMPLE })}
+            minRows={3}
+            value={formPromptTags}
+            onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setFormPromptTags(e.currentTarget.value)}
+            disabled={modalBusy}
+            data-testid="input-character-prompt"
+          />
+          <Stack gap={4} data-testid="character-palette">
+            <Text size="sm" fw={500}>{t("character.attributes")}</Text>
+            <Text size="xs" c="dimmed">{t("character.attributesHint")}</Text>
+            {modalState?.mode !== undefined && (
+              <MoePalette prompt={formPromptTags} onChange={setFormPromptTags} embedded />
+            )}
           </Stack>
-        ) : (
-          <Stack gap="sm">
-            <TextInput
-              label={t("character.name")}
-              placeholder={modalState?.mode === "draft" ? t("character.unsaved") : t("character.namePlaceholder")}
-              description={modalState?.mode === "draft" ? t("character.nameOptional") : undefined}
-              required={modalState?.mode !== "draft"}
-              value={formName}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setFormName(e.currentTarget.value)}
-              disabled={modalBusy}
-              data-testid="input-character-name"
-            />
-            <Textarea
-              label={t("character.tags")}
-              description={modalState?.mode === "create"
-                ? t("character.tagsFromPrompt", { marker: CHARACTERS_MARKER })
-                : modalState?.mode === "draft"
-                  ? t("character.tagsDraft")
-                  : undefined}
-              placeholder={t("character.tagsPlaceholder", { tags: TAGS_EXAMPLE })}
-              minRows={3}
-              value={formPromptTags}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setFormPromptTags(e.currentTarget.value)}
-              disabled={modalBusy}
-              data-testid="input-character-prompt"
-            />
-            <Stack gap={4} data-testid="character-palette">
-              <Text size="sm" fw={500}>{t("character.attributes")}</Text>
-              <Text size="xs" c="dimmed">{t("character.attributesHint")}</Text>
-              {modalState?.mode !== undefined && (
-                <MoePalette prompt={formPromptTags} onChange={setFormPromptTags} embedded />
-              )}
-            </Stack>
-            {modalState?.mode !== "draft" && (
-              <>
-                <TextInput
-                  label={t("character.seed")}
-                  placeholder={t("character.seedPlaceholder")}
-                  value={formSeed}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setFormSeed(e.currentTarget.value)}
-                  disabled={modalBusy}
-                  data-testid="input-character-seed"
-                />
-                <Select
-                  label={t("character.preset")}
-                  placeholder={t("character.presetPlaceholder")}
-                  clearable
-                  searchable
-                  comboboxProps={{ floatingStrategy: "fixed" }}
-                  value={formPreset || null}
-                  onChange={(val: string | null) => setFormPreset(val ?? "")}
-                  data={presets.map((p) => ({ value: p.name, label: p.name }))}
-                  disabled={modalBusy}
-                  data-testid="input-character-preset"
-                />
-                <Select
-                  label={t("character.album")}
-                  placeholder={t("character.albumPlaceholder")}
-                  clearable
-                  searchable
-                  comboboxProps={{ floatingStrategy: "fixed" }}
-                  value={formAlbumId || null}
-                  onChange={(val: string | null) => setFormAlbumId(val ?? "")}
-                  data={effectiveAlbums.map((a) => ({ value: a.id, label: a.name }))}
-                  disabled={modalBusy}
-                  data-testid="input-character-album"
-                />
-              </>
-            )}
-
-            {modalError && (
-              <Text c="red" size="xs" role="alert" data-testid="character-modal-error">
-                {formatNotice(t, modalError)}
-              </Text>
-            )}
-
-            <Group justify="flex-end" gap="sm" mt="md">
-              <Button
-                variant="default"
-                onClick={cancelModal}
+          {modalState?.mode !== "draft" && (
+            <>
+              <TextInput
+                label={t("character.seed")}
+                placeholder={t("character.seedPlaceholder")}
+                value={formSeed}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setFormSeed(e.currentTarget.value)}
                 disabled={modalBusy}
-              >
-                {t("common.cancel")}
-              </Button>
-              {modalState?.mode === "draft" ? (
-                <>
-                  <Button
-                    variant="light"
-                    color="pink"
-                    onClick={handleSave}
-                    loading={modalBusy}
-                    data-testid="btn-save-draft-as-card"
-                  >
-                    {t("character.saveAsCard")}
-                  </Button>
-                  <Button
-                    color="pink"
-                    onClick={applyDraft}
-                    disabled={modalBusy}
-                    data-testid="btn-apply-draft"
-                  >
-                    {t("character.done")}
-                  </Button>
-                </>
-              ) : (
+                data-testid="input-character-seed"
+              />
+              <Select
+                label={t("character.preset")}
+                placeholder={t("character.presetPlaceholder")}
+                clearable
+                searchable
+                comboboxProps={{ floatingStrategy: "fixed" }}
+                value={formPreset || null}
+                onChange={(val: string | null) => setFormPreset(val ?? "")}
+                data={presets.map((p) => ({ value: p.name, label: p.name }))}
+                disabled={modalBusy}
+                data-testid="input-character-preset"
+              />
+              <Select
+                label={t("character.album")}
+                placeholder={t("character.albumPlaceholder")}
+                clearable
+                searchable
+                comboboxProps={{ floatingStrategy: "fixed" }}
+                value={formAlbumId || null}
+                onChange={(val: string | null) => setFormAlbumId(val ?? "")}
+                data={effectiveAlbums.map((a) => ({ value: a.id, label: a.name }))}
+                disabled={modalBusy}
+                data-testid="input-character-album"
+              />
+            </>
+          )}
+
+          {modalError && (
+            <Text c="red" size="xs" role="alert" data-testid="character-modal-error">
+              {formatNotice(t, modalError)}
+            </Text>
+          )}
+
+          <Group justify="flex-end" gap="sm" mt="md">
+            <Button
+              variant="default"
+              onClick={cancelModal}
+              disabled={modalBusy}
+            >
+              {t("common.cancel")}
+            </Button>
+            {modalState?.mode === "draft" ? (
+              <>
                 <Button
+                  variant="light"
                   color="pink"
                   onClick={handleSave}
                   loading={modalBusy}
-                  data-testid="btn-save-character"
+                  data-testid="btn-save-draft-as-card"
                 >
-                  {modalState?.mode === "create" ? t("character.save") : t("common.saveChanges")}
+                  {t("character.saveAsCard")}
                 </Button>
-              )}
-            </Group>
-          </Stack>
-        )}
+                <Button
+                  color="pink"
+                  onClick={applyDraft}
+                  disabled={modalBusy}
+                  data-testid="btn-apply-draft"
+                >
+                  {t("character.done")}
+                </Button>
+              </>
+            ) : (
+              <Button
+                color="pink"
+                onClick={handleSave}
+                loading={modalBusy}
+                data-testid="btn-save-character"
+              >
+                {modalState?.mode === "create" ? t("character.save") : t("common.saveChanges")}
+              </Button>
+            )}
+          </Group>
+        </Stack>
       </Modal>
+
+      <ConfirmDialog opened={modalState?.mode === "delete"} onClose={cancelModal} busy={modalBusy}
+        title={t("character.modal.delete")} body={t("character.deleteBody", { name: modalState?.character?.name ?? "" })}
+        confirmLabel={t("common.delete")} confirmColor="red" onConfirm={handleSave} confirmTestId="btn-confirm-delete-character"
+        modalProps={{ "data-testid": "character-modal", classNames: { root: "ws-touch-targets" } }}>
+        {modalError && <Text c="red" size="xs" role="alert">{formatNotice(t, modalError)}</Text>}
+      </ConfirmDialog>
     </>
   );
 }

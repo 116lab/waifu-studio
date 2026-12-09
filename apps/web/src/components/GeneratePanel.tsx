@@ -223,8 +223,8 @@ export default function GeneratePanel({
   };
   const mountedRef = useRef(false);
   const [errors, setErrors] = useState<Notice[]>([]);
-  const { activeJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
-    mountedRef, setErrors, onJobSettled, onJobDeleted, onImageFiled,
+  const { activeJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
+    mountedRef, onJobSettled, onJobDeleted, onImageFiled,
   });
   const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
   const {
@@ -232,7 +232,7 @@ export default function GeneratePanel({
     setBatchNotice, batchOpenerRef, batchFallbackRef, batchFocusPending, queueHeadingRef, queueReport,
     forgetDeletedJob, cancelGeneration, closeBatchCancel, cancelBatch,
   } = useQueueCancel({
-    mountedRef, jobs: sortedActiveJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
+    mountedRef, jobs: sortedActiveJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
   });
 
   useLayoutEffect(() => {
@@ -243,7 +243,7 @@ export default function GeneratePanel({
   useEffect(() => {
     reportQueue?.(queueReport);
     // queueReport is rebuilt every render; these are what change it.
-  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures]);
+  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures, readFailure]);
   useEffect(() => () => reportQueue?.(null), [reportQueue]);
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [characterDrawerOpen, setCharacterDrawerOpen] = useState(false);
@@ -1659,7 +1659,7 @@ export default function GeneratePanel({
   return (
     <Stack gap="lg" className="generate-panel">
       <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="generate-panel__form">
-        <div className="generate-panel__fields generate-panel__touch-targets">
+        <div className="generate-panel__fields ws-touch-targets">
           {presetError !== null && (
             <Alert color="red" role="alert">
               {t("generate.presetsUnavailable", { error: presetError.map((error) => formatNotice(t, error)).join(" ") })}{" "}
@@ -1955,7 +1955,7 @@ export default function GeneratePanel({
         size="xl"
         closeButtonProps={{ "aria-label": t("common.close") }}
         transitionProps={{ duration: 0 }}
-        classNames={{ root: "generate-panel__touch-targets" }}
+        classNames={{ root: "ws-touch-targets" }}
         data-testid="tags-drawer"
       >
         {selectedCharacters.length === 0 && (

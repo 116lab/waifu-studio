@@ -1,9 +1,9 @@
 import { Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  Anchor, Button, Grid, Group, Kbd, Modal, Paper, Stack, Text, VisuallyHidden,
+  ActionIcon, Anchor, Button, Grid, Group, Kbd, Modal, Paper, Stack, Text, VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { IconChevronDown, IconChevronUp, IconHeart, IconHeartFilled } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconDownload, IconHeart, IconHeartFilled, IconRepeat, IconTrash } from "@tabler/icons-react";
 import "./gallery-image-viewer.css";
 import { ApiError, getJob, imageUrl, thumbnailUrl, type Album, type Job, type Preset } from "../api/client";
 import { RetouchOfferedContext } from "./CreateDrawerContext";
@@ -24,6 +24,7 @@ import { copyRowButton } from "./jobs/viewerDetails";
 import { editableTarget, pointIn } from "./viewerGestures";
 import { useInfoSheet } from "./useInfoSheet";
 import { useViewerZoom } from "./useViewerZoom";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 
 export { SHEET_SNAP_DISTANCE, sheetExpandedAfterDrag } from "./useInfoSheet";
 
@@ -407,6 +408,21 @@ export default function GalleryImageViewer({
     ? <Text size="xs" c="dimmed" mb="xs" aria-hidden="true" data-testid="retouch-unavailable">{retouchReason}</Text>
     : null;
 
+  // On a phone the collapsed sheet's strip holds the three actions used most, Reuse settings, Move to trash and Download, as
+  // 36 px icon buttons, so they are in reach without expanding the details (owner D7). Expanded, the details list them with their
+  // words, as before, and the strip leaves its icons out, so each action is one control, one name and one Tab stop at a time.
+  // A trashed job has no Move to trash, only Delete permanently, which stays in the details.
+  const stripActions = isPhone && job !== null && !infoOpen && sheetHeight === null
+    ? <div className="gallery-viewer__strip-actions" data-testid="viewer-strip-actions">
+      <ActionIcon {...busyAware} variant="light" size={36} aria-label={t("viewer.reuse")} title={t("viewer.reuse")}
+        onClick={() => { if (!busy) reuse(job); }}><IconRepeat size={20} aria-hidden="true" /></ActionIcon>
+      {removable && job.trashed_at === null && <ActionIcon {...busyAware} variant="light" color="red" size={36} aria-label={removeLabel} title={removeLabel}
+        onClick={() => { if (!busy) remove(job); }}><IconTrash size={20} aria-hidden="true" /></ActionIcon>}
+      {fullImageUrl && <ActionIcon component="a" variant="light" size={36} href={fullImageUrl} download={`job-${job.id}-image-${(selectedImageIndex ?? 0) + 1}`} target="_self"
+        aria-label={t("viewer.download")} title={t("viewer.download")}><IconDownload size={20} aria-hidden="true" /></ActionIcon>}
+    </div>
+    : null;
+
   function reuse(current: Job) {
     onReuse?.(current);
     onClose();
@@ -505,6 +521,10 @@ export default function GalleryImageViewer({
       act();
     } else if (event.key.toLowerCase() === "i") {
       event.preventDefault();
+      // The toggle takes away what has focus when it is in the sheet: the strip's icons as the details expand, the details'
+      // own controls as they collapse. The handle stays, so focus goes there and the viewer's keys keep working.
+      const target = event.target as Node;
+      if (sheetHandle !== null && sheetHandle !== target && sheetRef.current?.contains(target)) sheetHandle.focus();
       setInfoOpen(value => !value);
     }
   }
@@ -570,7 +590,7 @@ export default function GalleryImageViewer({
     </Group>}
   </Stack>;
 
-  const details = job === null ? <Text role="status">{t("viewer.loadingDetails")}</Text> : <Stack gap="sm">
+  const details = job === null ? <Text role="status">{t("viewer.loadingDetails")}</Text> : <Stack gap="sm" className="ws-touch-targets">
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Text fw={600}>{t("viewer.settings")}</Text>
       <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => void copy(recipeText(job), "settings")}>{copied === "settings" ? t("common.copied") : t("viewer.copySettings")}</Button>
@@ -585,7 +605,7 @@ export default function GalleryImageViewer({
         if (change.added) onImageFiled?.({ jobId: job.id, imageIndex: change.imageIndex }, albumId);
         else if (!change.filed) onImageUnfiled?.(job, change.imageIndex);
       }} />}
-    {fullImageUrl && <Anchor href={fullImageUrl} download={`job-${job.id}-image-${(selectedImageIndex ?? 0) + 1}`} target="_self">{t("viewer.download")}</Anchor>}
+    {fullImageUrl && <Anchor className="ws-touch-link" href={fullImageUrl} download={`job-${job.id}-image-${(selectedImageIndex ?? 0) + 1}`} target="_self">{t("viewer.download")}</Anchor>}
     <Stack gap="xs" mt="auto">
       {job.trashed_at !== null ? <Group>
         <Button {...busyAware} onClick={() => { if (!busy) void runAction(() => onRestore(job)); }}>{t("viewer.restore")}</Button>
@@ -688,6 +708,7 @@ export default function GalleryImageViewer({
             </button>
             {retouchButton}
             {retouchPhoneReason}
+            {stripActions}
           </div>
           {/* The details render while expanded, or while a drag shows them on the way up. */}
           <div id={sheetBodyId} className="gallery-viewer__sheet-body" aria-label={t("viewer.details")} hidden={!infoOpen && sheetHeight === null}>
@@ -704,18 +725,15 @@ export default function GalleryImageViewer({
           </Paper>
         </Grid.Col>}
       </Grid>}
-      <Modal opened={deleteConfirm !== null} onClose={() => setDeleteConfirm(null)} title={t("trash.confirm.deleteTitle", { count: 1 })} centered transitionProps={{ duration: 0 }}
-        closeButtonProps={{ "aria-label": t("common.close") }}>
-        <Stack gap="md"><Text>{t("viewer.confirm.body")}</Text><Group justify="flex-end">
-          <Button variant="default" onClick={() => setDeleteConfirm(null)}>{t("common.cancel")}</Button>
-          <Button color="red" disabled={busy || deleteConfirm === null} onClick={() => {
-            const confirmed = deleteConfirm;
-            if (!confirmed) return;
-            setDeleteConfirm(null);
-            void runAction(() => onDelete(confirmed));
-          }}>{t("trash.confirm.delete", { count: 1 })}</Button>
-        </Group></Stack>
-      </Modal>
+      <ConfirmDialog opened={deleteConfirm !== null} onClose={() => setDeleteConfirm(null)}
+        title={t("trash.confirm.deleteTitle", { count: 1 })} body={t("trash.confirm.body", { count: 1 })}
+        confirmLabel={t("trash.confirm.delete", { count: 1 })} confirmColor="red" confirmDisabled={busy}
+        onConfirm={() => {
+          const confirmed = deleteConfirm;
+          if (!confirmed) return;
+          setDeleteConfirm(null);
+          void runAction(() => onDelete(confirmed));
+        }} />
       {detailImage !== null && job !== null && detailOptions !== null && <LazySurface onFailure={() => { detailOpener.current = null; setDetailImage(null); }}>
         <OpenAfterMount opened>{opened => (
           <LazyDetailDialog opened={opened} job={job} index={detailImage} detail={detailOptions}
