@@ -7,8 +7,9 @@ export type ImageSource = { kind: "image"; job_id: string; index: number };
 /**
  * What a reader of a recorded job asks of the Create form: the viewer, a job tile's menu and a queue row's details.
  * Each request is one-shot: App holds it until the form consumes it, and the form clears only the request it
- * consumed, so a request is never replayed (see `clearConsumedRequest` in App). A request that is missing is one
- * nobody listens to, and the control that makes it is not offered.
+ * consumed, so a request is never replayed (see `clearConsumedRequest` in App). A missing request hides only the
+ * controls that were already conditional on it (Regenerate, Generate variations, Detail, a queue row's Reuse
+ * settings); the viewer offers Reuse settings, Use as source image and Retouch either way.
  */
 export interface CreateRequests {
   /** Reuse settings: the job's settings restored into the form. */
