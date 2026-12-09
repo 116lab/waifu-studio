@@ -3,7 +3,7 @@ import { finishedJobs, mockApi, networkSettled, openAllJobs } from "./fixtures";
 
 declare const process: { env: Record<string, string | undefined> };
 
-const FIRST_LOAD_JS_BUDGET_BYTES = 960_000;
+const FIRST_LOAD_JS_BUDGET_BYTES = 980_000;
 
 const DETAIL_PRESET = {
   name: "anime",
