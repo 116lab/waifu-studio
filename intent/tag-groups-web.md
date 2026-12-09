@@ -17,6 +17,10 @@ subject: apps/web/src/components/tags/TagGroupSelectorLocale.test.tsx
 subject: apps/web/src/components/tags/usePickOneSettings.ts
 subject: apps/web/src/test-setup.ts
 subject: apps/web/src/components/GeneratePanel.tsx
+subject: apps/web/src/components/generate/TagsDrawer.tsx
+subject: apps/web/src/components/generate/useReuseRestore.ts
+subject: apps/web/src/components/generate/useCreateSubmit.ts
+subject: apps/web/src/components/generate/useReuseRestore.test.ts
 subject: apps/web/src/components/generate/tagFallback.ts
 subject: apps/web/src/components/generate/composePrompt.ts
 subject: apps/web/src/components/generate/reuseHelpers.ts

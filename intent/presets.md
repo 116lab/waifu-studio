@@ -8,6 +8,11 @@ subject: apps/api/src/waifu_api/job_routes.py
 subject: apps/api/tests/test_detail.py
 subject: compose.yaml
 subject: apps/web/src/components/GeneratePanel.tsx
+subject: apps/web/src/components/generate/useReuseRestore.ts
+subject: apps/web/src/components/generate/useCreateSubmit.ts
+subject: apps/web/src/components/generate/seedPlan.ts
+subject: apps/web/src/components/generate/seedPlan.test.ts
+subject: apps/web/src/components/generate/useReuseRestore.test.ts
 subject: apps/web/src/components/generate/submitHelpers.ts
 subject: apps/web/src/components/generate/contentLevel.ts
 subject: apps/web/src/components/generate/reuseHelpers.ts

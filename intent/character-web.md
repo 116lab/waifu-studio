@@ -3,6 +3,9 @@ format: 1
 subject: apps/web/src/components/character/CharacterDrawer.tsx
 subject: apps/web/src/components/character/CharacterDrawerLocale.test.tsx
 subject: apps/web/src/components/GeneratePanel.tsx
+subject: apps/web/src/components/generate/CreateSurfaces.tsx
+subject: apps/web/src/components/generate/useReuseRestore.ts
+subject: apps/web/src/components/generate/useCreateSubmit.ts
 subject: apps/web/src/components/generate/tagFallback.ts
 subject: apps/web/src/components/generate/composePrompt.ts
 subject: apps/web/src/components/generate/reuseHelpers.ts

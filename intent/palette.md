@@ -10,6 +10,7 @@ subject: apps/web/src/components/generate/CharacterSlot.tsx
 subject: apps/web/src/components/generate/CharacterSlotsRow.tsx
 subject: apps/web/src/components/generate/StyleNegativeSection.tsx
 subject: apps/web/src/components/generate/useCharacterCast.ts
+subject: apps/web/src/components/generate/TagsDrawer.tsx
 subject: apps/web/src/components/GeneratePanel.test.tsx
 subject: apps/web/src/components/character/CharacterDrawer.tsx
 subject: apps/web/src/components/character/CharacterDrawer.test.tsx
