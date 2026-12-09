@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Box, Button, Stack, Text } from "@mantine/core";
 import { listAlbums, type Album, type Job } from "../../api/client";
 import { useI18n } from "../../i18n";
+import { useCreateRequests } from "../jobs/CreateRequestsContext";
 import { JobParameters } from "../jobs/JobParameters";
 
 /** The names of the albums a job files to: null while they are read, undefined when they could not be. */
@@ -24,10 +25,12 @@ function useAlbumNames(ids: readonly string[]): ReadonlyMap<string, string> | nu
 /**
  * What an expanded row of the queue popover shows of a job: its state, when it was created, the albums its
  * images will be filed to, and the settings its record holds, as the viewer shows them. The record keeps the
- * target albums by id alone, so their names are read from the album list when the job has any.
+ * target albums by id alone, so their names are read from the album list when the job has any. Reuse settings is
+ * the Create form's request from CreateRequestsContext; an `onReuse` prop wins over it.
  */
-export function QueueRowDetails({ job, id, onReuse }: { job: Job; id: string; onReuse?: (job: Job) => void }) {
+export function QueueRowDetails({ job, id, onReuse: reuseOverride }: { job: Job; id: string; onReuse?: (job: Job) => void }) {
   const { t, locale } = useI18n();
+  const { onReuse } = useCreateRequests({ onReuse: reuseOverride });
   const targets = job.album_ids ?? [];
   const names = useAlbumNames(targets);
   const created = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(job.created_at));

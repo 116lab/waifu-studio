@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, Image, Slider, Stack, Text } from "@mantine/core";
 import type { Preset } from "../../api/client";
 import { useI18n, type MessageKey } from "../../i18n";
+import type { ImageSource } from "../jobs/CreateRequestsContext";
 
 const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACCEPTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 type Img2Img = NonNullable<Preset["img2img"]>;
 
-export type ImageSourceReference = { kind: "image"; job_id: string; index: number };
+export type ImageSourceReference = ImageSource;
 export type EarlierSourceReference = { kind: "source"; job_id: string };
 export type SourceImageReference = ImageSourceReference | EarlierSourceReference;
 export type SourceImageValue = { kind: "upload"; file: File } | SourceImageReference;
