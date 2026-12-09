@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Dispatch, type SetStateAction, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-  Badge, Box, Button, Card, Center, Group, Modal,
+  Badge, Box, Button, Card, Center, Group,
   SegmentedControl, Slider, Stack, Switch, Text, Title, UnstyledButton, VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery, useViewportSize } from "@mantine/hooks";
@@ -22,6 +22,7 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
+import { useGalleryFocus } from "./gallery/useGalleryFocus";
 import { useGalleryIntake, useQueueDeletedIntake } from "./gallery/useGalleryIntake";
 import { createTileActions, tileMenu, type TileActionsContext } from "./gallery/tileActions";
 import { GalleryDialogs, type FavoritePicker, type PendingAlbumAdd, type SelectionPicker, type TilePicker } from "./gallery/GalleryDialogs";
@@ -143,9 +144,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const addAlbumTrigger = useRef<HTMLButtonElement | null>(null);
   // Counts up when the picker is closed without adding, so focus goes back to the button that opened it.
   const [triggerFocusRequest, setTriggerFocusRequest] = useState(0);
-  useEffect(() => {
-    if (triggerFocusRequest > 0) addAlbumTrigger.current?.focus();
-  }, [triggerFocusRequest]);
   const [createAlbumRequest, setCreateAlbumRequest] = useState(0);
   const pendingAlbumAdd = useRef<PendingAlbumAdd | null>(null);
   const albumOptionButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -222,8 +220,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // load the search started has counted one more by the time the viewer's closing is handled.
   const focusSearchAfterViewer = useRef<number | null>(null);
   const noMatchButton = useRef<HTMLButtonElement | null>(null);
-  // With a coarse pointer, the results take focus once the search's load has started and ended.
-  const focusResultsAfterLoad = useRef<"start" | "end" | null>(null);
 
   const {
     selectionBarHeight, bandHeight, bandNarrow, gridWidth,
@@ -995,90 +991,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
       .finally(() => imageCountReads.current.delete(jobId));
   }
 
-  // Once a tile's menu action has finished and the view has settled, focus that a removed tile
-  // took with it goes to the tile, if it is still shown, else the next tile's open button, else the
-  // one before, else the grid. Focus the user has put somewhere else stays where it is.
-  useEffect(() => {
-    if (focusAfter === null || busy || itemsLoading || loading) return;
-    setFocusAfter(null);
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body && active.isConnected) return;
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const shown = new Map(Array.from(grid?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).map(tile => [tile.dataset.tileKey!, tile]));
-    const own = shown.get(focusAfter.key);
-    if (own) {
-      (own.querySelector<HTMLElement>(focusAfter.control ?? ".gallery-tile-menu") ?? own.querySelector<HTMLElement>(".gallery-tile-menu"))?.focus();
-      return;
-    }
-    const at = focusAfter.order.indexOf(focusAfter.key);
-    const neighbours = at < 0 ? focusAfter.order : [...focusAfter.order.slice(at + 1), ...focusAfter.order.slice(0, at).reverse()];
-    const next = neighbours.map(key => shown.get(key)).find(tile => tile !== undefined);
-    const target = next?.querySelector<HTMLElement>(".gallery-tile-action") ?? grid ?? mainElement.current;
-    target?.focus();
-  }, [focusAfter, busy, itemsLoading, loading]);
-
-  // When the viewer closes, by any way, its focused control goes with it and focus would fall to the
-  // page body. It goes back to the open button of the tile that opened the viewer while that tile is
-  // shown, else to the grid, else to the gallery; focus already
-  // elsewhere, as in a drawer that Reuse settings opened, stays where it is.
-  const viewerOpener = useRef<string | null>(null);
-  useEffect(() => {
-    if (viewer !== null) {
-      viewerOpener.current = viewer.opener;
-      return;
-    }
-    const opener = viewerOpener.current;
-    if (opener === null) return;
-    viewerOpener.current = null;
-    const loadsBefore = focusSearchAfterViewer.current;
-    if (loadsBefore !== null) {
-      // With a fine pointer focus goes to the search box, where the search can be changed. A touch
-      // screen would raise its keyboard there, over the results, so focus goes to the results instead.
-      // The grid is replaced by the loading text while the search loads, so focus waits in the gallery
-      // until the results are shown. A search that started no load, as one equal to the one applied,
-      // also from an album whose search All jobs already holds, leaves the results shown, which take it
-      // at once.
-      focusSearchAfterViewer.current = null;
-      if (window.matchMedia?.("(pointer: coarse)").matches === true) {
-        focusResultsAfterLoad.current = null;
-        if (paging.firstPageLoads() === loadsBefore) resultsTarget()?.focus();
-        else {
-          mainElement.current?.focus();
-          // A load already under way when this one started does not change `loading` again.
-          focusResultsAfterLoad.current = loading ? "end" : "start";
-        }
-      } else {
-        searchInput.current?.focus();
-      }
-      return;
-    }
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body && active.isConnected) return;
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const tile = Array.from(mainElement.current?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).find(element => element.dataset.tileKey === opener);
-    (tile?.querySelector<HTMLElement>(".gallery-tile-action") ?? grid ?? mainElement.current)?.focus();
-  }, [viewer]);
-
-  useEffect(() => {
-    const phase = focusResultsAfterLoad.current;
-    if (phase === null) return;
-    if (loading) {
-      focusResultsAfterLoad.current = "end";
-      return;
-    }
-    if (phase !== "end") return;
-    focusResultsAfterLoad.current = null;
-    // Focus the user has moved meanwhile stays where they put it.
-    if (document.activeElement === mainElement.current) resultsTarget()?.focus();
-  }, [loading]);
-
-  /** Where the results of a search are: the grid, else the no-match state's Clear filters, else the gallery. */
-  function resultsTarget(): HTMLElement | null {
-    if (gridElement.current?.isConnected) return gridElement.current;
-    if (noMatchButton.current?.isConnected) return noMatchButton.current;
-    return mainElement.current;
-  }
-
   const trashNote = summary === null ? null : summary.retention_days === 0
     ? t("trash.noteKept")
     : t("trash.note", { count: summary.retention_days });
@@ -1129,29 +1041,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // album's name after opening it, the card of the album the user came from after the way back to the cards
   // (scrolled into view, clear of the views band), and the tab that becomes current after Trash's way back.
   const pendingFocus = useRef<{ kind: "name" } | { kind: "card"; albumId: string } | { kind: "tab"; view: GalleryView } | null>(null);
-  useEffect(() => {
-    const created = newAlbumId.current;
-    if (created === null) return;
-    if (albumErrorMessage !== null) { newAlbumId.current = null; return; }
-    if (!albums.some(album => album.id === created)) return;
-    newAlbumId.current = null;
-    if (!isAlbumsView) return;
-    const card = mainElement.current?.querySelector<HTMLElement>(`[data-album-id="${CSS.escape(created)}"] .gallery-album-card__open`);
-    // Focus scrolls the card into view, clear of the band above it (see its scroll margin).
-    card?.focus();
-    card?.scrollIntoView({ block: "nearest" });
-  }, [albums, albumErrorMessage, isAlbumsView]);
-  useEffect(() => {
-    const target = pendingFocus.current;
-    if (target === null) return;
-    pendingFocus.current = null;
-    const area = mainElement.current?.closest(".gallery-area");
-    if (!area) return;
-    const found = target.kind === "name" ? area.querySelector<HTMLElement>(".gallery-breadcrumb__name")
-      : target.kind === "card" ? area.querySelector<HTMLElement>(`[data-album-id="${CSS.escape(target.albumId)}"] .gallery-album-card__open`) ?? area.querySelector<HTMLElement>("[data-album-new]")
-      : area.querySelector<HTMLElement>(`.gallery-view-tab--${target.view}`);
-    found?.focus();
-  }, [albumId, isAlbumsView, isTrashView, isFavoritesView, isUnfiledView, albums]);
   const selectedIds = selectedJobIds();
   const selectedItems = selectedAlbumItems();
   const jobKeys = jobs.filter(selectableJob).map(job => jobSelectionKey(job.id));
@@ -1189,64 +1078,12 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // Every tile of the view in order, also those that cannot be selected, for focus after a removal.
   const tileOrder = isFavoritesView ? favoriteKeys : albumId !== null ? itemKeys : isUnfiledView ? unfiledKeys : gridJobs.map(job => jobSelectionKey(job.id));
 
-  // A tile's Add to album or Favorites… picker closes once its tile has left the view, by a Refresh
-  // that no longer lists the job, a deletion elsewhere or any other way, since the api would refuse
-  // the add. Only job tiles, Unfiled and Favorites tiles open them; it waits while their list loads.
-  useEffect(() => {
-    if (loading) return;
-    for (const [picker, close] of [[tilePicker, () => setTilePicker(null)], [favoritePicker, () => setFavoritePicker(null)]] as const) {
-      if (picker === null) continue;
-      const { jobId, fromTile } = picker;
-      // Trash lists the trashed jobs its Favorites… picker is opened for.
-      if (tileOrder.includes(fromTile.key) && !deletedIds.current.has(jobId) && (isTrashView || !trashedIds.current.has(jobId))) continue;
-      close();
-      setFocusAfter(fromTile);
-    }
-  });
-
   tileOrderRef.current = tileOrder;
-  // A load records the tiles shown as it starts (onLoadStart above), and the record goes once it has
-  // ended: settled, or ended by a refresh or another list, whose start discards its page. The page a
-  // load brings arrives in the render that ends it, and this runs after that render's commit, so a Load
-  // more the page takes away still finds the record as it unmounts.
-  useEffect(() => {
-    loadFrom.current = null;
-  }, [loadsEnded, favorites.loadsEnded]);
-  // A load that took away a focused Load more gives focus to the open button of the first tile it
-  // added, else the grid. Load more says so only if it held focus as it went, so focus anywhere else
-  // stays where it is; this runs in the same commit, before the browser takes any input, so nothing
-  // can have moved focus from the page body in between.
-  useLayoutEffect(() => {
-    if (focusAdded === null) return;
-    setFocusAdded(null);
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const added = Array.from(grid?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).find(tile => !focusAdded.has(tile.dataset.tileKey!));
-    (added?.querySelector<HTMLElement>(".gallery-tile-action") ?? grid)?.focus();
-  }, [focusAdded]);
-
-  // After an Undo, the first restored tile in the view's order takes focus once it is shown, unless
-  // focus has gone somewhere else meanwhile or the view has changed. A view that has settled without
-  // the tile, such as a search that does not list it, drops the request, so a later load that brings
-  // the tile does not take focus from wherever it is by then.
-  useEffect(() => {
-    if (focusRestored === null) return;
-    const active = document.activeElement;
-    if (focusRestored.view !== currentView || (active instanceof HTMLElement && active !== document.body && active.isConnected)) {
-      setFocusRestored(null);
-      return;
-    }
-    const ids = new Set(focusRestored.ids);
-    const tiles = focusRestored.tiles ? new Set(focusRestored.tiles) : null;
-    const grid = gridElement.current?.isConnected ? gridElement.current : null;
-    const tile = Array.from(grid?.querySelectorAll<HTMLElement>("[data-tile-key]") ?? []).find(element => tiles ? tiles.has(element.dataset.tileKey!) : ids.has(tileJobId(element.dataset.tileKey!)));
-    if (tile === undefined) {
-      // An album's reload after the restore may fail; its error then stands in for the tile.
-      const restoreLoaded = albumId === null || (!itemsLoading && itemsLoadedFor >= focusRestored.albumToken);
-      if (!loading && restoreLoaded) setFocusRestored(null);
-      return;
-    }
-    setFocusRestored(null);
-    tile.querySelector<HTMLElement>(".gallery-tile-action")?.focus();
+  useGalleryFocus({
+    busy, loading, itemsLoading, focusAfter, setFocusAfter, triggerFocusRequest, addAlbumTrigger, gridElement, mainElement, searchInput, noMatchButton,
+    viewer, focusSearchAfterViewer, firstPageLoads: paging.firstPageLoads, albums, albumErrorMessage, newAlbumId, pendingFocus, albumId, isAlbumsView, isTrashView,
+    isFavoritesView, isUnfiledView, tilePicker, setTilePicker, favoritePicker, setFavoritePicker, deletedIds, trashedIds, tileOrder, loadFrom,
+    loadsEnded, favoritesLoadsEnded: favorites.loadsEnded, focusAdded, setFocusAdded, focusRestored, setFocusRestored, currentView, itemsLoadedFor,
   });
   const tileActionsContext: TileActionsContext = {
     t, busy, isTrashView, selectedKeys, currentKeys, tileOrder, jobsById, jobImageCounts, gridElement, marks, selectableJob, changeSelection,
