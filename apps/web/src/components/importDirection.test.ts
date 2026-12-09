@@ -45,7 +45,7 @@ const ALLOWED: Record<string, { folders: string[]; files: string[] }> = {
   jobs: { folders: [], files: [] },
   queue: { folders: ["jobs", "ui"], files: ["requestError"] },
   // The gallery's root modules it is made of, which a later round moves into the folder, and no other feature.
-  gallery: { folders: ["jobs", "ui"], files: ["GalleryTileAlbumPicker", "GalleryTileMenu", "galleryKeys", "useGalleryTrashActions"] },
+  gallery: { folders: ["jobs", "ui"], files: ["GalleryTileAlbumPicker", "GalleryTileMenu", "galleryKeys", "requestError", "useGalleryTrashActions"] },
 };
 
 /** The imports of `folder` that its allowlist does not let in. */

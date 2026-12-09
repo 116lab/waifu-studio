@@ -22,6 +22,7 @@ import {
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
+import { useGalleryIntake, useQueueDeletedIntake } from "./gallery/useGalleryIntake";
 import { createTileActions, tileMenu, type TileActionsContext } from "./gallery/tileActions";
 import { GalleryDialogs, type FavoritePicker, type PendingAlbumAdd, type SelectionPicker, type TilePicker } from "./gallery/GalleryDialogs";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
@@ -32,10 +33,10 @@ import GalleryLoadSentinel from "./GalleryLoadSentinel";
 import { gallerySectionLabel, gallerySections } from "./gallerySections";
 import { formatNotice, NoticeError, useI18n, type Notice } from "../i18n";
 import type { FiledImage } from "./jobs/FiledImage";
-import { useLogReader, type JobLog } from "./jobs/jobLog";
+import type { JobLog } from "./jobs/jobLog";
 import { useCoalescedRefresh } from "./useCoalescedRefresh";
 import {
-  NO_FILTERS, PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,
+  PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,
   deleteRace, imageTargetKey, isActiveJob, jobSelectionKey, jobStateLabel, remainingDays, tileJobId, unfiledImages,
   withoutFiled, type ImageTarget, type TileFocus,
 } from "./galleryKeys";
@@ -195,10 +196,6 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const [focusRestored, setFocusRestored] = useState<{ ids: string[]; tiles?: string[]; view: string; albumToken: number } | null>(null);
   const gridElement = useRef<HTMLDivElement | null>(null);
   const mainElement = useRef<HTMLDivElement | null>(null);
-  const seenAutoAddJobs = useRef(new Set<string>());
-  // Settled jobs waiting for auto-add, and the run taking them one after another, with its counts.
-  const autoAddQueue = useRef<{ target: Album; job: Job }[]>([]);
-  const autoAddRun = useRef<{ album: string; done: number; taken: number } | null>(null);
   const selectionAnchor = useRef<string | null>(null);
   const viewRef = useRef({ albumId, isTrashView, isUnfiledView, isFavoritesView });
   viewRef.current = { albumId, isTrashView, isUnfiledView, isFavoritesView };
@@ -341,16 +338,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
     removeFromVisibleLists([...deleted, ...restored]);
   }
 
-  useLogReader(queueDeletedJobIds, jobIds => {
-    const ids = new Set(jobIds);
-    for (const id of ids) deletedIds.current.add(id);
-    jobsSetterRef.current(current => current.filter(job => !ids.has(job.id)));
-    setItems(current => current.filter(item => !ids.has(item.job_id)));
-    favoritesSetterRef.current(current => current.filter(item => !ids.has(item.job_id)));
-    selectedKeysSetterRef.current(current => new Set([...current].filter(key => !ids.has(tileJobId(key)))));
-    for (const id of ids) removeJobFromViewer(id);
-    scheduleAlbumRefresh();
-  });
+  useQueueDeletedIntake(queueDeletedJobIds, { deletedIds, jobsSetterRef, favoritesSetterRef, selectedKeysSetterRef, setItems, scheduleAlbumRefresh, removeJobFromViewer });
 
   useEffect(() => {
     let active = true;
@@ -483,126 +471,12 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   // whose error the list then shows, waits for the user.
   const autoLoad = albumId === null && hasMore && !loadMoreDisabled && !autoLoadPaused && !unfiledReloadPending;
 
-  /**
-   * A settled job joins the job list in place, with no request: All jobs puts it at its place, and
-   * Unfiled, where all images of a new job are unfiled, a succeeded job with images. Trash never
-   * holds a job that has just settled, and Favorites none that has no mark. Only the api can tell
-   * whether a searched list holds the job, so a searched All jobs or Unfiled reloads its first page,
-   * once for a burst of settled jobs; a searched All jobs that already lists the job, as the queued
-   * or running copy it holds, puts the settled job in that copy's place at once.
-   */
-  function placeSettledJob(job: Job) {
-    if (deletedIds.current.has(job.id) || trashedIds.current.has(job.id) || job.trashed_at !== null) return;
-    // The empty Favorites shows the newest images, which this job now is.
-    if (job.state === "succeeded" && job.images.length > 0) recent.place(job);
-    const [trash, unfiled] = JSON.parse(listRef.current) as [boolean, boolean, string];
-    if (trash) return;
-    if (filtersKeyRef.current !== NO_FILTERS) {
-      if (!unfiled) jobsSetterRef.current(current => current.some(value => value.id === job.id) ? current.map(value => value.id === job.id ? job : value) : current);
-      scheduleListRefresh();
-      return;
-    }
-    if (!unfiled) paging.placeJob(job);
-    else if (job.state === "succeeded" && job.images.length > 0) paging.placeJob({ ...job, unfiled_indexes: job.images.map(image => image.index) });
-  }
-
-  /**
-   * Images just added to an album: the album, while it is shown without a search, lists them first at
-   * once, as the api lists the newest first; a searched album reloads its items, once for a burst, as
-   * only the api can tell whether they match; Unfiled lets them go. The album list is refreshed later.
-   */
-  function showFiled(albumId: string, job: Job, indexes: number[]) {
-    if (indexes.length === 0 || deletedIds.current.has(job.id) || trashedIds.current.has(job.id)) return;
-    dropFiled(indexes.map(imageIndex => ({ jobId: job.id, imageIndex })));
-    const view = viewRef.current;
-    if (view.albumId !== albumId || view.isTrashView) return;
-    if (filtersKeyRef.current !== NO_FILTERS) {
-      scheduleItemsRefresh();
-      return;
-    }
-    const addedAt = new Date().toISOString();
-    setItems(current => {
-      const fresh = job.images.filter(image => indexes.includes(image.index) && !current.some(item => item.job_id === job.id && item.image_index === image.index))
-        .map(image => ({
-          job_id: job.id, image_index: image.index, url: image.url, thumbnail_url: image.thumbnail_url,
-          width: image.width, height: image.height, favorite: image.favorite, added_at: addedAt,
-        }));
-      // Added one after another, so the last added comes first.
-      return fresh.length === 0 ? current : [...fresh.reverse(), ...current];
-    });
-  }
-
-  /**
-   * Auto-add files a settled job's images into the album shown, one request per image, as the api has
-   * no batch add. Jobs that settle together wait their turn in one queue, so a burst sends its images
-   * one after another under one progress line, which counts every image waiting, and keeps every
-   * failure of the burst on screen.
-   */
-  function autoAdd(settledJob: Job) {
-    if (settledJob.state !== "succeeded" || seenAutoAddJobs.current.has(settledJob.id)) return;
-    seenAutoAddJobs.current.add(settledJob.id);
-    const target = autoAddAlbumRef.current;
-    const view = viewRef.current;
-    if (!target || view.albumId !== target.id || view.isTrashView || view.isUnfiledView) return;
-    autoAddQueue.current.push({ target, job: settledJob });
-    if (autoAddRun.current) showAutoAddProgress();
-    else void runAutoAdds();
-  }
-
-  /** The burst's one progress line: the images sent so far of every image the queue has taken or waits to send. */
-  function showAutoAddProgress() {
-    const run = autoAddRun.current;
-    if (!run) return;
-    const waiting = autoAddQueue.current.reduce((count, entry) => count + entry.job.images.length, 0);
-    setProgress({ label: { key: "gallery.progress.adding", params: { album: run.album } }, done: run.done, total: run.taken + waiting });
-  }
-
-  async function runAutoAdds() {
-    const errors: Notice[] = [];
-    const run = { album: "", done: 0, taken: 0 };
-    autoAddRun.current = run;
-    setOperationMessage(null);
-    try {
-      for (let next = autoAddQueue.current.shift(); next !== undefined; next = autoAddQueue.current.shift()) {
-        const { target, job } = next;
-        run.album = target.name;
-        run.taken += job.images.length;
-        showAutoAddProgress();
-        const added: number[] = [];
-        for (const image of job.images) {
-          try {
-            await addAlbumItem(target.id, job.id, image.index);
-            added.push(image.index);
-          } catch (failure) {
-            errors.push({ key: "gallery.error.image", params: { job: job.id, image: image.index + 1, error: requestError(failure, "albums.requestFailed") } });
-            reportErrors([errors[errors.length - 1]!]);
-          }
-          run.done += 1;
-          showAutoAddProgress();
-        }
-        setOperationMessage({ key: "gallery.message.addedTo", params: { album: target.name } });
-        showFiled(target.id, job, added);
-      }
-    } finally {
-      autoAddRun.current = null;
-      setProgress(null);
-      // One album list read for the whole burst, however long its requests take.
-      scheduleAlbumRefresh();
-    }
-  }
-
-  useLogReader(settledJobs, settled => {
-    for (const job of settled) placeSettledJob(job);
-    for (const job of settled) autoAdd(job);
-    // An auto-add burst under way reads the album list when it drains, for these jobs too.
-    if (!autoAddRun.current) scheduleAlbumRefresh();
+  useGalleryIntake({
+    settledJobs, filedImages, deletedIds, trashedIds, viewRef, listRef, filtersKeyRef, autoAddAlbumRef, jobsSetterRef, favoritesSetterRef, selectedKeysSetterRef,
+    setItems, placeRecent: recent.place, placeJob: paging.placeJob, scheduleAlbumRefresh, scheduleListRefresh, scheduleItemsRefresh,
+    setProgress, setOperationMessage, reportErrors, dropFiled,
   });
   const isJobsView = albumId === null && !isTrashView && !isUnfiledView && !isFavoritesView && !isAlbumsView;
-  useLogReader(filedImages, filed => {
-    for (const image of filed) showFiled(image.albumId, image.job, [image.index]);
-    scheduleAlbumRefresh();
-  });
-
   function clearGallerySelection() {
     selectionAnchor.current = null;
     clearSelection();
