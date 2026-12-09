@@ -326,6 +326,58 @@ describe("Albums", () => {
     expect(document.activeElement?.textContent).toBe("New album");
   });
 
+  it("the row of tabs fades at the edge where tabs are out of sight, so a tab pushed out of a phone's row can be found", async () => {
+    // jsdom has no layout: the row is 200 px wide holding 320 px of tabs, as 390 px of English holds them.
+    const sizes = { scrollWidth: 320, clientWidth: 200 };
+    const originals = (["scrollWidth", "clientWidth"] as const).map(name => [name, Object.getOwnPropertyDescriptor(Element.prototype, name)] as const);
+    for (const name of ["scrollWidth", "clientWidth"] as const) {
+      Object.defineProperty(Element.prototype, name, {
+        configurable: true,
+        get(this: Element) { return this.classList.contains("gallery-view-tabs__scroller") ? sizes[name] : 0; },
+      });
+    }
+    try {
+      await setup();
+      await render();
+      const row = container.querySelector<HTMLElement>(".gallery-view-tabs__scroller")!;
+      const edges = () => [row.hasAttribute("data-fade-start"), row.hasAttribute("data-fade-end")];
+      expect(edges()).toEqual([false, true]);
+      // The tab order is the same four tabs, and the fade takes no taps from them.
+      expect(viewTabs().map(tab => tab.textContent)).toEqual(["Favorites", "All jobs", "Albums", "Unfiled"]);
+      const scrollTo = async (left: number) => {
+        row.scrollLeft = left;
+        await act(async () => { row.dispatchEvent(new Event("scroll")); });
+      };
+      await scrollTo(60);
+      expect(edges()).toEqual([true, true]);
+      await scrollTo(120);
+      expect(edges()).toEqual([true, false]);
+      await scrollTo(0);
+      expect(edges()).toEqual([false, true]);
+      // A row that fits has nothing to hint at.
+      sizes.scrollWidth = 200;
+      await scrollTo(0);
+      expect(edges()).toEqual([false, false]);
+    } finally {
+      for (const [name, descriptor] of originals) {
+        if (descriptor) Object.defineProperty(Element.prototype, name, descriptor); else Reflect.deleteProperty(Element.prototype, name);
+      }
+    }
+  });
+
+  it("a tab that takes keyboard focus is scrolled wholly into the row, as a pressed one is", async () => {
+    const reveal = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
+    try {
+      await setup();
+      await render();
+      await act(async () => { viewTabs()[2]!.focus(); });
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+      expect(reveal.mock.contexts.at(-1)).toBe(viewTabs()[2]);
+    } finally {
+      reveal.mockRestore();
+    }
+  });
+
   it("the tabs name the views, with Trash in the menu, and the Albums page lists a card for each album with its cover, name and count; a card opens the album, whose breadcrumb leads back, and All jobs restores the jobs", async () => {
     await setup();
     albums[0].cover = { job_id: "old", image_index: 2, url: "/jobs/old/images/2", thumbnail_url: "/jobs/old/images/2/thumbnail", width: null, height: null };

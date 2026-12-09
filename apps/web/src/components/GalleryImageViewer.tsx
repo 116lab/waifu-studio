@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Anchor, Button, Grid, Group, Kbd, Modal, Paper, Stack, Text, VisuallyHidden,
 } from "@mantine/core";
@@ -6,6 +6,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import "./gallery-image-viewer.css";
 import { ApiError, getJob, imageUrl, thumbnailUrl, type Album, type Job, type Preset } from "../api/client";
+import { RetouchOfferedContext } from "./CreateDrawerContext";
 import { LiveStatus } from "./LiveStatus";
 import { LazySurface, OpenAfterMount } from "./LazySurface";
 import { LazyDetailDialog, preloadDetailDialog } from "./lazySurfaces";
@@ -32,6 +33,9 @@ export type GalleryViewerEntry = {
   job?: Job;
   url?: string;
 };
+
+/** How long a Copy button reads Copied. */
+const COPIED_MS = 2000;
 
 export type GalleryViewerSource = "all" | "album" | "unfiled" | "favorites" | "trash";
 
@@ -63,7 +67,7 @@ export default function GalleryImageViewer({
   opened = true,
   sessionId, entries, index, sourceView, albums, onIndexChange, onClose,
   onChanged, onImageFiled, onImageUnfiled, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onTrash, onRestore, onDelete, undo, onUndo, notice, announce,
-  isFavorite, isFavoritePending, onFavorite, onSearch, presets, onDetailCreated,
+  isFavorite, isFavoritePending, onFavorite, onSearch, presets, onDetailCreated, outsideFilters,
 }: {
   opened?: boolean;
   sessionId: number;
@@ -113,6 +117,11 @@ export default function GalleryImageViewer({
   presets?: readonly Preset[] | null;
   /** A detail job was created from the viewer's Detail form; the viewer then closes. */
   onDetailCreated?: (job: Job) => void;
+  /**
+   * A job the viewer was opened on that the search and filters applied do not list, as a failure notice's View
+   * can lead to; the viewer says so while it shows that job, and Clear drops the search and filters.
+   */
+  outsideFilters?: { jobId: string; onClear: () => void };
 }) {
   const { t } = useI18n();
   useEffect(() => { preloadDetailDialog(); }, []);
@@ -121,6 +130,10 @@ export default function GalleryImageViewer({
   const [loadError, setLoadError] = useState<Notice | null>(null);
   const [actionError, setActionError] = useState<Notice | null>(null);
   const [copyError, setCopyError] = useState<Notice | null>(null);
+  // The Copy button whose copy has just worked, which reads Copied for a moment.
+  const [copied, setCopied] = useState<string | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
   // The image whose Detail form is open, or null.
   const [detailImage, setDetailImage] = useState<number | null>(null);
   // The control that opened the Detail form. The form is unmounted as it closes, so Mantine's own focus
@@ -146,6 +159,8 @@ export default function GalleryImageViewer({
   } = useViewerZoom(step);
   const zoomTextId = useId();
   const detailReasonId = useId();
+  const retouchReasonId = useId();
+  const retouchOffered = useContext(RetouchOfferedContext);
 
   const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -262,6 +277,8 @@ export default function GalleryImageViewer({
     setLoadError(null);
     setActionError(null);
     setCopyError(null);
+    clearTimeout(copiedTimer.current);
+    setCopied(null);
     setAlbumFocus(null);
     applyZoom(null);
     setActiveImageIndex(entry.imageIndex);
@@ -313,11 +330,15 @@ export default function GalleryImageViewer({
     onClose();
   }
 
-  async function copy(text: string) {
+  async function copy(text: string, id: string) {
     setCopyError(null);
+    clearTimeout(copiedTimer.current);
+    setCopied(null);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(text);
+      setCopied(id);
+      copiedTimer.current = setTimeout(() => setCopied(null), COPIED_MS);
     } catch {
       setCopyError({ key: "viewer.copyBlocked" });
     }
@@ -365,11 +386,25 @@ export default function GalleryImageViewer({
   // Retouch for the image shown. On a phone it stands in the sheet's strip beside the handle, so it is in
   // reach with the details collapsed, and the details leave theirs out; elsewhere it is in the details.
   const retouchButton = job !== null && sourceIndex !== null
-    ? <Button {...busyAware} variant="light" className="gallery-viewer__retouch" aria-label={t("viewer.retouchLabel", { image: sourceIndex + 1 })} onClick={() => {
-      if (busy) return;
+    // A preset with no retouch workflow leaves it unavailable, focusable like the busy actions, with its reason.
+    ? <Button variant="light" className="gallery-viewer__retouch" aria-label={t("viewer.retouchLabel", { image: sourceIndex + 1 })}
+      aria-disabled={busy || !retouchOffered || undefined} data-disabled={busy || !retouchOffered || undefined}
+      aria-describedby={retouchOffered ? undefined : retouchReasonId} title={retouchOffered ? undefined : t("viewer.retouch.unavailable")} onClick={() => {
+      if (busy || !retouchOffered) return;
       onRetouch?.({ kind: "image", job_id: job.id, index: sourceIndex });
       onClose();
     }}>{t("viewer.retouch")}</Button>
+    : null;
+  // Why Retouch is unavailable. From 48em it is a line of text under the buttons. On a phone the collapsed strip has no room for
+  // a line, so there the reason is only described to assistive technology (and titled), and the expanded sheet shows it.
+  const retouchUnavailable = retouchButton !== null && !retouchOffered;
+  const retouchReason = t("viewer.retouch.unavailable");
+  const retouchNote = retouchUnavailable
+    ? <Text id={retouchReasonId} size="xs" c="dimmed" data-testid="retouch-unavailable">{retouchReason}</Text>
+    : null;
+  const retouchPhoneReason = retouchUnavailable ? <VisuallyHidden id={retouchReasonId}>{retouchReason}</VisuallyHidden> : null;
+  const retouchSheetNote = retouchUnavailable
+    ? <Text size="xs" c="dimmed" mb="xs" aria-hidden="true" data-testid="retouch-unavailable">{retouchReason}</Text>
     : null;
 
   function reuse(current: Job) {
@@ -474,7 +509,18 @@ export default function GalleryImageViewer({
     }
   }
 
+  const outsideShown = outsideFilters !== undefined && entry?.jobId === outsideFilters.jobId;
   const imageColumn = <Stack h="100%" gap="xs">
+    {/* The status is mounted before its text arrives, so it is announced; the visible note and its button stay outside it. */}
+    <LiveStatus text={outsideShown ? t("viewer.outsideFilters") : ""} />
+    {outsideFilters !== undefined && outsideShown && <Group gap="xs" wrap="wrap" justify="center" className="gallery-viewer__outside">
+      <Text size="xs" c="dimmed">{t("viewer.outsideFilters")}</Text>
+      <Button size="compact-xs" variant="light" onClick={() => {
+        outsideFilters.onClear();
+        // The button goes with the note while it has focus, so focus moves to the viewer's content, where its keys work.
+        contentRef.current?.focus({ preventScroll: true });
+      }}>{t("gallery.filters.clearFilters")}</Button>
+    </Group>}
     {/* The Undo toast sits between Previous and Next, in a slot as tall as they are that stays in the row
         while empty, so the canvas below keeps its size and the image is never covered as the toast comes and goes. */}
     <div className="gallery-viewer__navbox">
@@ -527,11 +573,12 @@ export default function GalleryImageViewer({
   const details = job === null ? <Text role="status">{t("viewer.loadingDetails")}</Text> : <Stack gap="sm">
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Text fw={600}>{t("viewer.settings")}</Text>
-      <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => void copy(recipeText(job))}>{t("viewer.copySettings")}</Button>
+      <Button size="compact-xs" variant="subtle" style={copyRowButton} onClick={() => void copy(recipeText(job), "settings")}>{copied === "settings" ? t("common.copied") : t("viewer.copySettings")}</Button>
     </Group>
     {actionError && <Text role="alert" c="red">{formatNotice(t, actionError)}</Text>}
     {copyError && <Text role="alert">{formatNotice(t, copyError)}</Text>}
-    <JobParameters job={job} search={onSearch === undefined ? undefined : searchFor} copy={text => void copy(text)} />
+    <LiveStatus text={copied === null ? "" : t("common.copied")} />
+    <JobParameters job={job} search={onSearch === undefined ? undefined : searchFor} copy={(text, id) => void copy(text, id)} copied={copied} />
     {albumsImage !== null && image && <ImageAlbums key={albumsImage} job={job} albums={albums} imageIndex={image.index}
       focusFirst={albumFocus === albumsImage} onFocused={() => setAlbumFocus(null)} onChanged={(albumId, change) => {
         onChanged();
@@ -567,6 +614,7 @@ export default function GalleryImageViewer({
             }}>{t("viewer.detail")}</Button>}
         </>}
       </Group>
+      {!isPhone && retouchNote}
       {detailOffered && sourceIndex !== null && detailOptions === null
         && <Text id={detailReasonId} size="xs" c="dimmed" data-testid="detail-unavailable">{t("viewer.detail.unavailable")}</Text>}
     </Stack>
@@ -639,10 +687,11 @@ export default function GalleryImageViewer({
               {infoOpen ? <IconChevronDown size={18} aria-hidden="true" /> : <IconChevronUp size={18} aria-hidden="true" />}
             </button>
             {retouchButton}
+            {retouchPhoneReason}
           </div>
           {/* The details render while expanded, or while a drag shows them on the way up. */}
           <div id={sheetBodyId} className="gallery-viewer__sheet-body" aria-label={t("viewer.details")} hidden={!infoOpen && sheetHeight === null}>
-            {(infoOpen || sheetHeight !== null) && details}
+            {(infoOpen || sheetHeight !== null) && <>{retouchSheetNote}{details}</>}
           </div>
         </section>
       </div> : <Grid gap="sm" className="gallery-viewer__grid">

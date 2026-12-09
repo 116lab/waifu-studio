@@ -627,7 +627,8 @@ describe("Generation queue batch cancel", () => {
     expect(badge().getAttribute("aria-expanded")).toBe("true");
     expect(rowIds()).toEqual(["run", "b"]);
     expect(badge().getAttribute("aria-label")).toBe("Generation queue: 2 active jobs");
-    expect(notice().textContent).toBe("");
+    // A batch that fully succeeds still says how many jobs it cancelled, in the popover.
+    expect(notice().textContent).toBe("2 jobs were cancelled");
     expect(target.querySelector('[role="alert"]')).toBeNull();
     // A later poll or restore that still lists them does not bring them back.
     await tick();
@@ -647,6 +648,29 @@ describe("Generation queue batch cancel", () => {
     ]);
     expect(rowIds()).toEqual(["run"]);
     expect(popover().textContent).toContain("prompt-run");
+    expect(notice().textContent).toBe("3 jobs were cancelled");
+  });
+
+  it("a batch that cancels one job says so in the singular, and one that cancels nothing says nothing", async () => {
+    const jobs = [ordered("run", 0, "running"), ordered("a", 1), ordered("b", 2)];
+    const states = new Map(jobs.map((value) => [value.id, value]));
+    vi.mocked(listJobs).mockResolvedValueOnce(jobs);
+    pollStates(states);
+    vi.mocked(deleteJob).mockResolvedValue(undefined);
+    await renderPopover();
+    await tickBox("prompt-a");
+    await press("Cancel selected (1)");
+    await press("Cancel and delete");
+    expect(notice().textContent).toBe("1 job was cancelled");
+    // A batch whose jobs have all gone another way before it starts has nothing to report.
+    vi.mocked(deleteJob).mockClear();
+    await tickBox("prompt-b");
+    await press("Cancel selected (1)");
+    states.delete("b");
+    await tick();
+    await press("Cancel and delete");
+    expect(deleteJob).not.toHaveBeenCalled();
+    expect(notice().textContent).toBe("");
   });
 
   it("the job set is fixed when the confirmation opens", async () => {
@@ -870,7 +894,7 @@ describe("Generation queue batch cancel", () => {
     expect(notice().textContent).toBe("");
     await act(async () => pending.resolve());
     expect(rowIds()).toEqual(["a"]);
-    expect(notice().textContent).toBe("");
+    expect(notice().textContent).toBe("2 jobs were cancelled");
   });
 
   it("while a batch runs the confirmation is busy and every row Cancel, batch button and checkbox is disabled, and unmounting stops it", async () => {

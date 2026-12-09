@@ -218,12 +218,31 @@
   /* Room for a focus ring that scrolling would clip. */
   padding: 0.25rem;
   margin: -0.25rem;
+  /* A tab scrolled into view stops at the end of that padding, not at the row's edge, so the last tab clears the fade and its ring is whole. */
+  scroll-padding-inline: 0.25rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 .gallery-view-tabs__scroller::-webkit-scrollbar {
   display: none;
+}
+
+/* The row fades where tabs are out of sight, since its scrollbar is hidden: the end while more tabs
+   follow, the start once it has scrolled. */
+.gallery-view-tabs__scroller[data-fade-end] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+}
+
+.gallery-view-tabs__scroller[data-fade-start] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 1.75rem), transparent);
+}
+
+.gallery-view-tabs__scroller[data-fade-start][data-fade-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.75rem, #000 calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1.75rem, #000 calc(100% - 1.75rem), transparent);
 }
 
 .gallery-nav-item {
@@ -238,6 +257,14 @@
 
 .gallery-view-more.mantine-Button-root {
   padding-inline: var(--mantine-spacing-xs);
+}
+
+/* On a phone the tabs sit closer, so the empty run between two labels, both paddings and the gap, is
+   shorter than the row's fade and a label always lies under it wherever the row's edge falls. */
+@media (max-width: 47.999em) {
+  .gallery-view-tab.mantine-Button-root {
+    padding-inline: var(--mantine-spacing-xs);
+  }
 }
 
 /* The album cards: cover, name and count, as many to a row as fit, two on a phone. */
@@ -382,39 +409,6 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   line-height: 1.2;
-}
-
-.gallery-picker-menu {
-  position: absolute;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 12rem;
-  padding: var(--mantine-spacing-xs);
-  background: var(--mantine-color-body);
-}
-
-/* The picker opens above the selection bar and takes the bar, not its button, as its containing
-   block: the bar is never wider than the gallery, so the picker stays inside the viewport. Long
-   album names end in an ellipsis, with the full name in the item's title. */
-.gallery-picker-menu {
-  bottom: calc(100% + 4px);
-  left: 0;
-  width: max-content;
-  max-width: 100%;
-  max-height: 50dvh;
-  overflow-y: auto;
-}
-
-.gallery-picker-menu .mantine-Button-root {
-  flex: none;
-}
-
-.gallery-picker-menu .mantine-Button-inner,
-.gallery-picker-menu .mantine-Button-label {
-  min-width: 0;
-  max-width: 100%;
 }
 
 .gallery-picker-name {

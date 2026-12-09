@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Box, Button, Group, Menu, Modal, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconDots, IconPhoto, IconPlus } from "@tabler/icons-react";
 import { createAlbum, renameAlbum, deleteAlbum, thumbnailUrl, type Album } from "../api/client";
@@ -27,8 +27,8 @@ function tabbableNeighbour(from: HTMLElement, step: 1 | -1): HTMLElement | null 
   return index < 0 ? null : tabbable[index + step] ?? null;
 }
 
-/** Brings a chosen tab wholly into view: on a phone the row of tabs scrolls sideways inside itself. */
-function reveal(event: MouseEvent<HTMLElement>) {
+/** Brings a chosen or focused tab wholly into view: on a phone the row of tabs scrolls sideways inside itself. */
+function reveal(event: { currentTarget: HTMLElement }) {
   event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
@@ -54,10 +54,31 @@ type ViewTabsProps = {
  */
 export function ViewTabs({ view, trashSelected, trashCount, onSelect, onSelectTrash }: ViewTabsProps) {
   const { t } = useI18n();
+  const scroller = useRef<HTMLDivElement>(null);
+  // Which edges of the row hide tabs, so the row fades there: its scrollbar is hidden and a tab that
+  // does not fit would otherwise leave no sign that the row scrolls.
+  const [hidden, setHidden] = useState({ start: false, end: false });
+  const measure = () => {
+    const row = scroller.current;
+    if (row === null) return;
+    const start = row.scrollLeft > 1;
+    const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    setHidden(current => current.start === start && current.end === end ? current : { start, end });
+  };
+  // Every render, since a language change or a tab's count changes the row's width; a resize of the row too.
+  useLayoutEffect(measure);
+  useEffect(() => {
+    const row = scroller.current;
+    if (row === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
   return <nav aria-label={t("albums.views")} className="gallery-view-tabs">
-    <div className="gallery-view-tabs__scroller">
+    <div ref={scroller} className="gallery-view-tabs__scroller" onScroll={measure}
+      data-fade-start={hidden.start || undefined} data-fade-end={hidden.end || undefined}>
       {TABS.map(tab => <Button key={tab} className={`gallery-nav-item gallery-view-tab gallery-view-tab--${tab}`} variant={view === tab ? "light" : "subtle"}
-        aria-current={view === tab ? "true" : undefined} onClick={event => { reveal(event); onSelect(tab); }}>
+        aria-current={view === tab ? "true" : undefined} onFocus={reveal} onClick={event => { reveal(event); onSelect(tab); }}>
         <span>{viewLabel(tab, t)}</span>
       </Button>)}
     </div>

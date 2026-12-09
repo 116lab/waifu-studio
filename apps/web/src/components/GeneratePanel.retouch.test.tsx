@@ -658,6 +658,30 @@ describe("GeneratePanel Retouch mode", () => {
     expect(unsupported.textContent).toContain("This model has no retouch workflow. See docs/adding-models.md.");
   });
 
+  it("tells the viewer whether the selected preset can retouch: yes while loading, no for one without a workflow, and again on a change", async () => {
+    const plain: Preset = { ...preset, name: "plain-preset", workflow: "plain-create-flow", default: false, inpaint: null };
+    setup([noInpaintPreset, alternatePreset]);
+    const offered = vi.fn();
+    const target = await renderPanel({ onRetouchOffered: offered });
+    await vi.waitFor(() => expect(offered).toHaveBeenLastCalledWith(false));
+    expect(offered.mock.calls.map(([value]) => value)).toEqual([true, false]);
+    await choosePreset(target, "alternate-retouch-preset");
+    await vi.waitFor(() => expect(offered).toHaveBeenLastCalledWith(true));
+    await act(async () => root?.unmount());
+    root = undefined;
+    container?.remove();
+    container = undefined;
+
+    setup([preset, plain]);
+    const again = vi.fn();
+    const second = await renderPanel({ onRetouchOffered: again });
+    await vi.waitFor(() => expect(again).toHaveBeenCalled());
+    expect(again.mock.calls.map(([value]) => value)).toEqual([true]);
+    await choosePreset(second, "plain-preset");
+    await vi.waitFor(() => expect(again).toHaveBeenLastCalledWith(false));
+    expect(again.mock.calls.map(([value]) => value)).toEqual([true, false]);
+  });
+
   it("keeps the viewer retouch source, mask, strength, and closed editor when the preset changes", async () => {
     setup([preset, alternatePreset]);
     const viewerSource = { kind: "image" as const, job_id: "viewer-job", index: 1 };

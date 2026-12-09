@@ -258,7 +258,8 @@
   display: grid;
   /* The checkbox column keeps its width on the running row, which has none, so prompts align. */
   grid-template-columns: 24px minmax(0, 1fr);
-  align-items: center;
+  /* The checkbox lines up with the prompt, also when an expanded row's details make the row tall. */
+  align-items: start;
   gap: var(--mantine-spacing-xs);
   padding-block: var(--mantine-spacing-xs);
 }
@@ -283,10 +284,16 @@
   white-space: nowrap;
 }
 
-/* The details button and the state beside it share the line with Cancel; the state gives way first. */
-.studio-queue-popover__summary {
-  flex: 0 1 auto;
-  min-width: 0;
+/* The state, the preset and whether the job is queued or running, sits under the prompt and wraps rather than being cut.
+   Details and Cancel generation share the line below it and keep their labels whole; only on a screen too narrow
+   for both does Cancel generation move to a line of its own. */
+.studio-queue-popover__state {
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.studio-queue-popover__actions > .mantine-Button-root {
+  flex: none;
 }
 
 /* An expanded row's details are as small as the row's own text, and wrap inside the popover, never past it. */

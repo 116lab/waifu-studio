@@ -212,7 +212,7 @@ for (const viewport of viewports) {
       await expect(bar).toBeVisible();
       await expect(bar).toHaveCSS("position", "fixed");
       await expect(bar).toContainText("1 selected");
-      for (const name of ["Add to album ▾", "Move to trash", "Clear"]) {
+      for (const name of ["Add to album…", "Move to trash", "Clear"]) {
         await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
       }
 
@@ -251,7 +251,7 @@ const views = [
     name: "All jobs",
     open: async (_page: Page) => {},
     tile: "done-24 succeeded, anime · 1girl, smile, view details",
-    actions: ["Add to album ▾", "Move to trash", "Clear"],
+    actions: ["Add to album…", "Move to trash", "Clear"],
   },
   {
     name: "an album with a long name",
@@ -352,19 +352,19 @@ for (const viewport of [
     test("stays inside the viewport and ends a long album name in an ellipsis with the full name as its title", async ({ page }) => {
       await page.getByRole("button", { name: "Select", exact: true }).click();
       await page.getByRole("button", { name: "done-24 succeeded, anime · 1girl, smile, view details", exact: true }).click();
-      await selectionBar(page).getByRole("button", { name: "Add to album ▾" }).click();
-      const menu = page.getByRole("menu", { name: "Add to album" });
+      await selectionBar(page).getByRole("button", { name: "Add to album…" }).click();
+      const menu = page.getByRole("dialog", { name: "Add to album" });
       await expect(menu).toBeVisible();
       await expectInsideViewport(menu, viewport);
-      const longItem = menu.getByRole("menuitem", { name: longAlbumName });
+      const longItem = menu.getByRole("button", { name: longAlbumName });
       await expect(longItem).toHaveAttribute("title", longAlbumName);
       const clipped = await longItem.locator(".gallery-picker-name").evaluate((name: HTMLElement) => ({
         overflow: getComputedStyle(name).textOverflow,
         cut: name.scrollWidth > name.clientWidth,
       }));
       expect(clipped).toEqual({ overflow: "ellipsis", cut: true });
-      // Every item, including the last, can be scrolled into view inside the menu and clicked.
-      const last = menu.getByRole("menuitem", { name: "New album…" });
+      // Every item, including the last, can be scrolled into view inside the dialog and clicked.
+      const last = menu.getByRole("button", { name: "New album…" });
       await last.scrollIntoViewIfNeeded();
       await expectInsideViewport(last, viewport);
     });

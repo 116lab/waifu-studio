@@ -240,6 +240,7 @@ for (const config of batchConfigs) {
       await expect(popover).toBeVisible();
       await expect(popover.locator("[data-popover-row]")).toHaveCount(1);
       await expect(popover.locator('[data-popover-row="active-1"]')).toBeVisible();
+      await expect(popover.getByText("14 jobs were cancelled", { exact: true })).toBeVisible();
       expect(sent).toEqual(Array.from({ length: 14 }, (_, index) => `/jobs/active-${index + 2}?only_if_queued=true`));
       await expect(popover.getByText("Active jobs", { exact: true })).toBeFocused();
     });

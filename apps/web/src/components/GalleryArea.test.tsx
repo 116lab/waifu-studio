@@ -662,6 +662,102 @@ describe("GalleryArea", () => {
     expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
   });
 
+  /** Searches for "kw", then has the failure notice ask to view a failed job that the search does not list. */
+  async function viewFailureUnderSearch(reason: string, searchLabel: string) {
+    const match = job("succeeded", { id: "kw-match", inputs: { prompt: "kw" }, images: [makeJobImage()] });
+    const failed = job("failed", { id: "notice-failure", error: reason, inputs: { prompt: "other" } });
+    const jobPaths: string[] = [];
+    const fetchMock = vi.fn<FetchMock>((input) => {
+      const path = String(input);
+      if (path === "/albums") return Promise.resolve(jsonResponse([]));
+      if (path === "/jobs/trash/summary") return Promise.resolve(jsonResponse({ count: 0, retention_days: 30 }));
+      if (path.startsWith("/jobs?")) {
+        jobPaths.push(path);
+        return Promise.resolve(jsonResponse(path.includes("q=kw") ? [match] : [failed, match]));
+      }
+      throw new Error(`Unexpected request ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const target = await renderGallery({}, fetchMock);
+    const searchBox = () => target.querySelector<HTMLInputElement>(`input[aria-label="${searchLabel}"]`)!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(searchBox(), "kw");
+      searchBox().dispatchEvent(new Event("input", { bubbles: true }));
+      searchBox().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await flushRequests();
+    });
+    await vi.waitFor(() => expect(jobPaths.at(-1)).toContain("q=kw"));
+    jobPaths.length = 0;
+    await rerenderGallery({ failureJobToView: failed });
+    await vi.waitFor(() => expect(dialogContaining(reason)).not.toBeNull());
+    await act(async () => { await flushRequests(); });
+    return { target, jobPaths, searchBox };
+  }
+
+  it("View keeps the search that is applied: the failed job shows in the viewer after the matches, and the grid still lists only the matches", async () => {
+    const { target, jobPaths, searchBox } = await viewFailureUnderSearch("Kept search reason.", "Search prompts and tags");
+    // The list read for the viewer is the searched one, never the unfiltered All jobs.
+    expect(jobPaths.length).toBeGreaterThan(0);
+    expect(jobPaths.every(path => path.includes("q=kw"))).toBe(true);
+    expect(searchBox().value).toBe("kw");
+    // The failed job is added after the match the filtered list holds, and is the one shown.
+    await vi.waitFor(() => expect(dialogContaining("Kept search reason.")?.textContent).toContain("2 / 2"));
+    expect(target.querySelector('[aria-label^="notice-failure "]')).toBeNull();
+    expect(target.querySelector('[aria-label^="kw-match "]')).not.toBeNull();
+  });
+
+  it("the viewer says a failed job is not in the current search or filters, and Clear filters drops them and the note", async () => {
+    const { jobPaths, searchBox } = await viewFailureUnderSearch("Noted reason.", "Search prompts and tags");
+    const viewer = () => dialogContaining("Noted reason.")!;
+    await vi.waitFor(() => expect(viewer().textContent).toContain("Not in the current search or filters"));
+    // The note belongs to that job: the match before it has none.
+    await act(async () => { viewer().querySelector<HTMLButtonElement>('[aria-label="Previous image"]')!.click(); await flushRequests(); });
+    expect(dialogContaining("Image viewer")?.textContent).not.toContain("Not in the current search or filters");
+    await act(async () => { dialogContaining("Image viewer")!.querySelector<HTMLButtonElement>('[aria-label="Next image"]')!.click(); await flushRequests(); });
+    jobPaths.length = 0;
+    // A polite status says the note, and the button is not inside any status.
+    expect(Array.from(viewer().querySelectorAll('[role="status"]'), status => status.textContent)).toContain("Not in the current search or filters");
+    expect(buttonWithText(viewer(), "Clear filters").closest('[role="status"]')).toBeNull();
+    // The keyboard user is on the button, which goes with the note.
+    const clear = buttonWithText(viewer(), "Clear filters");
+    clear.focus();
+    expect(document.activeElement).toBe(clear);
+    await act(async () => { clear.click(); await flushRequests(); });
+    expect(searchBox().value).toBe("");
+    expect(viewer().textContent).not.toContain("Not in the current search or filters");
+    // The button went with the note, so focus is on the viewer's content, where the arrow keys and i work, not on the page body.
+    expect(document.activeElement).toBe(viewer().querySelector('[aria-label="Image viewer content"]'));
+    await vi.waitFor(() => expect(jobPaths.some(path => !path.includes("q=kw"))).toBe(true));
+  });
+
+  it("with no search or filter applied the viewer gives no note for a failed job the loaded list does not hold", async () => {
+    const other = job("succeeded", { id: "listed", images: [makeJobImage()] });
+    const failed = job("failed", { id: "notice-failure", error: "Plain reason." });
+    const fetchMock = vi.fn<FetchMock>((input) => {
+      const path = String(input);
+      if (path === "/albums") return Promise.resolve(jsonResponse([]));
+      if (path === "/jobs/trash/summary") return Promise.resolve(jsonResponse({ count: 0, retention_days: 30 }));
+      if (path.startsWith("/jobs?")) return Promise.resolve(jsonResponse([other]));
+      throw new Error(`Unexpected request ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await renderGallery({}, fetchMock);
+    await rerenderGallery({ failureJobToView: failed });
+    await vi.waitFor(() => expect(dialogContaining("Plain reason.")?.textContent).toContain("2 / 2"));
+    expect(dialogContaining("Plain reason.")!.textContent).not.toContain("Not in the current search or filters");
+  });
+
+  it("the viewer's note that a job is outside the search reads in Traditional Chinese", async () => {
+    window.localStorage.setItem("waifu.locale", "zh-Hant");
+    try {
+      await viewFailureUnderSearch("中文原因。", "搜尋提示詞與標籤");
+      await vi.waitFor(() => expect(dialogContaining("中文原因。")?.textContent).toContain("不在目前的搜尋或篩選結果內"));
+      expect(buttonWithText(dialogContaining("中文原因。")!, "清除篩選")).toBeDefined();
+    } finally {
+      window.localStorage.removeItem("waifu.locale");
+    }
+  });
+
   it("toggles the info panel with the button and the i key", async () => {
     const selectedJob = job("succeeded", { id: "info-job", images: [makeJobImage()] });
     vi.stubGlobal("fetch", vi.fn<FetchMock>().mockResolvedValueOnce(jsonResponse([selectedJob])));
@@ -691,6 +787,28 @@ describe("GalleryArea", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) } });
     await act(async () => { copyButtons[0]!.click(); await flushRequests(); });
     expect(document.body.textContent).toContain("Copy is blocked here; select the text instead");
+  });
+
+  it("a Copy button reads Copied for two seconds after it copies, and a polite status says so", async () => {
+    const selectedJob = job("succeeded", { id: "copied-job", images: [makeJobImage()], inputs: { seed: 7, prompt: "copied prompt", negative_prompt: "copied negative" } });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    vi.stubGlobal("fetch", vi.fn<FetchMock>().mockResolvedValueOnce(jsonResponse([selectedJob])));
+    const target = await renderGallery();
+    await act(async () => { target.querySelector<HTMLButtonElement>('[aria-label^="copied-job succeeded, "]')!.click(); await flushRequests(); });
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+    const statusText = () => Array.from(dialog.querySelectorAll<HTMLElement>('[role="status"]'), status => status.textContent).join("|");
+    expect(statusText()).not.toContain("Copied");
+    await act(async () => { buttonWithText(dialog, "Copy settings").click(); await flushRequests(); });
+    expect(buttonWithText(dialog, "Copied")).toBeDefined();
+    expect(statusText()).toContain("Copied");
+    // Only the button that copied changes; the others stay Copy.
+    expect(Array.from(dialog.querySelectorAll("button")).filter(button => button.textContent?.trim() === "Copy")).toHaveLength(3);
+    await vi.waitFor(() => expect(buttonWithText(dialog, "Copy settings")).toBeDefined(), { timeout: 3500 });
+    expect(statusText()).not.toContain("Copied");
+    // A prompt's own Copy button changes alone.
+    await act(async () => { Array.from(dialog.querySelectorAll("button")).filter(button => button.textContent?.trim() === "Copy")[1]!.click(); await flushRequests(); });
+    expect(Array.from(dialog.querySelectorAll("button"), button => button.textContent?.trim()).filter(text => text === "Copied")).toHaveLength(1);
+    expect(buttonWithText(dialog, "Copy settings")).toBeDefined();
   });
 
   it("keeps the viewer copy buttons at full size next to long text", async () => {
@@ -1630,8 +1748,10 @@ describe("GalleryArea complete settings", () => {
         "width: 512",
       ].join("\n"));
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) } });
-      await act(async () => { buttonWithText(dialog, "複製設定").click(); await flushRequests(); });
+      expect(buttonWithText(dialog, "已複製")).toBeDefined();
+      await act(async () => { buttonWithText(dialog, "已複製").click(); await flushRequests(); });
       expect(dialog.querySelector('[role="alert"]')?.textContent).toBe("這裡無法複製，請改為選取文字");
+      expect(buttonWithText(dialog, "複製設定")).toBeDefined();
     } finally {
       window.localStorage.removeItem("waifu.locale");
     }

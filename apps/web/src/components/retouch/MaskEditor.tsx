@@ -69,6 +69,11 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
   const [spaceDown, setSpaceDown] = useState(false);
   const [status, setStatus] = useState(EMPTY_STATUS);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const discardWasOpen = useRef(false);
+  // The question's state, also read synchronously by the Escape handler, which can run twice before a render.
+  const discardRef = useRef(false);
 
   function writeOverlay(rect: MaskRect, full: boolean): void {
     const buffer = model.current;
@@ -190,6 +195,37 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
       hideCursor();
     };
   }, [opened, sourceUrl, initialMaskUrl]);
+
+  useEffect(() => {
+    if (!opened) setDiscard(false);
+  }, [opened]);
+
+  // When the question closes and the editor stays, focus goes back into the editor, to Cancel, which opened the
+  // question as often as Escape did; Mantine would return it to whatever had it before, which can be the page.
+  useEffect(() => {
+    if (discardWasOpen.current && !discardOpen && opened) cancelButton.current?.focus();
+    discardWasOpen.current = discardOpen;
+  }, [discardOpen, opened]);
+
+  // Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z and Ctrl+Y redo; none of them while typing in a field, mid-stroke or over the confirmation.
+  useEffect(() => {
+    if (!opened || discardOpen) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.altKey || !(event.ctrlKey || event.metaKey) || event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
+        || (target instanceof HTMLElement && target.isContentEditable)) return;
+      const key = event.key.toLowerCase();
+      const redo = (key === "z" && event.shiftKey) || (key === "y" && event.ctrlKey && !event.shiftKey);
+      const undo = key === "z" && !event.shiftKey;
+      if (!redo && !undo) return;
+      event.preventDefault();
+      if (activePointer.current !== null) return;
+      fullEdit((buffer) => { if (redo) buffer.redo(); else buffer.undo(); });
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [opened, discardOpen]);
 
   useEffect(() => {
     if (!opened) return;
@@ -361,6 +397,34 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
     publishStatus();
   }
 
+  function setDiscard(next: boolean): void {
+    discardRef.current = next;
+    setDiscardOpen(next);
+  }
+
+  /** Closing with strokes that Done has not taken asks first; an untouched mask closes as before. */
+  function requestCancel(): void {
+    if (discardRef.current) return;
+    const painted = (model.current?.canUndo ?? false) || (activePointer.current !== null && panStart.current === null);
+    if (painted) setDiscard(true);
+    else onCancel();
+  }
+
+  // Escape is handled here alone: both Mantine modals are told not to listen for it. Each listens on the window, and
+  // the question, mounted inside the editor, saw the editor's Escape after the state it set and closed at once. Here
+  // one key press does one thing: it closes the question, keeping the editor, or asks the question, or closes.
+  useEffect(() => {
+    if (!opened) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      if (discardRef.current) setDiscard(false);
+      else requestCancel();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  });
+
   function exportMask(): void {
     const buffer = model.current;
     const canvas = exportCanvas.current;
@@ -385,7 +449,7 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
   }
 
   return (
-    <Modal opened={opened} onClose={onCancel} fullScreen title={t("retouch.paintMask")}
+    <Modal opened={opened} onClose={requestCancel} closeOnEscape={false} fullScreen title={t("retouch.paintMask")}
       closeButtonProps={{ "aria-label": t("common.close") }} data-testid="mask-editor" transitionProps={{ duration: 0 }}>
       <Stack gap="sm" className="retouch-editor">
         <Group gap="xs" wrap="wrap" align="flex-end" className="retouch-editor__toolbar">
@@ -445,11 +509,21 @@ export function MaskEditor({ opened, sourceUrl, initialMaskUrl = null, onDone, o
             {status.coverage === 0 ? t("retouch.mask.empty") : t("retouch.mask.painted", { coverage: status.coverage.toFixed(1) })}
           </Text>
           <Group gap="xs" wrap="wrap">
-            <Button className="retouch-editor__toolbar-button" variant="default" onClick={onCancel}>{t("common.cancel")}</Button>
+            <Button ref={cancelButton} className="retouch-editor__toolbar-button" variant="default" onClick={requestCancel}>{t("common.cancel")}</Button>
             <Button className="retouch-editor__toolbar-button" onClick={exportMask} disabled={status.coverage === 0}>{t("character.done")}</Button>
           </Group>
         </Group>
       </Stack>
+      <Modal opened={discardOpen} onClose={() => setDiscard(false)} closeOnEscape={false} returnFocus={false} centered title={t("retouch.mask.discard.title")}
+        closeButtonProps={{ "aria-label": t("common.close") }} transitionProps={{ duration: 0 }}>
+        <Stack gap="md">
+          <Text>{t("retouch.mask.discard.body")}</Text>
+          <Group justify="flex-end">
+            <Button variant="default" data-autofocus onClick={() => setDiscard(false)}>{t("retouch.mask.discard.keep")}</Button>
+            <Button color="red" onClick={() => { setDiscard(false); onCancel(); }}>{t("retouch.mask.discard.confirm")}</Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Modal>
   );
 }

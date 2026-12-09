@@ -161,8 +161,10 @@ export function useQueueCancel({
         const parts: Notice[] = [{ key: "queue.batch.cancelled", params: { count: cancelled } }];
         if (kept > 0) parts.push({ key: "queue.batch.kept", params: { count: kept } });
         if (failed > 0) parts.push({ key: "queue.batch.failed", params: { count: failed } });
-        // A queue that has emptied meanwhile has no row left to explain, and its line was cleared.
-        setBatchNotice(parts.length === 1 || activeJobsRef.current.size === 0 ? null : parts.length === 2
+        // A queue that has emptied meanwhile has no row left to explain, and its line was cleared. A batch
+        // that cancelled jobs and nothing else still says how many, since the rows that leave are not counted.
+        setBatchNotice(activeJobsRef.current.size === 0 || (parts.length === 1 && cancelled === 0) ? null
+          : parts.length === 1 ? parts[0]! : parts.length === 2
           ? { key: "queue.batch.result2", params: { first: parts[0]!, second: parts[1]! } }
           : { key: "queue.batch.result3", params: { first: parts[0]!, second: parts[1]!, third: parts[2]! } });
         setCancelling(false);

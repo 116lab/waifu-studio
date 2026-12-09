@@ -394,8 +394,8 @@ test.describe("the brief line at 1440x900 with a mouse", () => {
     await page.locator(".gallery-toolbar-select").click();
     await grid.locator(".gallery-tile").first().locator(".gallery-tile-checkbox").click();
     const bar = page.locator(".gallery-selection-bar");
-    await bar.getByRole("button", { name: "Add to album ▾" }).click();
-    await bar.getByRole("menu").getByRole("menuitem", { name: "Notices" }).click();
+    await bar.getByRole("button", { name: "Add to album…" }).click();
+    await page.getByRole("dialog", { name: "Add to album" }).getByRole("button", { name: "Notices" }).click();
     const brief = page.locator(".gallery-notices .brief-notice");
     await expect(brief).toHaveText("Added 1 image to Notices");
     await expect(brief.getByRole("button")).toHaveCount(0);

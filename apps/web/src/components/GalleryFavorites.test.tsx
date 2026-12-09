@@ -309,6 +309,18 @@ function button(name: string, scope: ParentNode = document.body): HTMLButtonElem
   return Array.from(scope.querySelectorAll<HTMLButtonElement>("button")).find(candidate => (candidate.getAttribute("aria-label") ?? candidate.textContent?.trim()) === name) ?? null;
 }
 
+/** An open dialog by its title, which Mantine mounts in the body. */
+function dialog(name: string): HTMLElement | null {
+  return Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"]')).find(element => {
+    const labelledBy = element.getAttribute("aria-labelledby");
+    return (labelledBy ? document.getElementById(labelledBy)?.textContent : element.getAttribute("aria-label")) === name;
+  }) ?? null;
+}
+
+function focused(): Element | null {
+  return document.activeElement;
+}
+
 function viewer(): HTMLElement {
   return document.body.querySelector<HTMLElement>(".gallery-viewer__content")!;
 }
@@ -439,6 +451,38 @@ describe("Gallery favorites", () => {
     await openView("All jobs");
     expect(labels(await openMenu("job:s1"))).toEqual(["Select", "Open", "Add to album…", "Remove from favorites", "Move to trash"]);
     expect(labels(await openMenu("job:s2"))).toEqual(["Select", "Open", "Add to album…", "Add to favorites", "Move to trash"]);
+  });
+
+  it("a job tile in All jobs shows the heart of a favorite image, and removing it from favorites there or in the viewer offers Undo, as Favorites does", async () => {
+    await render();
+    const heartOn = (key: string) => tile(key)!.querySelector(".gallery-favorite-mark") !== null;
+    // s1's image and m3's third are favorites; s2's is not.
+    expect([heartOn("job:s1"), heartOn("job:m3"), heartOn("job:s2")]).toEqual([true, true, false]);
+    expect(openButton("job:s1").getAttribute("aria-label")).toContain(", favorite");
+    expect(openButton("job:s2").getAttribute("aria-label")).not.toContain("favorite");
+
+    await choose("job:s1", "Remove from favorites");
+    expect(marks()).toEqual(["DELETE /jobs/s1/images/0/favorite"]);
+    expect(heartOn("job:s1")).toBe(false);
+    expect(container!.textContent).toContain("1 image removed from favorites");
+    await click(button("Undo"));
+    expect(marks()).toEqual(["DELETE /jobs/s1/images/0/favorite", "PUT /jobs/s1/images/0/favorite"]);
+    expect(heartOn("job:s1")).toBe(true);
+    expect(button("Undo")).toBeNull();
+
+    // Adding one is no removal: no Undo is offered.
+    await choose("job:s2", "Add to favorites");
+    expect(heartOn("job:s2")).toBe(true);
+    expect(button("Undo")).toBeNull();
+
+    // The viewer's heart offers it too, and its Undo marks the image again.
+    await click(openButton("job:s2"));
+    await click(viewerHeart());
+    expect(heartOn("job:s2")).toBe(false);
+    expect(button("Undo", viewer())).not.toBeNull();
+    await click(button("Undo", viewer()));
+    expect(marks().slice(-2)).toEqual(["DELETE /jobs/s2/images/0/favorite", "PUT /jobs/s2/images/0/favorite"]);
+    expect(viewerHeart()!.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("a job of several images asks which image in the picker, and marks or unmarks that one", async () => {
@@ -618,10 +662,14 @@ describe("Gallery favorites", () => {
     await click(tile("image:s1:0")!.querySelector('[role="checkbox"]'));
     await click(tile("image:m3:2")!.querySelector('[role="checkbox"]'));
     const bar = container!.querySelector<HTMLElement>(".gallery-selection-bar")!;
-    expect(Array.from(bar.querySelectorAll("button"), item => item.textContent)).toEqual(["Remove from favorites", "Add to album ▾", "Move 2 jobs to trash", "Clear"]);
-    await click(button("Add to album ▾", bar));
-    expect(document.body.querySelector('[role="menu"]')!.textContent).toContain("Add 2 images");
-    await click(button("Add to album ▾", bar));
+    expect(Array.from(bar.querySelectorAll("button"), item => item.textContent)).toEqual(["Remove from favorites", "Add to album…", "Move 2 jobs to trash", "Clear"]);
+    await click(button("Add to album…", bar));
+    expect(dialog("Add to album")!.textContent).toContain("Add 2 images");
+    // Escape closes the dialog alone: the selection stays, focus is back on the bar's button and the dialog does not return by itself.
+    await act(async () => { dialog("Add to album")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await flush(); });
+    expect(dialog("Add to album")).toBeNull();
+    expect(container!.querySelector(".gallery-selection-bar")).not.toBeNull();
+    expect(focused()).toBe(button("Add to album…", bar));
 
     await click(button("Remove from favorites", bar));
     expect(marks()).toEqual(["DELETE /jobs/s1/images/0/favorite", "DELETE /jobs/m3/images/2/favorite"]);
@@ -1188,8 +1236,8 @@ describe("Gallery home", () => {
     await openFavorites();
     // m3's first image is a favorite and in no album: file it from Favorites, whose action is not in Unfiled to apply.
     await click(tile("image:m3:0")!.querySelector('[role="checkbox"]'));
-    await click(button("Add to album ▾", container!.querySelector(".gallery-selection-bar")!));
-    await click(Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(item => item.textContent?.trim() === "Keep"));
+    await click(button("Add to album…", container!.querySelector(".gallery-selection-bar")!));
+    await click(button("Keep", dialog("Add to album")!));
     expect(changes).toContain("PUT /albums/a1/items/m3/0");
     unfiled = { m3: [1], s2: [0] };
     await openView("Unfiled");

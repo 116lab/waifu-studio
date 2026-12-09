@@ -4,11 +4,15 @@ import { IconHeartFilled } from "@tabler/icons-react";
 import { thumbnailUrl, type Album } from "../api/client";
 import { useI18n } from "../i18n";
 
-/** A tile's Add to album: the job and the images the tile can add, in order. */
+/**
+ * A tile's Add to album: the job and the images the tile can add, in order. The selection bar's Add to
+ * album gives a `note` saying what it adds and its images by position: it asks only for the album.
+ */
 export interface TileAlbumRequest {
   id: number;
   jobId: string;
   images: { index: number; thumbnailUrl: string }[];
+  note?: string;
 }
 
 interface PickerProps {
@@ -71,7 +75,7 @@ export function GalleryTileFavoritePicker({ request, onChoose, onClose }: {
 function PickerSteps({ request, albums, busy, onAdd, onNewAlbum }: Omit<PickerProps, "request" | "onClose"> & { request: TileAlbumRequest }) {
   const { t } = useI18n();
   const all = request.images.map(image => image.index);
-  const asks = all.length > 1;
+  const asks = all.length > 1 && request.note === undefined;
   const [chosen, setChosen] = useState<number[] | null>(asks ? null : all);
   const steps = useRef<HTMLDivElement>(null);
   // A new step replaces the button that led to it, so focus goes to the new step's first choice.
@@ -96,9 +100,9 @@ function PickerSteps({ request, albums, busy, onAdd, onNewAlbum }: Omit<PickerPr
       </Button>)}
     </Stack>;
   }
-  const note = chosen.length === 1
+  const note = request.note ?? (chosen.length === 1
     ? t("gallery.tile.picker.addsImage", { image: chosen[0]! + 1, job: request.jobId })
-    : t("gallery.tile.picker.addsAll", { count: chosen.length, job: request.jobId });
+    : t("gallery.tile.picker.addsAll", { count: chosen.length, job: request.jobId }));
   return <Stack ref={steps} gap="xs">
     <Text size="sm" c="dimmed">{note}</Text>
     {albums.map((album, index) => <Button key={album.id} variant="subtle" fullWidth justify="flex-start" title={album.name} disabled={busy}

@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LOCALE_STORAGE_KEY } from "../../i18n";
 import { AppProviders } from "../../theme";
 import { MaskEditor } from "./MaskEditor";
 
@@ -58,7 +59,7 @@ async function flushFrames(): Promise<void> {
   });
 }
 
-async function renderEditor(initialMaskUrl: string | null = null, size = { width: 100, height: 100 }) {
+async function renderEditor(initialMaskUrl: string | null = null, size = { width: 100, height: 100 }, canvasLabel = "Mask canvas") {
   FakeImage.naturalSize = size;
   const expectedWidth = Math.min(size.width, 2048);
   container = document.createElement("div");
@@ -69,12 +70,12 @@ async function renderEditor(initialMaskUrl: string | null = null, size = { width
   await act(async () => {
     root?.render(<AppProviders><MaskEditor opened sourceUrl="/jobs/source-job/images/0" initialMaskUrl={initialMaskUrl} onDone={onDone} onCancel={onCancel} /></AppProviders>);
   });
-  await vi.waitFor(() => expect(document.body.querySelector<HTMLCanvasElement>('[aria-label="Mask canvas"]')?.width).toBe(expectedWidth));
+  await vi.waitFor(() => expect(document.body.querySelector<HTMLCanvasElement>(`[aria-label="${canvasLabel}"]`)?.width).toBe(expectedWidth));
   return { target: document.body as unknown as HTMLDivElement, onDone, onCancel };
 }
 
-function drawingCanvas(target: HTMLDivElement): HTMLCanvasElement {
-  const canvas = target.querySelector<HTMLCanvasElement>('[aria-label="Mask canvas"]');
+function drawingCanvas(target: HTMLDivElement, label = "Mask canvas"): HTMLCanvasElement {
+  const canvas = target.querySelector<HTMLCanvasElement>(`[aria-label="${label}"]`);
   if (canvas === null) throw new Error("Expected the mask drawing canvas");
   return canvas;
 }
@@ -276,5 +277,159 @@ describe("MaskEditor canvas interaction", () => {
       expect(button?.classList.contains("retouch-editor__toolbar-button")).toBe(true);
     }
     expect(toolbar?.querySelector(".retouch-editor__tool-switch")).not.toBeNull();
+  });
+});
+
+describe("MaskEditor leaving and keyboard history", () => {
+  const press = (init: KeyboardEventInit, target: EventTarget = document.body) =>
+    act(async () => { target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })); });
+  const named = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label);
+  const discardDialog = () => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')]
+    .find((dialog) => dialog.textContent?.includes("Discard this mask?") === true && dialog.querySelector("canvas") === null) ?? null;
+  async function stroke(target: HTMLDivElement, id = 1, label?: string) {
+    const canvas = drawingCanvas(target, label);
+    await act(async () => {
+      canvas.dispatchEvent(pointer("pointerdown", { pointerId: id, clientX: 50, clientY: 50, button: 0 }));
+      canvas.dispatchEvent(pointer("pointerup", { pointerId: id, clientX: 50, clientY: 50, button: 0 }));
+    });
+  }
+
+  it("Escape, the close button and Cancel leave an untouched mask at once", async () => {
+    const { onCancel } = await renderEditor();
+    await press({ key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    await act(async () => document.body.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click());
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    await act(async () => named("Cancel")?.click());
+    expect(onCancel).toHaveBeenCalledTimes(3);
+    expect(discardDialog()).toBeNull();
+  });
+
+  it("with strokes drawn, Escape, the close button and Cancel ask first, keeping the mask is the default and discarding closes", async () => {
+    const { target, onCancel } = await renderEditor();
+    await stroke(target);
+    await press({ key: "Escape" });
+    expect(onCancel).not.toHaveBeenCalled();
+    const dialog = discardDialog();
+    expect(dialog?.textContent).toContain("Discard this mask?");
+    expect(dialog?.textContent).toContain("Strokes you have not saved with Done will be lost.");
+    const buttons = [...dialog!.querySelectorAll<HTMLButtonElement>("button")].filter((button) => button.getAttribute("aria-label") !== "Close");
+    expect(buttons.map((button) => button.textContent)).toEqual(["Keep editing", "Discard mask"]);
+    expect(buttons[0]!.hasAttribute("data-autofocus")).toBe(true);
+    expect(buttons[0]!.getAttribute("data-variant")).toBe("default");
+    expect(buttons[1]!.style.getPropertyValue("--button-bg")).toContain("red");
+    // Escape then closes the question, not the editor.
+    await press({ key: "Escape" });
+    expect(discardDialog()).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(drawingCanvas(target)).not.toBeNull();
+    await act(async () => document.body.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click());
+    expect(discardDialog()).not.toBeNull();
+    await act(async () => named("Keep editing")?.click());
+    expect(discardDialog()).toBeNull();
+    await act(async () => named("Cancel")?.click());
+    expect(discardDialog()).not.toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    await act(async () => named("Discard mask")?.click());
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks in Traditional Chinese when the language is", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    try {
+      const { target } = await renderEditor(null, { width: 100, height: 100 }, "遮罩畫布");
+      await stroke(target, 1, "遮罩畫布");
+      await press({ key: "Escape" });
+      const dialog = [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')].find((found) => found.textContent?.includes("要捨棄這個遮罩嗎？") === true && found.querySelector("canvas") === null);
+      expect(dialog?.textContent).toContain("你畫的筆畫還沒按「完成」儲存，捨棄後就會消失。");
+      expect([...dialog!.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["關閉", "繼續編輯", "捨棄遮罩"]);
+    } finally {
+      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    }
+  });
+
+  it("a held Escape, whose repeats are not new presses, asks once and leaves the question open", async () => {
+    const { target, onCancel } = await renderEditor();
+    await stroke(target);
+    await press({ key: "Escape" });
+    expect(discardDialog()).not.toBeNull();
+    // Key repeats toggle nothing, however many arrive.
+    for (let repeat = 0; repeat < 3; repeat += 1) await press({ key: "Escape", repeat: true });
+    expect(discardDialog()).not.toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    // A repeat with the question closed neither asks nor closes the editor either.
+    await press({ key: "Escape" });
+    expect(discardDialog()).toBeNull();
+    await press({ key: "Escape", repeat: true });
+    expect(discardDialog()).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("a mask whose strokes were all undone closes without asking", async () => {
+    const { target, onCancel } = await renderEditor();
+    await stroke(target);
+    await act(async () => named("Undo")?.click());
+    await press({ key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(discardDialog()).toBeNull();
+  });
+
+  it("Ctrl+Z and Cmd+Z undo, Ctrl+Shift+Z, Cmd+Shift+Z and Ctrl+Y redo", async () => {
+    const { target } = await renderEditor();
+    await stroke(target);
+    expect(target.textContent).toMatch(/\d+\.\d% painted/);
+    await press({ key: "z", ctrlKey: true });
+    expect(target.textContent).toContain("Paint something first.");
+    await press({ key: "Z", ctrlKey: true, shiftKey: true });
+    expect(target.textContent).toMatch(/\d+\.\d% painted/);
+    await press({ key: "z", metaKey: true });
+    expect(target.textContent).toContain("Paint something first.");
+    await press({ key: "Z", metaKey: true, shiftKey: true });
+    expect(target.textContent).toMatch(/\d+\.\d% painted/);
+    await press({ key: "z", ctrlKey: true });
+    await press({ key: "y", ctrlKey: true });
+    expect(target.textContent).toMatch(/\d+\.\d% painted/);
+    // A plain z does nothing, and the shortcut is not taken for a stroke's own pointer.
+    await press({ key: "z" });
+    expect(target.textContent).toMatch(/\d+\.\d% painted/);
+  });
+
+  it("the history shortcuts leave a field's own undo alone, wait for a stroke to end and stand still under the question", async () => {
+    const { target } = await renderEditor();
+    await stroke(target);
+    // The status after the stroke is read first, since "0.0% painted" also matches a pattern for any painted text.
+    const painted = target.textContent;
+    expect(painted).toMatch(/[1-9]\d*\.\d% painted|0\.[1-9]% painted/);
+    const button = (label: string) => [...target.querySelectorAll<HTMLButtonElement>("button")].find((candidate) => candidate.textContent === label);
+    for (const field of [document.createElement("input"), document.createElement("textarea")]) {
+      document.body.append(field);
+      // A stroke is there: a field's Ctrl+Z must not undo it, which would empty the mask and enable Redo.
+      await press({ key: "z", ctrlKey: true }, field);
+      await press({ key: "z", metaKey: true }, field);
+      expect(target.textContent).toBe(painted);
+      expect(button("Undo")?.disabled).toBe(false);
+      expect(button("Redo")?.disabled).toBe(true);
+      // The stroke is undone with the button: a field's redo keys must not bring it back.
+      await act(async () => button("Undo")?.click());
+      const undone = target.textContent;
+      expect(undone).not.toBe(painted);
+      await press({ key: "Z", ctrlKey: true, shiftKey: true }, field);
+      await press({ key: "y", ctrlKey: true }, field);
+      expect(target.textContent).toBe(undone);
+      expect(button("Redo")?.disabled).toBe(false);
+      await act(async () => button("Redo")?.click());
+      expect(target.textContent).toBe(painted);
+      field.remove();
+    }
+    const canvas = drawingCanvas(target);
+    await act(async () => { canvas.dispatchEvent(pointer("pointerdown", { pointerId: 9, clientX: 20, clientY: 20, button: 0 })); });
+    await press({ key: "z", ctrlKey: true });
+    await act(async () => { canvas.dispatchEvent(pointer("pointerup", { pointerId: 9, clientX: 20, clientY: 20, button: 0 })); });
+    expect([...target.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Undo")?.disabled).toBe(false);
+    await press({ key: "Escape" });
+    expect(discardDialog()).not.toBeNull();
+    const before = target.textContent;
+    await press({ key: "z", ctrlKey: true });
+    expect(target.textContent).toBe(before);
   });
 });
