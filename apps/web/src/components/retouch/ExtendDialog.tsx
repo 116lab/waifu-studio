@@ -10,6 +10,7 @@ import {
   type ExtensionSide,
 } from "./extendGeometry";
 import { formatNotice, NoticeError, useI18n, type MessageKey, type Notice } from "../../i18n";
+import { StatusBlock } from "../ui/StatusBlock";
 import "./ExtendDialog.css";
 
 export type ExtendResult = { file: File; mask: Blob; coverage: number };
@@ -312,17 +313,17 @@ export function ExtendDialog({ opened, sourceUrl, maskExists, onApply, onClose }
             w={112}
           />
         </Group>
-        <Text size="sm" data-testid="extend-size">
-          {geometry === null || megapixels === null
-            ? t("retouch.extend.loading")
-            : t("retouch.extend.size", {
+        {geometry === null || megapixels === null
+          ? <StatusBlock kind="loading" size="sm" data-testid="extend-size">{t("retouch.extend.loading")}</StatusBlock>
+          : <Text size="sm" data-testid="extend-size">
+            {t("retouch.extend.size", {
               width: String(image!.naturalWidth),
               height: String(image!.naturalHeight),
               newWidth: String(geometry.width),
               newHeight: String(geometry.height),
               megapixels: megapixels.toFixed(1),
             })}
-        </Text>
+          </Text>}
         <canvas ref={previewCanvas} aria-label={t("retouch.extend.preview")} className="retouch-extend__preview" />
         <Text size="xs" c="dimmed">
           {t("retouch.extend.note")}

@@ -8,7 +8,6 @@ import {
   Button,
   Drawer,
   Group,
-  Loader,
   Modal,
   Paper,
   Progress,
@@ -30,6 +29,7 @@ import {
 } from "../api/client";
 import { formatNotice, hasMessage, useI18n, type Notice, type Translate } from "../i18n";
 import { apiErrorMessage } from "./requestError";
+import { StatusBlock } from "./ui/StatusBlock";
 import {
   CopyableCommand,
   formatGibibytes,
@@ -183,13 +183,14 @@ export default function ModelsPanel({
   const stacked = useMediaQuery("(max-width: 61.999em)", undefined, { getInitialValueInEffect: false });
   const cardId = useId();
 
-  const fetchModels = useCallback((clear = false, force = false) => {
+  // `keepError` keeps a shown load failure on the page while it is asked again, so its Retry keeps focus.
+  const fetchModels = useCallback((clear = false, force = false, keepError = false) => {
     if (!clear && !force && silentRequestId.current !== null) return;
     const thisRequest = ++requestId.current;
     if (clear) {
       setModels(null);
       setLoading(true);
-      setLoadError(false);
+      if (!keepError) setLoadError(false);
       pollFailures.current = 0;
       setPollFailureCount(0);
     } else {
@@ -428,13 +429,10 @@ export default function ModelsPanel({
                 {t("models.pollFailed")}
               </Alert>
             )}
-            {loading ? (
-              <Group role="status" gap="sm">
-                <Loader size="sm" />
-                <Text>{t("models.loading")}</Text>
-              </Group>
-            ) : loadError ? (
-              <Text role="alert">{t("models.loadFailed")}</Text>
+            {loadError ? (
+              <StatusBlock kind="error" retrying={loading} onRetry={() => fetchModels(true, false, true)}>{t("models.loadFailed")}</StatusBlock>
+            ) : loading ? (
+              <StatusBlock kind="loading">{t("models.loading")}</StatusBlock>
             ) : models !== null && models.models.length === 0 ? (
               <Text>{t("models.empty")}</Text>
             ) : models !== null ? (

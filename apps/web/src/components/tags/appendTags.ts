@@ -1,4 +1,4 @@
-import { splitPromptItems } from "../character/promptMarker";
+import { splitPromptItems } from "../jobs/promptMarker";
 
 /** Appends tags the prompt does not hold yet, ignoring case; a bracketed group in the prompt is one tag. */
 export function appendTags(currentPrompt: string, newTags: string[]): string {

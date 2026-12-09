@@ -18,6 +18,7 @@ import { analyzeTags, ApiError, type TagAnalysis, type TagScore } from "../api/c
 import { formatNotice, NoticeError, useI18n, type Locale, type Notice } from "../i18n";
 import { apiErrorNotice, requestError } from "./requestError";
 import { copiedTag, promptTag, RATING_ORDER, tagsPrompt } from "./reverseTags";
+import { StatusBlock } from "./ui/StatusBlock";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACCEPT = "image/png,image/jpeg,image/webp";
@@ -35,7 +36,8 @@ type Analysis =
   | { kind: "retrying" }
   | { kind: "done"; result: TagAnalysis }
   | { kind: "unavailable"; folder: boolean; reason: Notice | undefined }
-  | { kind: "error"; error: Notice };
+  // `retry` is the image whose analysis failed after it was sent, so that it can be sent again.
+  | { kind: "error"; error: Notice; retry?: File };
 
 /** Busy by its code, or by a bare 429 such as the gateway's own refusal. */
 function isBusy(error: unknown): boolean {
@@ -124,6 +126,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
 }) {
   const { t, locale } = useI18n();
   const [analysis, setAnalysis] = useState<Analysis>({ kind: "idle" });
+  const [retrying, setRetrying] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   // What the status says: that the tags were found, then what was copied.
   const [announced, setAnnounced] = useState<Notice | null>(null);
@@ -152,12 +155,15 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
     pending.current = null;
     setPreview(null);
     setAnalysis({ kind: "idle" });
+    setRetrying(false);
     setAnnounced(null);
     setCopyError(null);
     setDragging(false);
   }, [opened]);
 
-  async function analyze(file: File | null) {
+  // `again` is a Retry of the image that failed: the error stays on the page, so Retry keeps focus, and the
+  // status says "Analyzing…" until the answer replaces it.
+  async function analyze(file: File | null, again = false) {
     resetFile.current?.();
     if (file === null) return;
     // Only the image chosen last is analyzed: an earlier request is cancelled, and its
@@ -167,13 +173,16 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
     pending.current = null;
     setAnnounced(null);
     setCopyError(null);
+    setRetrying(again);
     if (!ACCEPTED_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES) {
       setPreview(null);
       setAnalysis({ kind: "error", error: { key: ACCEPTED_TYPES.has(file.type) ? "reverseTags.size" : "reverseTags.type" } });
       return;
     }
-    setPreview(URL.createObjectURL(file));
-    setAnalysis({ kind: "analyzing" });
+    if (!again) {
+      setPreview(URL.createObjectURL(file));
+      setAnalysis({ kind: "analyzing" });
+    }
     const controller = new AbortController();
     pending.current = controller;
     try {
@@ -187,7 +196,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
         } catch (error) {
           if (request !== latest.current || !isBusy(error) || retries >= BUSY_RETRIES) throw error;
         }
-        setAnalysis({ kind: "retrying" });
+        if (!again) setAnalysis({ kind: "retrying" });
         // A new image or closing the drawer aborts the wait, and nothing more is sent.
         if (!(await wait(BUSY_RETRY_MS, controller.signal)) || request !== latest.current) return;
       }
@@ -199,12 +208,13 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
       if (error instanceof ApiError && (error.code === "tagger_unavailable" || error.code === "tagger_folder_unavailable")) {
         setAnalysis({ kind: "unavailable", folder: error.code === "tagger_folder_unavailable", reason: apiErrorNotice(error) });
       } else if (isBusy(error)) {
-        setAnalysis({ kind: "error", error: { key: "apiError.tagger_busy" } });
+        setAnalysis({ kind: "error", error: { key: "apiError.tagger_busy" }, retry: file });
       } else {
-        setAnalysis({ kind: "error", error: requestError(error, "reverseTags.failed") });
+        setAnalysis({ kind: "error", error: requestError(error, "reverseTags.failed"), retry: file });
       }
     } finally {
       if (pending.current === controller) pending.current = null;
+      if (request === latest.current) setRetrying(false);
     }
   }
 
@@ -265,13 +275,13 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
         )}
 
         <div aria-live="polite" role="status">
-          {(analysis.kind === "analyzing" || analysis.kind === "retrying") && (
+          {(analysis.kind === "analyzing" || analysis.kind === "retrying" || retrying) && (
             <Group gap="xs">
               <Loader size="sm" aria-hidden="true" />
               <Text size="sm">{t(analysis.kind === "retrying" ? "reverseTags.retrying" : "reverseTags.analyzing")}</Text>
             </Group>
           )}
-          {analysis.kind !== "analyzing" && analysis.kind !== "retrying" && announced !== null && <Text size="sm">{formatNotice(t, announced)}</Text>}
+          {analysis.kind !== "analyzing" && analysis.kind !== "retrying" && !retrying && announced !== null && <Text size="sm">{formatNotice(t, announced)}</Text>}
         </div>
         {copyError !== null && <Text size="sm" c="red" role="alert">{formatNotice(t, copyError)}</Text>}
 
@@ -283,7 +293,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
           </Alert>
         )}
         {analysis.kind === "error" && (
-          <Text size="sm" c="red" role="alert" style={{ overflowWrap: "anywhere" }}>{formatNotice(t, analysis.error)}</Text>
+          <StatusBlock kind="error" size="sm" retrying={retrying} onRetry={analysis.retry === undefined ? undefined : () => void analyze(analysis.retry!, true)}>{formatNotice(t, analysis.error)}</StatusBlock>
         )}
 
         {result !== null && (

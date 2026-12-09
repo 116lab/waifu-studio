@@ -903,3 +903,6 @@ subject: apps/web/playwright.config.ts
   Direction: misses.
   - vitest: `apps/web/src/browserCheck.test.ts > browser layout check > runs only Chromium through its own script`
   - vitest: `apps/web/src/components/retouch/MaskEditor.test.tsx > MaskEditor leaving and keyboard history > with strokes drawn, Escape, the close button and Cancel ask first, keeping the mask is the default and discarding closes`
+- After the review of the status blocks on 2026-12-09, `apps/web/e2e/models-drawer.spec.ts` gained a test at 390×844 by touch in which `/models` answers 503: the “Unable to read the model list.” alert shows with Retry wholly inside the viewport and at least 36 px tall, and Retry pressed from the keyboard keeps focus, inside the drawer, through a retry that fails again. With the stylesheet's 36 px rule left out the test failed, Retry measuring 22 px. Only Chromium was used, against one answered route, and the same Retry in the tag group selector and Reverse tags was not measured in the browser.
+  Direction: misses.
+  - vitest: `apps/web/src/browserCheck.test.ts > browser layout check > runs only Chromium through its own script`

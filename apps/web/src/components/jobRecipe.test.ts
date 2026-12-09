@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeJob } from "../test-factories";
-import { PROMPT_LINE_LENGTH, recipeText, tilePromptLine } from "./jobRecipe";
+import { PROMPT_LINE_LENGTH, recipeText, tilePromptLine } from "./jobs/jobRecipe";
 
 const FAMILY = "👨‍👩‍👧‍👦";
 

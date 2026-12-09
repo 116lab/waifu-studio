@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Box, Button, Stack, Text } from "@mantine/core";
-import { listAlbums, type Album, type Job } from "../api/client";
-import { useI18n } from "../i18n";
-import { JobParameters } from "./JobParameters";
+import { listAlbums, type Album, type Job } from "../../api/client";
+import { useI18n } from "../../i18n";
+import { JobParameters } from "../jobs/JobParameters";
 
 /** The names of the albums a job files to: null while they are read, undefined when they could not be. */
 function useAlbumNames(ids: readonly string[]): ReadonlyMap<string, string> | null | undefined {

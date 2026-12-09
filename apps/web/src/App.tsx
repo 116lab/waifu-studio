@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Job, Preset } from "./api/client";
-import GeneratePanel, { type FiledImage } from "./components/GeneratePanel";
+import GeneratePanel from "./components/GeneratePanel";
+import type { FiledImage } from "./components/jobs/FiledImage";
 import GalleryArea from "./components/GalleryArea";
 import Layout from "./components/Layout";
 import { RetouchOfferedContext } from "./components/CreateDrawerContext";
-import { appendLog, EMPTY_LOG, type JobLog } from "./components/jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./components/jobs/jobLog";
 import type { ImageSourceReference } from "./components/generate/SourceImageField";
 
 /** Clear a one-shot request only if the form is still consuming that same request. */

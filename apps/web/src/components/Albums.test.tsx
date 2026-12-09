@@ -7,7 +7,7 @@ import { AppProviders } from "../theme";
 import type { Job } from "../api/client";
 import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import type { ImageSourceReference } from "./generate/SourceImageField";
-import { appendLog, EMPTY_LOG, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { endCoalescingWindows } from "./coalesceTestKit";
 import { albumCard, moreViews, openAlbum, openAlbums, viewTabs } from "./galleryNavTestKit";
 import { openCreatePanel } from "./createPanelTestKit";

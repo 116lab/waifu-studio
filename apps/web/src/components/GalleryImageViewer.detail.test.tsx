@@ -6,7 +6,7 @@ import GalleryImageViewer from "./GalleryImageViewer";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import { makeJob, makeJobImage } from "../test-factories";
-import { recipeText } from "./jobRecipe";
+import { recipeText } from "./jobs/jobRecipe";
 
 type FetchMock = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 let root: Root | undefined;

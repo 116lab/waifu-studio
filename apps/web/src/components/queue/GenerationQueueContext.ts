@@ -1,6 +1,9 @@
 import { createContext } from "react";
-import type { Job } from "../api/client";
-import type { Notice } from "../i18n";
+import type { Job } from "../../api/client";
+import type { Notice } from "../../i18n";
+
+/** A cancel the api refused, kept with the job so its line can go when the job leaves the queue. */
+export type CancelFailure = { jobId: string; notice: Notice };
 
 /**
  * The active jobs, oldest first, and the panel's own cancellation flows for them: one job's Cancel
@@ -23,6 +26,12 @@ export interface GenerationQueueReport {
   batchRunning: boolean;
   /** The last batch's result when a job was kept or failed, until the next batch or an empty queue. */
   batchNotice: Notice | null;
+  /**
+   * Why cancels failed, one line for each job, naming it as its row shows it: a single cancel's, or the jobs of the
+   * last batch that the api refused. They stay until the next cancel or batch, and a job's line goes once the job
+   * has left the queue. A new one opens the top bar's popover, so it is seen with the form shut.
+   */
+  cancelFailures: readonly Notice[];
 }
 
 /** The jobs still queued, oldest first, and those of them ticked: what the batch counts and sends. */

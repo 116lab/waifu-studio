@@ -2,7 +2,7 @@ import { Button, Collapse, Group, Stack, TagsInput, Text } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import type { Preset } from "../../api/client";
 import { useI18n } from "../../i18n";
-import { CHARACTERS_MARKER, splitAtMarker } from "../character/promptMarker";
+import { CHARACTERS_MARKER, splitAtMarker } from "../jobs/promptMarker";
 import { preloadTagGroupSelector } from "../lazySurfaces";
 import { NegativePromptField } from "./NegativePromptField";
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, listJobs, type Job } from "../api/client";
 import { makeJob } from "../test-factories";
-import { listActiveJobs } from "./activeJobs";
+import { listActiveJobs } from "./queue/activeJobs";
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...await importOriginal<typeof import("../api/client")>(),

@@ -8,7 +8,7 @@ import GalleryArea from "./GalleryArea";
 import { intersect } from "./intersectionTestKit";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
 import { withJobBatches } from "./jobBatchTestKit";
-import { appendLog, EMPTY_LOG, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { moreViews, openAlbum, openTrash, openView, viewTabs } from "./galleryNavTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });

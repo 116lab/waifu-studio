@@ -5,7 +5,7 @@ import type { Job } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
-import { GenerationQueueReportContext } from "./GenerationQueueContext";
+import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
 import Layout from "./Layout";
 import { queueReport } from "./queueReportTestKit";
 

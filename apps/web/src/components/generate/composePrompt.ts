@@ -1,4 +1,4 @@
-import { isCharactersMarker, splitAtMarker } from "../character/promptMarker";
+import { isCharactersMarker, splitAtMarker } from "../jobs/promptMarker";
 import { slotTags, weightedTagGroup, type CharacterSlot } from "../character/slots";
 
 /** Items once each, by their first spelling in any letter case. */

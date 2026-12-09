@@ -282,6 +282,25 @@ test.describe("the Models drawer by touch at 390x844", () => {
     for (const control of rowControls(drawer)) expect((await box(control.locator)).height, control.name).toBeGreaterThanOrEqual(36);
   });
 
+  test("offers Retry for a failed load as a touch target inside the viewport, which keeps focus while it asks again", async ({ page }) => {
+    // Registered after the beforeEach route, so it answers first.
+    await page.route("**/models", (route) => route.fulfill({ status: 503, json: { detail: "unavailable" } }));
+    await page.getByRole("button", { name: "More", exact: true }).tap();
+    await page.getByRole("menuitem", { name: "Models" }).tap();
+    const drawer = page.getByRole("dialog", { name: "Models" });
+    await expect(drawer.getByRole("alert").filter({ hasText: "Unable to read the model list." })).toBeVisible();
+    const retry = drawer.getByRole("button", { name: "Retry", exact: true });
+    await expectInsideViewport(retry, viewport, "Retry");
+    expect((await box(retry)).height).toBeGreaterThanOrEqual(36);
+    // From the keyboard: focus stays on Retry through a retry that fails again, inside the drawer.
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await expect(retry).toBeFocused();
+    await expect(retry).not.toHaveAttribute("aria-disabled", "true");
+    await expect(retry).toBeFocused();
+    expect(await retry.evaluate((element) => element.closest('[role="dialog"]') !== null)).toBe(true);
+  });
+
   test("shows Refresh in the header before any scrolling, as a touch target", async ({ page }) => {
     await page.getByRole("button", { name: "More", exact: true }).tap();
     await page.getByRole("menuitem", { name: "Models" }).tap();

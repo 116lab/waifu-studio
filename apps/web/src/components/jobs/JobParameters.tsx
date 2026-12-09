@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from "react";
 import { Anchor, Button, Group, Image, Stack, Text } from "@mantine/core";
-import { sourceUrl, type Job } from "../api/client";
-import { useI18n } from "../i18n";
+import { sourceUrl, type Job } from "../../api/client";
+import { useI18n } from "../../i18n";
 import { characterHasName, hasSourceImage, recordedSize, regionParts } from "./jobRecipe";
 import { loraEntries } from "./loraText";
-import type { FilterValues } from "./useGalleryFilters";
+import type { JobSearch } from "./jobSearch";
 import { copyRowButton, copyRowText, detailLines, parameterValue, ratingLabel } from "./viewerDetails";
 
 /**
@@ -16,7 +16,7 @@ import { copyRowButton, copyRowText, detailLines, parameterValue, ratingLabel } 
  */
 export function JobParameters({ job, search, copy, copied }: {
   job: Job;
-  search?: (values: Partial<FilterValues>) => void;
+  search?: (values: JobSearch) => void;
   /** Copies a value; `id` names its button, which `copied` then shows as done for a moment. */
   copy?: (text: string, id: string) => void;
   copied?: string | null;
@@ -27,7 +27,7 @@ export function JobParameters({ job, search, copy, copied }: {
   const size = recordedSize(job);
 
   /** A recorded value as a link-styled button that searches the gallery for it, or as text where nothing can search. */
-  function searchButton(text: string, label: string, values: Partial<FilterValues>): ReactNode {
+  function searchButton(text: string, label: string, values: JobSearch): ReactNode {
     return search === undefined ? text
       // A button centres its text, so a value that wraps is set to the left like the text around it.
       : <Anchor component="button" type="button" fz="inherit" ta="left" className="gallery-viewer__search" aria-label={label} onClick={() => search(values)}>{text}</Anchor>;

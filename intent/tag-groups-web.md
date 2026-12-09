@@ -306,6 +306,10 @@ subject: README.md
   - vitest: `apps/web/src/components/tags/TagGroupSelector.v2.test.tsx > TagGroupSelector search by key or label > lists at most 50 options and says how many it found`
   - vitest: `apps/web/src/components/tags/TagGroupSelectorLocale.test.tsx > tag groups in Traditional Chinese > names the search, each option's kind and category, and the lines for no match and for more matches`
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > finds and chooses a group by name into the target shown, keeping Shared and each slot apart`
+- A failed load of the tag groups shows its message in an alert above the selector with a “Retry” / 「重試」 button beside it, so the user asks again without closing and reopening the selector; Retry loads the groups again and the alert goes with a successful load. A failed rename, move or category change shows its message in the same place without Retry, because loading again would not repeat it. The management modal keeps its own error alert.
+  This is a coordinator call, not an owner decision.
+  A load that failed left the user no way to ask again but to close the selector and open it again, and an error with no role was not announced. The status block that shows it is the one the intent for shared conventions in the web client names.
+  - vitest: `apps/web/src/components/tags/TagGroupSelector.test.tsx > TagGroupSelector > says a failed load of the groups in an alert with Retry, and loads them when Retry is pressed`
 
 ## Unobserved
 

@@ -1,4 +1,4 @@
-import { ApiError, listJobs, type Job } from "../api/client";
+import { ApiError, listJobs, type Job } from "../../api/client";
 
 /** The api's largest page, so a full page means more may follow. */
 export const ACTIVE_JOBS_PAGE = 100;
@@ -28,4 +28,9 @@ export async function listActiveJobs(): Promise<Job[]> {
       if (!(before !== undefined && restart < CURSOR_RESTARTS && error instanceof ApiError && error.status === 404)) throw error;
     }
   }
+}
+
+/** The job has stopped for good: it is no longer queued or running. */
+export function isTerminal(state: Job["state"]): boolean {
+  return state === "succeeded" || state === "failed" || state === "lost";
 }

@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button, CloseButton, Group, Text } from "@mantine/core";
 import type { FavoriteItem } from "../api/client";
 import { useI18n, type Translate } from "../i18n";
 import type { GalleryViewerEntry } from "./GalleryImageViewer";
+import { useTimedNotice } from "./ui/useTimedNotice";
 
 /** A job's entries taken out of an open viewer by a move to the trash, and where they were, so Undo puts them back. */
 export type ViewerRestore = { sessionId: number; at: number; entries: GalleryViewerEntry[] };
@@ -59,41 +60,20 @@ export function UndoToast({ toast, clock, onUndo, onDismiss, onRemovedWithFocus 
   onRemovedWithFocus?: (previous: HTMLElement | null) => void;
 }) {
   const { t } = useI18n();
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
-  const started = useRef(0);
   const previousFocus = useRef<HTMLElement | null>(null);
   const removedWithFocus = useRef(onRemovedWithFocus);
   removedWithFocus.current = onRemovedWithFocus;
   // A new toast, or an action added to the one shown, starts the full time again; the same toast
-  // moving into or out of the viewer keeps the time it has left. The effects run in this order, so
-  // the timer below has already taken off the time spent before the time starts again.
-  useEffect(() => {
-    if (!toast || (clock.current.id === toast.id && clock.current.version === toast.version)) return;
-    clock.current = { id: toast.id, version: toast.version, remaining: UNDO_TOAST_MS };
-  }, [toast?.id, toast?.version]);
-  useEffect(() => {
-    if (!toast || paused) return;
-    started.current = Date.now();
-    const timer = window.setTimeout(onDismiss, clock.current.remaining);
-    return () => {
-      window.clearTimeout(timer);
-      clock.current.remaining = Math.max(0, clock.current.remaining - (Date.now() - started.current));
-    };
-  }, [toast?.id, toast?.version, paused, onDismiss]);
+  // moving into or out of the viewer keeps the time it has left, which the gallery keeps in `clock`.
+  const { pauseProps } = useTimedNotice({
+    notice: toast, ms: UNDO_TOAST_MS, onExpire: onDismiss, clock,
+    // The element that held focus before the toast took it, kept for where focus goes when the toast goes.
+    onFocusEnter: event => { previousFocus.current = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null; },
+  });
   if (!toast) return null;
   // What the toast says is announced by a status that stays mounted (see the gallery's and the viewer's), so
   // text put into it later is announced; a region that came with its text would often not be.
-  return <div className="undo-toast"
-    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-    onFocusCapture={event => {
-      // The element that held focus before the toast took it, kept for where focus goes when the toast goes.
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) previousFocus.current = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
-      setFocused(true);
-    }} onBlurCapture={event => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
-    }}>
+  return <div className="undo-toast" {...pauseProps}>
     <Text size="sm" className="undo-toast__text">{undoToastText(t, toast)}</Text>
     <Group gap={4} wrap="nowrap" className="undo-toast__actions">
       <Button size="compact-sm" variant="subtle" onClick={onUndo}>{t("gallery.toast.undo")}</Button>

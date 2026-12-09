@@ -5,7 +5,7 @@ import type { AlbumItem, Job } from "../api/client";
 import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
 import GalleryArea from "./GalleryArea";
-import { appendLog, EMPTY_LOG, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { endCoalescingWindows } from "./coalesceTestKit";
 import { openView } from "./galleryNavTestKit";
 

@@ -1,6 +1,7 @@
 import type { CharacterCard } from "../../api/client";
 import type { PromptEntry } from "../tags/promptPackEntries";
-import { isCharactersMarker, splitPromptItems } from "./promptMarker";
+import { isCharactersMarker, splitPromptItems } from "../jobs/promptMarker";
+import { UNSAVED_CHARACTER_LABEL } from "../jobs/unsavedCharacter";
 
 export const CHARACTER_SLOT_LABELS = ["A", "B"] as const;
 export const CHARACTER_SLOT_COUNT = CHARACTER_SLOT_LABELS.length;
@@ -11,8 +12,8 @@ export const MAX_CHARACTER_WEIGHT = 1.5;
 /** A Style tag group assigned to one slot, as it was when the job was submitted. */
 export type SlotGroup = Pick<PromptEntry, "id" | "name" | "kind" | "tags">;
 
-/** What a slot shows for a draft that has no name yet; a draft's name is optional until it is saved as a card. */
-export const UNSAVED_CHARACTER_LABEL = "Unsaved character";
+// Defined in jobs/, which reads recorded settings with it; slots.test.ts imports it from here.
+export { UNSAVED_CHARACTER_LABEL };
 
 /** `draft` marks a character that lives only in the slot, edited like a card but never saved as one. */
 export type CharacterSlot = { card: CharacterCard; weight: number; extra: string; groups: SlotGroup[]; draft?: boolean };

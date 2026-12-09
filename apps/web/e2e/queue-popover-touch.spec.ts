@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CLICK_SWALLOW_MS } from "../src/components/queuePopoverTiming";
+import { CLICK_SWALLOW_MS } from "../src/components/queue/queuePopoverTiming";
 import { activeJobs, finishedJobs, mockApi, openAllJobs } from "./fixtures";
 
 type Box = { x: number; y: number; width: number; height: number };

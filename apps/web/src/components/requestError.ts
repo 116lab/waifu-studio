@@ -139,3 +139,16 @@ export function requestError(error: unknown, fallback: MessageKey = "common.requ
   const text = error instanceof Error ? error.message : "";
   return text.trim() === "" ? { key: fallback } : { text };
 }
+
+/**
+ * What to show for a failed request: an API error's message chosen by its code or each of its own
+ * error texts as returned, as apiErrorNotices decides, the notice a NoticeError carries, or a
+ * translated message when the API could not be reached or an error has nothing to show.
+ */
+export function errorMessages(error: unknown): Notice[] {
+  const notices = error instanceof ApiError ? apiErrorNotices(error) : [];
+  if (notices.length > 0) return notices;
+  // fetch rejects with a TypeError when the request never reaches the API.
+  if (error instanceof TypeError || !(error instanceof Error)) return [{ key: "generate.unreachable" }];
+  return [requestError(error)];
+}

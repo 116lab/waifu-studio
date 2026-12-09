@@ -2,14 +2,15 @@ import { act, useContext, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../api/client";
-import { LOCALE_STORAGE_KEY } from "../i18n";
+import { LOCALE_STORAGE_KEY, type Notice } from "../i18n";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
-import { GenerationQueueReportContext } from "./GenerationQueueContext";
+import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
 import { queueReport } from "./queueReportTestKit";
 import { intersect } from "./intersectionTestKit";
 import Layout from "./Layout";
-import { JOB_FAILURE_NOTICE_MS, restoreQueueBadgeFocusIfLost, type JobFailureNoticeState } from "./TopBar";
+import { JOB_FAILURE_NOTICE_MS, type JobFailureNoticeState } from "./TopBar";
+import { restoreQueueBadgeFocusIfLost } from "./queue/QueueBadge";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   configurable: true,
@@ -40,12 +41,17 @@ afterEach(async () => {
 });
 
 /** Stands in for GeneratePanel: reports a fixed queue through the context the bar reads. */
-function QueueReporter({ jobs, requestCancel, batchConfirming = false }: { jobs: Job[]; requestCancel: (id: string) => void; batchConfirming?: boolean }) {
+function QueueReporter({ jobs, requestCancel, batchConfirming = false, cancelFailures = [] }: {
+  jobs: Job[];
+  requestCancel: (id: string) => void;
+  batchConfirming?: boolean;
+  cancelFailures?: readonly Notice[];
+}) {
   const report = useContext(GenerationQueueReportContext);
   useEffect(() => {
-    report?.(queueReport(jobs, { requestCancel, batchConfirming }));
+    report?.(queueReport(jobs, { requestCancel, batchConfirming, cancelFailures }));
     return () => report?.(null);
-  }, [report, jobs, requestCancel, batchConfirming]);
+  }, [report, jobs, requestCancel, batchConfirming, cancelFailures]);
   return null;
 }
 
@@ -397,6 +403,42 @@ describe("Top bar", () => {
     expect(requestCancel).toHaveBeenCalledWith("q-1");
     expect(badge.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(badge);
+  });
+
+  it("a failed cancel opens the popover shut by then, once for each new failure, and a line that only goes does not open it", async () => {
+    const jobs = [makeJob({ id: "q-1", state: "queued", preset: "anime", inputs: { prompt: "a witch" } })];
+    const requestCancel = () => undefined;
+    const failure = (reason: string): Notice => ({
+      key: "queue.cancel.failed", params: { prompt: "a witch", preset: "anime", error: { text: reason } },
+    });
+    const draw = (cancelFailures: readonly Notice[]) => act(async () => {
+      root?.render(
+        <AppProviders>
+          <Layout gallery={<div />}>
+            <QueueReporter jobs={jobs} requestCancel={requestCancel} cancelFailures={cancelFailures} />
+          </Layout>
+        </AppProviders>,
+      );
+    });
+    await renderBar(jobs, requestCancel);
+    const badge = buttonNamed("Generation queue: 1 active job", bar())!;
+    expect(badge.getAttribute("aria-expanded")).toBe("false");
+    const first = failure("comfyui refused");
+    await draw([first]);
+    // Nothing opened it: the failure did, with the heading that takes focus on opening, and the line in an alert.
+    expect(badge.getAttribute("aria-expanded")).toBe("true");
+    const popover = await waitForSelector('[data-testid="queue-popover"]');
+    expect(popover.querySelector('[role="alert"]')?.textContent).toBe("Could not cancel “a witch” (anime): comfyui refused");
+    expect(document.getElementById(popover.getAttribute("aria-labelledby") ?? "")?.hasAttribute("data-autofocus")).toBe(true);
+    // Shut by the user, it stays shut for the same failure drawn again, and when the line goes.
+    await act(async () => badge.click());
+    expect(badge.getAttribute("aria-expanded")).toBe("false");
+    await draw([first]);
+    await draw([]);
+    expect(badge.getAttribute("aria-expanded")).toBe("false");
+    // A new failure opens it again.
+    await draw([failure("comfyui refused again")]);
+    expect(badge.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("each popover row puts the prompt, then the preset and state, then Details and Cancel generation on a line of their own", async () => {

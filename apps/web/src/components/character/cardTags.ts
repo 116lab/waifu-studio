@@ -1,4 +1,4 @@
-import { splitAtMarker } from "./promptMarker";
+import { splitAtMarker } from "../jobs/promptMarker";
 
 const COUNT = "(?:solo|\\d+\\+?(?:girl|girls|boy|boys|other|others)|multiple (?:girls|boys|others))";
 // A bare count tag, or one wrapped on its own in weight syntax such as (1girl:1.2).

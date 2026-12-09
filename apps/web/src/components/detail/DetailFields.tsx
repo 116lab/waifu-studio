@@ -3,7 +3,7 @@ import { ActionIcon, Button, Group, NativeSelect, Paper, Slider, Stack, Text } f
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from "@tabler/icons-react";
 import type { CreateJobRequest, Job, JobSettings, Preset } from "../../api/client";
 import { useI18n, type Notice } from "../../i18n";
-import { detailStepRecords } from "../jobRecipe";
+import { detailStepRecords } from "../jobs/jobRecipe";
 
 /** What a preset offers for detail, as `GET /presets` gives it. */
 export type DetailOptions = NonNullable<Preset["detail"]>;

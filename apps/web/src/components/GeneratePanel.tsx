@@ -75,7 +75,8 @@ import {
   type SourceImageValue,
 } from "./generate/SourceImageField";
 import { formatNotice, hasMessage, useI18n, type MessageKey, type Notice } from "../i18n";
-import { GenerationQueueReportContext } from "./GenerationQueueContext";
+import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
+import { errorMessages } from "./requestError";
 import {
   CreateDrawerContext,
   OpenCreateDrawerContext,
@@ -84,7 +85,8 @@ import {
 import { RetouchBlock } from "./retouch/RetouchBlock";
 import { buildRetouchRequest, readBlobBase64, restoredMaskDetailValue } from "./retouch/request";
 import { useRetouchState } from "./retouch/useRetouchState";
-import { useLogReader, type JobLog } from "./jobLog";
+import type { FiledImage } from "./jobs/FiledImage";
+import { useLogReader, type JobLog } from "./jobs/jobLog";
 import {
   defaultDetailValue, detailBlockedReason, generateDetail, restoredDetailSteps, type DetailValue,
 } from "./detail/DetailFields";
@@ -95,7 +97,6 @@ import {
 import {
   BatchStopped,
   consecutiveSeeds,
-  errorMessages,
   failureNotices,
   isVariationJob,
   observeGenerateSubmitFocus,
@@ -109,13 +110,14 @@ import { readContentLevel } from "./generate/contentLevel";
 import { addToExtra, addToPlainList, fallbackNotice, PACK_ENTRY_ID_PREFIX } from "./generate/tagFallback";
 import { useLatestState } from "./generate/useLatestState";
 import { useCharacterCast } from "./generate/useCharacterCast";
-import { useActiveJobs } from "./generate/useActiveJobs";
-import { useQueueCancel } from "./generate/useQueueCancel";
-import { InlineQueue, QueueDialogs } from "./generate/QueueDialogs";
+import { useActiveJobs } from "./queue/useActiveJobs";
+import { useQueueCancel } from "./queue/useQueueCancel";
+import { InlineQueue, QueueCancelDialogs } from "./queue/QueueCancelDialogs";
+import { RepeatSubmitDialog } from "./generate/RepeatSubmitDialog";
+import { inputText } from "./jobs/inputText";
 import {
   defaultImageSize,
   draftFromSnapshot,
-  inputText,
   recordedName,
   recordedSlotNote,
   REUSED_PARAM_LABELS,
@@ -153,9 +155,6 @@ const PRESET_CHANGE_NOTICES = new Set<MessageKey>([
   DISABLED_LORA_PRESET_NOTICE,
   DISABLED_RETOUCH_PRESET_NOTICE,
 ]);
-
-/** An image of a settled job the panel has added to an album its character card is bound to. */
-export type FiledImage = { albumId: string; job: Job; index: number };
 
 type GeneratePanelProps = {
   /** Jobs the gallery has trashed or deleted, as a log so that none reported together is missed. */
@@ -229,11 +228,11 @@ export default function GeneratePanel({
   });
   const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
   const {
-    cancelId, setCancelId, cancelling, selectedQueueIds, setSelectedQueueIds, batchCancelIds, batchRunning, batchNotice,
+    cancelId, setCancelId, cancelling, selectedQueueIds, setSelectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures,
     setBatchNotice, batchOpenerRef, batchFallbackRef, batchFocusPending, queueHeadingRef, queueReport,
     forgetDeletedJob, cancelGeneration, closeBatchCancel, cancelBatch,
   } = useQueueCancel({
-    mountedRef, setErrors, jobs: sortedActiveJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
+    mountedRef, jobs: sortedActiveJobs, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
   });
 
   useLayoutEffect(() => {
@@ -244,7 +243,7 @@ export default function GeneratePanel({
   useEffect(() => {
     reportQueue?.(queueReport);
     // queueReport is rebuilt every render; these are what change it.
-  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice]);
+  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures]);
   useEffect(() => () => reportQueue?.(null), [reportQueue]);
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [characterDrawerOpen, setCharacterDrawerOpen] = useState(false);
@@ -2018,13 +2017,12 @@ export default function GeneratePanel({
           badge's popover shows the queue and the gallery column holds none. */}
       {reportQueue === null && <InlineQueue queue={queueReport} headingRef={queueHeadingRef} />}
 
-      <QueueDialogs
+      <QueueCancelDialogs
         cancelId={cancelId} setCancelId={setCancelId} cancelling={cancelling} cancelGeneration={cancelGeneration}
         batchCancelIds={batchCancelIds} batchRunning={batchRunning} closeBatchCancel={closeBatchCancel}
-        cancelBatch={cancelBatch} repeatOpen={repeatSubmit !== null} cancelRepeatSubmit={cancelRepeatSubmit}
-        confirmRepeatSubmit={confirmRepeatSubmit}
+        cancelBatch={cancelBatch}
       />
-
+      <RepeatSubmitDialog opened={repeatSubmit !== null} onCancel={cancelRepeatSubmit} onConfirm={confirmRepeatSubmit} />
     </Stack>
   );
 }

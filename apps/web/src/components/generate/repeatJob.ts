@@ -1,6 +1,6 @@
 import type { CreateJobRequest, Job, Preset } from "../../api/client";
-import { CHARACTERS_MARKER, splitAtMarker } from "../character/promptMarker";
-import { detailStepRecords } from "../jobRecipe";
+import { CHARACTERS_MARKER, splitAtMarker } from "../jobs/promptMarker";
+import { detailStepRecords } from "../jobs/jobRecipe";
 
 /** The LoRAs a preset applies now, as `GET /presets` gives them. */
 export type PresetLoras = NonNullable<Preset["loras"]>;

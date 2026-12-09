@@ -1,6 +1,7 @@
 import type { CharacterCard, Job, Preset } from "../../api/client";
 import type { MessageKey, Notice } from "../../i18n";
-import { DEFAULT_CHARACTER_WEIGHT, UNSAVED_CHARACTER_LABEL, newDraftCharacter } from "../character/slots";
+import { DEFAULT_CHARACTER_WEIGHT, newDraftCharacter } from "../character/slots";
+import { UNSAVED_CHARACTER_LABEL } from "../jobs/unsavedCharacter";
 import type { DimensionValue } from "./imageSize";
 
 export type ImageSizeValue = { width: DimensionValue; height: DimensionValue };
@@ -35,10 +36,6 @@ function nameList(names: readonly string[]): string | Notice {
     (rest, first) => ({ key: "generate.reuse.nameList", params: { first, rest } }),
     names.at(-1) ?? "",
   );
-}
-
-export function inputText(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value);
 }
 
 /**

@@ -575,6 +575,47 @@ describe("App", () => {
     expect((await openQueuePopover(target)).querySelector("[data-popover-row]")).toBeNull();
   });
 
+  it("a failed cancel from the popover shows which job and why in the reopened popover, not in the Create form, which stays shut", async () => {
+    vi.stubGlobal("matchMedia", ((media: string) => ({
+      matches: media.includes("max-width: 63.999em"),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia);
+    const active = job("queued", { id: "stuck-job", preset: "anime", inputs: { prompt: "a stuck witch" } });
+    const fetchMock = vi.fn<FetchMock>(async (_input, init) => (
+      init?.method === "DELETE" ? jsonResponse({ detail: { errors: ["comfyui refused the cancel"] } }, 503) : jsonResponse(active)
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const target = await renderApp({ jobs: [active] });
+    const createButton = () => target.querySelector<HTMLButtonElement>('[data-testid="open-create-drawer"]')!;
+    expect(createButton().getAttribute("aria-expanded")).toBe("false");
+    const popover = await openQueuePopover(target);
+    await act(async () => buttonWithText(popover, "Cancel generation").click());
+    await act(async () => buttonWithText(dialogContaining("Cancel this job? It will be deleted."), "Cancel and delete").click());
+    await flushRequests();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => String(url))).toEqual(["/jobs/stuck-job"]);
+    // The confirmation closed, the popover is open again and says which job could not be cancelled and why.
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="queue-popover"]')).not.toBeNull());
+    const reopened = document.body.querySelector<HTMLElement>('[data-testid="queue-popover"]')!;
+    const failure = reopened.querySelector<HTMLElement>('.studio-queue-popover__notice[role="alert"]');
+    expect(failure?.textContent).toBe("Could not cancel “a stuck witch” (anime): comfyui refused the cancel");
+    expect(reopened.querySelector("[data-popover-row]")).not.toBeNull();
+    // Nothing is written to the form, which was never opened.
+    expect(createButton().getAttribute("aria-expanded")).toBe("false");
+    expect(document.body.querySelector('form [role="alert"]')).toBeNull();
+    // The next cancel clears the line: a failure that has been tried again is not still on show.
+    fetchMock.mockImplementation(async (_input, init) => (init?.method === "DELETE" ? jsonResponse(undefined, 204) : jsonResponse(active)));
+    await act(async () => buttonWithText(reopened, "Cancel generation").click());
+    await act(async () => buttonWithText(dialogContaining("Cancel this job? It will be deleted."), "Cancel and delete").click());
+    await flushRequests();
+    expect(document.body.querySelector('.studio-queue-popover__notice[role="alert"]')).toBeNull();
+  });
+
   it("the queue popover truncates prompt excerpts to 80 characters with an ellipsis", async () => {
     const prompt = "p".repeat(100);
     const active = job("queued", { id: "long-prompt", inputs: { prompt } });

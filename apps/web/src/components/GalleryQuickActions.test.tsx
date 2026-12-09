@@ -6,7 +6,7 @@ import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
 import GalleryArea from "./GalleryArea";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
-import { appendLog, EMPTY_LOG, type JobLog } from "./jobLog";
+import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openTrash, openView } from "./galleryNavTestKit";
 
