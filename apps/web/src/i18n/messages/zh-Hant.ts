@@ -438,6 +438,7 @@ export const zhHant: Catalog = {
   "viewer.shortcuts.zoomIn": "放大",
   "viewer.shortcuts.zoomOut": "縮小",
   "viewer.shortcuts.pan": "平移放大後的圖片",
+  "viewer.shortcuts.gestures": "雙指縮放、連點兩下：縮放 · 滑動：上一張／下一張",
   "viewer.key.escape": "Esc",
   "viewer.key.delete": "Delete",
   "viewer.key.backspace": "Backspace",

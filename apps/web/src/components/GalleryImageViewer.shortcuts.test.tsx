@@ -598,7 +598,7 @@ describe("GalleryImageViewer shortcuts", () => {
       "Esc = Close",
       "← = Previous image",
       "→ = Next image",
-      "+ = Zoom in",
+      "+ or = = Zoom in",
       "- = Zoom out",
       "0 = Fit",
       "← ↑ → ↓ = Pan the zoomed image",
@@ -650,7 +650,7 @@ describe("GalleryImageViewer shortcuts", () => {
       "Esc = 關閉",
       "← = 上一張圖片",
       "→ = 下一張圖片",
-      "+ = 放大",
+      "+ 或 = = 放大",
       "- = 縮小",
       "0 = 符合視窗",
       "← ↑ → ↓ = 平移放大後的圖片",
@@ -672,6 +672,45 @@ describe("GalleryImageViewer shortcuts", () => {
     await renderViewer({ entries: entriesOf(multi), sourceView: "unfiled" });
     await press("?");
     expect(shortcutRows(dialogTitled("鍵盤快捷鍵")!)).toContain("Delete 或 Backspace = 將工作移到垃圾桶");
+  });
+
+  it("I does nothing with Ctrl, ⌘ or Alt held, and a held I toggles the details once", async () => {
+    await renderViewer({ entries: entriesOf(multi) });
+    const info = () => buttonWithText(viewer().querySelector<HTMLElement>(".gallery-viewer__actions"), "Info").getAttribute("aria-pressed");
+    const start = info();
+    for (const modifier of ["ctrlKey", "metaKey", "altKey"] as const) {
+      for (const key of ["i", "I"]) expect((await press(key, { [modifier]: true })).defaultPrevented, `${modifier} ${key}`).toBe(false);
+    }
+    expect(info()).toBe(start);
+    expect((await press("i", { repeat: true })).defaultPrevented).toBe(false);
+    expect(info()).toBe(start);
+    expect((await press("i")).defaultPrevented).toBe(true);
+    expect(info()).not.toBe(start);
+  });
+
+  it("the panel names the touch gestures on a touch screen only, in both languages", async () => {
+    const GESTURES = "Pinch, double-tap: zoom · swipe: next/previous";
+    await renderViewer({ entries: entriesOf(multi) });
+    await press("?");
+    expect(dialogTitled("Keyboard shortcuts")!.textContent).not.toContain(GESTURES);
+    await act(async () => root?.unmount());
+
+    vi.stubGlobal("matchMedia", ((media: string) => ({
+      matches: media.includes("pointer: coarse"), media, onchange: null,
+      addListener: () => undefined, removeListener: () => undefined,
+      addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false,
+    })) as typeof window.matchMedia);
+    await renderViewer({ entries: entriesOf(multi) });
+    await press("?");
+    expect(dialogTitled("Keyboard shortcuts")!.textContent).toContain(GESTURES);
+    // The gestures have no key, so they are no row of the list.
+    expect(shortcutRows(dialogTitled("Keyboard shortcuts")!).some(row => row.includes("Pinch"))).toBe(false);
+    await act(async () => root?.unmount());
+
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    await renderViewer({ entries: entriesOf(multi) });
+    await press("?");
+    expect(dialogTitled("鍵盤快捷鍵")!.textContent).toContain("雙指縮放、連點兩下：縮放 · 滑動：上一張／下一張");
   });
 
   it("the viewer's buttons, the Shortcuts button among them, are named by their visible text", async () => {

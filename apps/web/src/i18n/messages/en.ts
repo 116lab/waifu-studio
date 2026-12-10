@@ -439,6 +439,7 @@ export const en = {
   "viewer.shortcuts.zoomIn": "Zoom in",
   "viewer.shortcuts.zoomOut": "Zoom out",
   "viewer.shortcuts.pan": "Pan the zoomed image",
+  "viewer.shortcuts.gestures": "Pinch, double-tap: zoom · swipe: next/previous",
   "viewer.key.escape": "Esc",
   "viewer.key.delete": "Delete",
   "viewer.key.backspace": "Backspace",
