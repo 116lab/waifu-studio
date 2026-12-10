@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { listJobs, type Job } from "../api/client";
-import type { Notice } from "../i18n";
-import { requestError } from "./requestError";
+import { listJobs, type Job } from "../../api/client";
+import type { Notice } from "../../i18n/index";
+import { requestError } from "../requestError";
 
 // The newest jobs the empty Favorites shows images of, 24 a page like the job list.
 const PAGE = 24;

@@ -9,33 +9,33 @@ import "./gallery-area.css";
 import { AlbumCards, AlbumHeader, ViewTabs, useAlbumEditor, viewLabel, type GalleryView } from "./AlbumNavigation";
 import { GalleryFilterChips, GalleryFiltersControl, GallerySearchBox } from "./GalleryFilters";
 import { useGalleryFilters, type FilterValues } from "./useGalleryFilters";
-import { tilePromptLine } from "./jobs/jobRecipe";
-import { requestError } from "./requestError";
-import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../api/client";
-import type { GalleryViewerEntry, GalleryViewerSource } from "./viewer/GalleryImageViewer";
-import { LiveStatus } from "./LiveStatus";
-import { LazySurface, OpenAfterMount } from "./ui/LazySurface";
-import { LazyGalleryImageViewer, preloadGalleryImageViewer } from "./lazySurfaces";
+import { tilePromptLine } from "../jobs/jobRecipe";
+import { requestError } from "../requestError";
+import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../../api/client";
+import type { GalleryViewerEntry, GalleryViewerSource } from "../viewer/GalleryImageViewer";
+import { LiveStatus } from "../LiveStatus";
+import { LazySurface, OpenAfterMount } from "../ui/LazySurface";
+import { LazyGalleryImageViewer, preloadGalleryImageViewer } from "../lazySurfaces";
 import {
   GALLERY_COLUMN_CHOICES, GALLERY_COLUMNS_KEY, GALLERY_GRID_GAP, GALLERY_TILE_SIZE_KEY, galleryTileWidth, isGalleryColumns, readGalleryColumns,
   readGalleryTileSize, thumbnailSizeForTile,
 } from "./galleryThumbnails";
 import GalleryTileMenu, { type GalleryTileAction } from "./GalleryTileMenu";
-import { CreateRequestsContext, useCreateRequests, type ImageSource } from "./jobs/CreateRequestsContext";
-import { useGalleryFocus } from "./gallery/useGalleryFocus";
-import { useGalleryIntake, useQueueDeletedIntake } from "./gallery/useGalleryIntake";
-import { createTileActions, tileMenu, type TileActionsContext } from "./gallery/tileActions";
-import { GalleryDialogs, type FavoritePicker, type PendingAlbumAdd, type SelectionPicker, type TilePicker } from "./gallery/GalleryDialogs";
+import { CreateRequestsContext, useCreateRequests, type ImageSource } from "../jobs/CreateRequestsContext";
+import { useGalleryFocus } from "./useGalleryFocus";
+import { useGalleryIntake, useQueueDeletedIntake } from "./useGalleryIntake";
+import { createTileActions, tileMenu, type TileActionsContext } from "./tileActions";
+import { GalleryDialogs, type FavoritePicker, type PendingAlbumAdd, type SelectionPicker, type TilePicker } from "./GalleryDialogs";
 import { useFavoriteMarks, useFavoritePages, withFavorite } from "./useGalleryFavorites";
 import { useGalleryBatchSelection } from "./useGalleryBatchSelection";
 import { useGalleryJobPages } from "./useGalleryJobPages";
 import { useRecentImages } from "./useRecentImages";
 import GalleryLoadSentinel from "./GalleryLoadSentinel";
 import { gallerySectionLabel, gallerySections } from "./gallerySections";
-import { formatNotice, NoticeError, useI18n, type Notice } from "../i18n";
-import type { FiledImage } from "./jobs/FiledImage";
-import type { JobLog } from "./jobs/jobLog";
-import { useCoalescedRefresh } from "./useCoalescedRefresh";
+import { formatNotice, NoticeError, useI18n, type Notice } from "../../i18n/index";
+import type { FiledImage } from "../jobs/FiledImage";
+import type { JobLog } from "../jobs/jobLog";
+import { useCoalescedRefresh } from "../useCoalescedRefresh";
 import {
   PLAIN_LIST, RECENT_PAGE, UNKNOWN_ALBUM_NAME, albumItemSelectionKey,
   deleteRace, imageTargetKey, isActiveJob, jobSelectionKey, jobStateLabel, remainingDays, tileJobId, unfiledImages,
@@ -46,7 +46,7 @@ import { useUndoToast } from "./useUndoToast";
 import { useGalleryTrashActions, type ActionScope } from "./useGalleryTrashActions";
 import { FavoritesStarter, GalleryErrorList, GallerySelectionBar, TrashHeader } from "./GalleryViewParts";
 import { BriefNotice, LoadMoreButton, undoToastText, type TrashToast } from "./galleryNotices";
-import { StatusBlock } from "./ui/StatusBlock";
+import { StatusBlock } from "../ui/StatusBlock";
 import ThumbnailImage from "./ThumbnailImage";
 
 export { BRIEF_NOTICE_MS, ERRORS_SHOWN, UNDO_TOAST_MS } from "./galleryNotices";

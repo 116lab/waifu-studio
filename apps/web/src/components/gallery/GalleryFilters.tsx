@@ -3,9 +3,9 @@ import {
   ActionIcon, Button, CloseButton, Drawer, Group, NativeSelect, Pill, Popover, SegmentedControl, Stack, Text, TextInput,
 } from "@mantine/core";
 import { IconAdjustmentsHorizontal, IconSearch } from "@tabler/icons-react";
-import { getPresets, type Preset } from "../api/client";
-import { formatNotice, useI18n, type Notice, type Translate } from "../i18n";
-import { requestError } from "./requestError";
+import { getPresets, type Preset } from "../../api/client";
+import { formatNotice, useI18n, type Notice, type Translate } from "../../i18n/index";
+import { requestError } from "../requestError";
 import {
   FILTER_KINDS, FILTER_RATINGS, type FilterCondition, type FilterKind, type FilterRating, type FilterValues, type GalleryFilterState,
   type TypedField,

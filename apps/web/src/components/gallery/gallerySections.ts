@@ -1,4 +1,4 @@
-import type { Locale, Translate } from "../i18n";
+import type { Locale, Translate } from "../../i18n/index";
 
 /** A run of a view's tiles, in the view's order, whose time falls on one local day. */
 export interface GallerySection<T> {

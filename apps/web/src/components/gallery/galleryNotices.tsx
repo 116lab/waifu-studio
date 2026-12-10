@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button, CloseButton, Group, Text } from "@mantine/core";
-import type { FavoriteItem } from "../api/client";
-import { useI18n, type Translate } from "../i18n";
-import type { GalleryViewerEntry } from "./viewer/GalleryImageViewer";
-import { useTimedNotice } from "./ui/useTimedNotice";
+import type { FavoriteItem } from "../../api/client";
+import { useI18n, type Translate } from "../../i18n/index";
+import type { GalleryViewerEntry } from "../viewer/GalleryImageViewer";
+import { useTimedNotice } from "../ui/useTimedNotice";
 
 /** A job's entries taken out of an open viewer by a move to the trash, and where they were, so Undo puts them back. */
 export type ViewerRestore = { sessionId: number; at: number; entries: GalleryViewerEntry[] };

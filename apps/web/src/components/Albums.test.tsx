@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import GalleryArea, { BRIEF_NOTICE_MS } from "./GalleryArea";
+import GalleryArea, { BRIEF_NOTICE_MS } from "./gallery/GalleryArea";
 import Layout from "./shell/Layout";
 import { AppProviders } from "../theme";
 import type { Job } from "../api/client";

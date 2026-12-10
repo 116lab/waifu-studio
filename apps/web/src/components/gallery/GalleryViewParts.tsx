@@ -1,12 +1,12 @@
 import type { ComponentProps, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
 import { Alert, Box, Button, Center, CloseButton, Group, Paper, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { IconHeart } from "@tabler/icons-react";
-import { thumbnailUrl, type Job } from "../api/client";
-import { formatNotice, useI18n, type Notice } from "../i18n";
+import { thumbnailUrl, type Job } from "../../api/client";
+import { formatNotice, useI18n, type Notice } from "../../i18n/index";
 import { ERRORS_SHOWN, FocusReturn } from "./galleryNotices";
 import { imageTargetKey, type ImageTarget } from "./galleryKeys";
 import ThumbnailImage from "./ThumbnailImage";
-import { preloadGalleryImageViewer } from "./lazySurfaces";
+import { preloadGalleryImageViewer } from "../lazySurfaces";
 
 /**
  * Errors and what an action left undone, which stay beside each other until dismissed, not replaced by the next

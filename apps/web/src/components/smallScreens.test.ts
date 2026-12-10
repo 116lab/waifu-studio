@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import indexHtml from "../../index.html?raw";
-import galleryCss from "./gallery-area.css?raw";
+import galleryCss from "./gallery/gallery-area.css?raw";
 import layoutCss from "./shell/layout.css?raw";
 import viewerCss from "./viewer/gallery-image-viewer.css?raw";
 

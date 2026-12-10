@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Album, AlbumItem, Job } from "../api/client";
 import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import type { FiledImage } from "./jobs/FiledImage";
 import { withJobBatches } from "./jobBatchTestKit";
 import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";

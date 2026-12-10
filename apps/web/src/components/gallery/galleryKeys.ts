@@ -1,5 +1,5 @@
-import { ApiError, type AlbumItem, type Job } from "../api/client";
-import type { Translate } from "../i18n";
+import { ApiError, type AlbumItem, type Job } from "../../api/client";
+import type { Translate } from "../../i18n/index";
 
 /** An image an album action targets. */
 export type ImageTarget = { jobId: string; imageIndex: number };

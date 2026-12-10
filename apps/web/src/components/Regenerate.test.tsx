@@ -6,7 +6,7 @@ import {
   type CharacterCard, type CreateJobRequest, type Job, type Preset, type TagGroup,
 } from "../api/client";
 import App from "../App";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { randomSeed } from "../seed";
 import { makeJob, makeJobImage } from "../test-factories";

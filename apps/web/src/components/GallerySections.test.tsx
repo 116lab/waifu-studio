@@ -5,7 +5,7 @@ import type { AlbumItem, Job } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { englishWords } from "./localeTestKit";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openTrash, openView } from "./galleryNavTestKit";

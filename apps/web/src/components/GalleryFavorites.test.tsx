@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Album, AlbumItem, FavoriteItem, Job } from "../api/client";
 import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { intersect } from "./intersectionTestKit";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
 import { withJobBatches } from "./jobBatchTestKit";

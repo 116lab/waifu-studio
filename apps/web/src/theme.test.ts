@@ -153,7 +153,7 @@ describe("theme", () => {
 
   it("has one touch query, below 48em, without hover or on a coarse pointer, and no 28em rule left", () => {
     const one = "@media (max-width: 47.999em), (hover: none), (pointer: coarse) {";
-    for (const path of ["./theme.css", "./components/shell/layout.css", "./components/generate-panel.css", "./components/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
+    for (const path of ["./theme.css", "./components/shell/layout.css", "./components/generate-panel.css", "./components/gallery/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
       expect(cssSources[path], path).toContain(one);
     }
     for (const [path, css] of Object.entries(cssSources)) expect(css, path).not.toMatch(/max-width:\s*28em/);
@@ -161,7 +161,7 @@ describe("theme", () => {
     for (const path of [
       "./components/GeneratePanel.tsx", "./components/character/CharacterDrawer.tsx", "./components/tags/TagGroupSelector.tsx", "./components/tags/TagGroupCategoriesModal.tsx",
       "./components/ui/ConfirmDialog.tsx", "./components/tools/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
-      "./components/tools/ModelsPanel.tsx", "./components/viewer/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
+      "./components/tools/ModelsPanel.tsx", "./components/viewer/GalleryImageViewer.tsx", "./components/gallery/galleryNotices.tsx",
     ]) expect(scriptSources[path], path).toContain("ws-touch-targets");
     for (const [path, source] of [...Object.entries(scriptSources), ...Object.entries(cssSources)]) {
       if (!path.endsWith("theme.test.ts")) expect(source, path).not.toContain("generate-panel__touch-targets");
@@ -169,7 +169,7 @@ describe("theme", () => {
   });
 
   it("gives the phone column switch 36 px choices", () => {
-    const gallery = cssSources["./components/gallery-area.css"] ?? "";
+    const gallery = cssSources["./components/gallery/gallery-area.css"] ?? "";
     expect(gallery).toMatch(/\.gallery-toolbar-columns\.mantine-SegmentedControl-root \.mantine-SegmentedControl-label[\s\S]*?min-height:\s*36px/);
   });
 

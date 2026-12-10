@@ -2,11 +2,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appendLog, EMPTY_LOG } from "./jobs/jobLog";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { AppProviders } from "../theme";
 import type { Job } from "../api/client";
 import { makeJob, makeJobImage } from "../test-factories";
-import galleryCss from "./gallery-area.css?raw";
+import galleryCss from "./gallery/gallery-area.css?raw";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openTrash, openView, openAlbum, albumCard, openAlbums } from "./galleryNavTestKit";
 

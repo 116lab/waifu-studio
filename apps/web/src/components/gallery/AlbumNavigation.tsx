@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Box, Button, Group, Menu, Modal, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconDots, IconPhoto, IconPlus } from "@tabler/icons-react";
-import { createAlbum, renameAlbum, deleteAlbum, thumbnailUrl, type Album } from "../api/client";
-import { formatNotice, useI18n, type Notice } from "../i18n";
-import { requestError } from "./requestError";
+import { createAlbum, renameAlbum, deleteAlbum, thumbnailUrl, type Album } from "../../api/client";
+import { formatNotice, useI18n, type Notice } from "../../i18n/index";
+import { requestError } from "../requestError";
 import ThumbnailImage from "./ThumbnailImage";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
-import { StatusBlock } from "./ui/StatusBlock";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { StatusBlock } from "../ui/StatusBlock";
 
 // How far, in CSS pixels, the album options button may lie from where it was when its menu opened
 // before a scroll counts as having moved it.

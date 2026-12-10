@@ -1,7 +1,7 @@
 import { useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { addAlbumItem, type Album, type AlbumItem, type FavoriteItem, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
-import { NO_FILTERS, tileJobId, type ImageTarget } from "../galleryKeys";
+import { NO_FILTERS, tileJobId, type ImageTarget } from "./galleryKeys";
 import { useLogReader, type JobLog } from "../jobs/jobLog";
 import type { FiledImage } from "../jobs/FiledImage";
 import { requestError } from "../requestError";

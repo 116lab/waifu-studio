@@ -59,12 +59,12 @@ const ALLOWED: Record<string, { folders: string[]; files: string[]; types: strin
   jobs: { folders: [], files: [], types: [] },
   queue: { folders: ["jobs", "ui"], files: ["requestError"], types: [] },
   tools: { folders: ["ui"], files: ["requestError"], types: [] },
-  // The viewer opens over the gallery and names its types (`FilterValues`) without importing its code. (`useGalleryFilters` is allowed until the gallery's modules move into gallery/.)
-  viewer: { folders: ["jobs", "ui"], files: ["CreateDrawerContext", "LiveStatus", "lazySurfaces", "requestError", "useGalleryFilters"], types: ["gallery"] },
+  // The viewer opens over the gallery and names its types (`FilterValues`) without importing its code.
+  viewer: { folders: ["jobs", "ui"], files: ["CreateDrawerContext", "LiveStatus", "lazySurfaces", "requestError"], types: ["gallery"] },
   // The shell hosts the features and imports the queue it shows and the contracts it shares, never the gallery, the viewer or a tool: it opens them through `lazySurfaces`.
   shell: { folders: ["queue", "ui"], files: ["CreateDrawerContext", "lazySurfaces"], types: [] },
-  // The gallery's root modules it is made of, which a later round moves into the folder, and no other feature.
-  gallery: { folders: ["jobs", "ui"], files: ["AlbumNavigation", "GalleryTileAlbumPicker", "GalleryTileMenu", "galleryKeys", "requestError", "useGalleryTrashActions"], types: [] },
+  // The gallery names the viewer's types (`GalleryViewerEntry`) to open it, and opens it through `lazySurfaces`; the viewer's code is not its own.
+  gallery: { folders: ["jobs", "ui"], files: ["LiveStatus", "lazySurfaces", "requestError", "useCoalescedRefresh"], types: ["viewer"] },
 };
 
 /** The imports of `folder` that its allowlist does not let in: values by `folders` and `files`, types also by `types`. */
@@ -84,7 +84,8 @@ describe("import direction", () => {
   it("sees the folders it guards", () => {
     expect(importsOf("jobs").length).toBeGreaterThan(5);
     expect(importsOf("queue").length).toBeGreaterThan(10);
-    expect(importsOf("gallery").length).toBeGreaterThan(3);
+    expect(importsOf("gallery").length).toBeGreaterThan(50);
+    expect(typeImportsOf("gallery").length).toBeGreaterThan(1);
     expect(importsOf("ui").length).toBeGreaterThan(0);
     expect(importsOf("tools").length).toBeGreaterThan(3);
     expect(importsOf("shell").length).toBeGreaterThan(5);
@@ -122,14 +123,18 @@ describe("import direction", () => {
     expect(outsideOf("queue")).toEqual([]);
   });
 
-  it("gallery/ imports only gallery/, jobs/, ui/ and the gallery's own root modules from inside components, so none of the Create form, the queue, the other features, the viewer or the shell", () => {
+  it("gallery/ imports only gallery/, jobs/, ui/, LiveStatus, lazySurfaces, requestError and useCoalescedRefresh from inside components, and viewer/ only as types, so none of the Create form, the queue, the other features, the shell or the viewer's code", () => {
     expect(outsideOf("gallery")).toEqual([]);
     const violating: [string, string][] = [
       ["gallery/a.ts", "generate/composePrompt"], ["gallery/a.ts", "queue/rowExcerpt"], ["gallery/a.ts", "character/slots"],
-      ["gallery/a.ts", "GeneratePanel"], ["gallery/a.ts", "TopBar"], ["gallery/a.ts", "CreateDrawerContext"], ["gallery/a.ts", "GalleryImageViewer"],
+      ["gallery/a.ts", "GeneratePanel"], ["gallery/a.ts", "shell/TopBar"], ["gallery/a.ts", "CreateDrawerContext"], ["gallery/a.ts", "viewer/GalleryImageViewer"],
+      ["gallery/a.ts", "tools/ModelsPanel"],
     ];
     expect(outsideAllowed("gallery", violating)).toEqual(violating);
-    expect(outsideAllowed("gallery", [["gallery/a.ts", "gallery/b"], ["gallery/a.ts", "jobs/jobRecipe"], ["gallery/a.ts", "ui/ConfirmDialog"], ["gallery/a.ts", "galleryKeys"]])).toEqual([]);
+    // The viewer is allowed to a type and to nothing else.
+    expect(outsideAllowed("gallery", [], [["gallery/a.ts", "viewer/GalleryImageViewer"]])).toEqual([]);
+    expect(outsideAllowed("gallery", [], [["gallery/a.ts", "queue/rowExcerpt"]])).toHaveLength(1);
+    expect(outsideAllowed("gallery", [["gallery/a.ts", "gallery/b"], ["gallery/a.ts", "jobs/jobRecipe"], ["gallery/a.ts", "ui/ConfirmDialog"], ["gallery/a.ts", "lazySurfaces"], ["gallery/a.ts", "useCoalescedRefresh"]])).toEqual([]);
   });
 
   it("the rule names every import outside the allowlist, a shell file and a lazy host and a character module as much as a feature folder", () => {

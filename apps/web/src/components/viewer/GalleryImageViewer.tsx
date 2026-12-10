@@ -15,7 +15,7 @@ import ImageAlbums from "./ImageAlbums";
 import { formatNotice, useI18n, type Notice } from "../../i18n/index";
 import { recipeText } from "../jobs/jobRecipe";
 import { JobParameters } from "../jobs/JobParameters";
-import type { FilterValues } from "../useGalleryFilters";
+import type { FilterValues } from "../gallery/useGalleryFilters";
 import { canRegenerate, offersVariations } from "../jobs/regenerate";
 import { useCreateRequests, type ImageSource } from "../jobs/CreateRequestsContext";
 import {

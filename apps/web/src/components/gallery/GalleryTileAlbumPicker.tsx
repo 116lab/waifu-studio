@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Image, Modal, Stack, Text } from "@mantine/core";
 import { IconHeartFilled } from "@tabler/icons-react";
-import { thumbnailUrl, type Album } from "../api/client";
-import { useI18n } from "../i18n";
+import { thumbnailUrl, type Album } from "../../api/client";
+import { useI18n } from "../../i18n/index";
 
 /**
  * A tile's Add to album: the job and the images the tile can add, in order. The selection bar's Add to

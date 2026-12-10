@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAct
 import type { Job, Preset } from "./api/client";
 import GeneratePanel from "./components/GeneratePanel";
 import type { FiledImage } from "./components/jobs/FiledImage";
-import GalleryArea from "./components/GalleryArea";
+import GalleryArea from "./components/gallery/GalleryArea";
 import Layout from "./components/shell/Layout";
 import { RetouchOfferedContext } from "./components/CreateDrawerContext";
 import { CreateRequestsContext, type CreateRequests } from "./components/jobs/CreateRequestsContext";
