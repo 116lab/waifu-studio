@@ -8,7 +8,7 @@ import type { ImageSourceReference } from "./generate/SourceImageField";
 import GalleryArea, { UNDO_TOAST_MS } from "./GalleryArea";
 import { AppProviders } from "../theme";
 import { GALLERY_COLUMNS_KEY, GALLERY_TILE_SIZE_KEY } from "./galleryThumbnails";
-import { SHEET_SNAP_DISTANCE, sheetExpandedAfterDrag } from "./GalleryImageViewer";
+import { SHEET_SNAP_DISTANCE, sheetExpandedAfterDrag } from "./viewer/GalleryImageViewer";
 import { loadViewerImages, stubViewerGeometry } from "./viewerTestKit";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openView, openAlbum } from "./galleryNavTestKit";

@@ -13,7 +13,7 @@ subject: apps/web/src/components/GalleryViewParts.tsx
 subject: apps/web/src/components/useUndoToast.tsx
 subject: apps/web/src/components/useGalleryTrashActions.ts
 subject: apps/web/src/components/AlbumNavigation.tsx
-subject: apps/web/src/components/ImageAlbums.tsx
+subject: apps/web/src/components/viewer/ImageAlbums.tsx
 subject: apps/web/src/components/Albums.test.tsx
 
 ## Commitments

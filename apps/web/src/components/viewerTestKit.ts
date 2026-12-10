@@ -1,4 +1,4 @@
-import type { Size } from "./viewerZoom";
+import type { Size } from "./viewer/viewerZoom";
 
 /**
  * Gives the image viewer's canvas and image the sizes jsdom cannot lay out: the canvas's client size

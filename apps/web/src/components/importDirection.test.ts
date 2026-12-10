@@ -59,6 +59,8 @@ const ALLOWED: Record<string, { folders: string[]; files: string[]; types: strin
   jobs: { folders: [], files: [], types: [] },
   queue: { folders: ["jobs", "ui"], files: ["requestError"], types: [] },
   tools: { folders: ["ui"], files: ["requestError"], types: [] },
+  // The viewer opens over the gallery and names its types (`FilterValues`) without importing its code. (`useGalleryFilters` is allowed until the gallery's modules move into gallery/.)
+  viewer: { folders: ["jobs", "ui"], files: ["CreateDrawerContext", "LiveStatus", "lazySurfaces", "requestError", "useGalleryFilters"], types: ["gallery"] },
   // The shell hosts the features and imports the queue it shows and the contracts it shares, never the gallery, the viewer or a tool: it opens them through `lazySurfaces`.
   shell: { folders: ["queue", "ui"], files: ["CreateDrawerContext", "lazySurfaces"], types: [] },
   // The gallery's root modules it is made of, which a later round moves into the folder, and no other feature.
@@ -86,6 +88,7 @@ describe("import direction", () => {
     expect(importsOf("ui").length).toBeGreaterThan(0);
     expect(importsOf("tools").length).toBeGreaterThan(3);
     expect(importsOf("shell").length).toBeGreaterThan(5);
+    expect(importsOf("viewer").length).toBeGreaterThan(10);
   });
 
   it("a type-only import is told apart from a value import, and is held to the allowlist as well", () => {
@@ -139,6 +142,19 @@ describe("import direction", () => {
     expect(outsideAllowed("queue", [["queue/a.ts", "queue/b"], ["queue/a.ts", "jobs/jobRecipe"], ["queue/a.ts", "requestError"]])).toEqual([]);
     const jobsViolating: [string, string][] = [["jobs/a.ts", "character/promptMarker"], ["jobs/a.ts", "requestError"], ["jobs/a.ts", "queue/rowExcerpt"], ["jobs/a.ts", "tags/appendTags"]];
     expect(outsideAllowed("jobs", jobsViolating)).toEqual(jobsViolating);
+  });
+
+  it("viewer/ imports only viewer/, jobs/, ui/, CreateDrawerContext, LiveStatus, lazySurfaces and requestError from inside components, and gallery/ only as types, so none of the Create form, the queue, the shell, the tools or another feature", () => {
+    expect(outsideOf("viewer")).toEqual([]);
+    const violating: [string, string][] = [
+      ["viewer/a.ts", "queue/rowExcerpt"], ["viewer/a.ts", "shell/TopBar"], ["viewer/a.ts", "tools/ModelsPanel"], ["viewer/a.ts", "generate/composePrompt"],
+      ["viewer/a.ts", "GeneratePanel"], ["viewer/a.ts", "character/slots"], ["viewer/a.ts", "useCoalescedRefresh"],
+    ];
+    expect(outsideAllowed("viewer", violating)).toEqual(violating);
+    // The gallery is allowed to a type and to nothing else.
+    expect(outsideAllowed("viewer", [["viewer/a.ts", "gallery/useGalleryFilters"], ["viewer/a.ts", "gallery/galleryKeys"]])).toHaveLength(2);
+    expect(outsideAllowed("viewer", [], [["viewer/a.ts", "gallery/useGalleryFilters"]])).toEqual([]);
+    expect(outsideAllowed("viewer", [["viewer/a.ts", "viewer/b"], ["viewer/a.ts", "jobs/jobRecipe"], ["viewer/a.ts", "ui/ConfirmDialog"], ["viewer/a.ts", "lazySurfaces"], ["viewer/a.ts", "LiveStatus"]])).toEqual([]);
   });
 
   it("shell/ imports only shell/, queue/, ui/, CreateDrawerContext and lazySurfaces from inside components, so none of the Create form, the gallery, the viewer, the tools or another feature", () => {

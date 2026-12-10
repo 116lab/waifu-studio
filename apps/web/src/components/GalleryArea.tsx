@@ -12,7 +12,7 @@ import { useGalleryFilters, type FilterValues } from "./useGalleryFilters";
 import { tilePromptLine } from "./jobs/jobRecipe";
 import { requestError } from "./requestError";
 import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../api/client";
-import type { GalleryViewerEntry, GalleryViewerSource } from "./GalleryImageViewer";
+import type { GalleryViewerEntry, GalleryViewerSource } from "./viewer/GalleryImageViewer";
 import { LiveStatus } from "./LiveStatus";
 import { LazySurface, OpenAfterMount } from "./ui/LazySurface";
 import { LazyGalleryImageViewer, preloadGalleryImageViewer } from "./lazySurfaces";

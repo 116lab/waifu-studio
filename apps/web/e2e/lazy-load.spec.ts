@@ -339,7 +339,7 @@ test("a failed viewer chunk resets the gallery so another tile and its undo toas
   });
   const blockedRequests: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/src/components/GalleryImageViewer.tsx")) blockedRequests.push(request.url());
+    if (request.url().includes("/src/components/viewer/GalleryImageViewer.tsx")) blockedRequests.push(request.url());
   });
   await page.route(/\/src\/components\/GalleryImageViewer\.tsx(?:\?.*)?$/, (route) => route.abort());
   await page.goto("/");
@@ -786,7 +786,7 @@ for (const viewport of [
   { width: 390, height: 844 },
 ]) {
   for (const surface of [
-    { name: "viewer", module: "GalleryImageViewer", trigger: "viewer" as const },
+    { name: "viewer", module: "viewer/GalleryImageViewer", trigger: "viewer" as const },
     { name: "Models", module: "tools/ModelsPanel", trigger: "models" as const },
   ]) {
     test("keeps a failed " + surface.name + " chunk notice visible at " + viewport.width + "x" + viewport.height, async ({ page, baseURL }) => {

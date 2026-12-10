@@ -1,11 +1,11 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import GalleryImageViewer, { type GalleryViewerEntry } from "./GalleryImageViewer";
+import GalleryImageViewer, { type GalleryViewerEntry } from "./viewer/GalleryImageViewer";
 import { AppProviders } from "../theme";
 import { makeJob, makeJobImage } from "../test-factories";
 import { loadViewerImages, shownView, stubViewerGeometry } from "./viewerTestKit";
-import { KEY_PAN_STEP } from "./viewerZoom";
+import { KEY_PAN_STEP } from "./viewer/viewerZoom";
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;

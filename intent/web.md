@@ -16,6 +16,7 @@ subject: apps/web/src/components/queue/*
 subject: apps/web/src/components/gallery/*
 subject: apps/web/src/components/ui/*
 subject: apps/web/src/components/shell/*
+subject: apps/web/src/components/viewer/*
 subject: apps/web/src/components/tools/*
 subject: apps/web/src/components/tools/SystemStatus.tsx
 subject: apps/web/src/components/SystemStatus.test.tsx
@@ -2800,14 +2801,14 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/theme.test.ts > theme > exposes page, surface and raised surface tokens and paints the body with the page token`
 - The web's components are grouped by feature into folders, and an import runs one way: `ui`, then `jobs`, then
   the features (`queue`, `generate`, `gallery`, `viewer`, `tools`, and the existing `character`, `tags`, `palette`,
-  `retouch` and `detail`), then `shell`, then App. So far `ui/`, `jobs/`, `queue/`, `gallery/`, `tools/` and `shell/` exist; `ui/` imports nothing of the components folder but its own files. `jobs/` reads a recorded job
+  `retouch` and `detail`), then `shell`, then App. So far `ui/`, `jobs/`, `queue/`, `gallery/`, `viewer/`, `tools/` and `shell/` exist; `ui/` imports nothing of the components folder but its own files. `jobs/` reads a recorded job
   and imports nothing of the components folder but its own files; the characters marker that a recorded prompt is
   read with, `promptMarker`, and the label of an unsaved character live there, and `character/` imports them from
   it. `queue/` imports only `queue/`, `jobs/`, `ui/` and `requestError` from inside the components folder, so none of the
   Create form, the other features, the gallery, the viewer or the shell. `gallery/` imports only `gallery/`, `jobs/`, `ui/`
   and the gallery's own root modules, which the test's allowlist names, so none of the Create form, the queue, the other
   features, the viewer or the shell; the dialogs, the tile menu's actions, the intake of settled jobs and the focus effects
-  split out of `GalleryArea` live there. `tools/` (Models, System status, Reverse tags and their helpers) imports only `tools/`, `ui/` and `requestError`. `shell/` (the layout, the top bar and the rules of the Create panel's open state) imports only `shell/`, `queue/`, `ui/`, `CreateDrawerContext` and `lazySurfaces`, and nothing but `shell/` and App imports it; the lazy hosts `LazySurface` and `lazySurfaces` are shared modules that every feature may use, so `LazySurface` lives in `ui/` and `lazySurfaces` and `CreateDrawerContext` stay at the root. A new shared root module is let in by an edit to the test's allowlist; a type-only import is told apart from a value import, and each folder's rule says which folders it may import as types only. GeneratePanel still owns the queue's state and reports it to the top bar. No file
+  split out of `GalleryArea` live there. `tools/` (Models, System status, Reverse tags and their helpers) imports only `tools/`, `ui/` and `requestError`. `viewer/` (the full-screen image viewer, its zoom, gestures, info sheet and the album chips) imports only `viewer/`, `jobs/`, `ui/`, `CreateDrawerContext`, `LiveStatus`, `lazySurfaces` and `requestError`, and names `gallery/` in a type-only import and nothing else; the gallery in turn imports the viewer's types only. `shell/` (the layout, the top bar and the rules of the Create panel's open state) imports only `shell/`, `queue/`, `ui/`, `CreateDrawerContext` and `lazySurfaces`, and nothing but `shell/` and App imports it; the lazy hosts `LazySurface` and `lazySurfaces` are shared modules that every feature may use, so `LazySurface` lives in `ui/` and `lazySurfaces` and `CreateDrawerContext` stay at the root. A new shared root module is let in by an edit to the test's allowlist; a type-only import is told apart from a value import, and each folder's rule says which folders it may import as types only. GeneratePanel still owns the queue's state and reports it to the top bar. No file
   but App imports GeneratePanel, and tests.
   The big files and every test file stay where they are until a later round moves them, so the intent files
   cite the tests by the paths they have; a folder is a subject glob of this file when it is created.
@@ -2818,6 +2819,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > queue/ imports only queue/, jobs/, ui/ and requestError from inside components, so none of the Create form, the other features, the gallery, the viewer or the shell that hosts it`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > gallery/ imports only gallery/, jobs/, ui/ and the gallery's own root modules from inside components, so none of the Create form, the queue, the other features, the viewer or the shell`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > the rule names every import outside the allowlist, a shell file and a lazy host and a character module as much as a feature folder`
+  - vitest: `apps/web/src/components/importDirection.test.ts > import direction > viewer/ imports only viewer/, jobs/, ui/, CreateDrawerContext, LiveStatus, lazySurfaces and requestError from inside components, and gallery/ only as types, so none of the Create form, the queue, the shell, the tools or another feature`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > tools/ imports only tools/, ui/ and requestError from inside components, so none of the Create form, the queue, the gallery, the viewer, the shell or another feature`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > a type-only import is told apart from a value import, and is held to the allowlist as well`
   - vitest: `apps/web/src/components/importDirection.test.ts > import direction > shell/ imports only shell/, queue/, ui/, CreateDrawerContext and lazySurfaces from inside components, so none of the Create form, the gallery, the viewer, the tools or another feature`

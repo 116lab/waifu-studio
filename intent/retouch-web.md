@@ -10,11 +10,11 @@ subject: apps/web/src/components/useGalleryMeasurements.ts
 subject: apps/web/src/components/GalleryViewParts.tsx
 subject: apps/web/src/components/useUndoToast.tsx
 subject: apps/web/src/components/useGalleryTrashActions.ts
-subject: apps/web/src/components/GalleryImageViewer.tsx
+subject: apps/web/src/components/viewer/GalleryImageViewer.tsx
 subject: apps/web/src/components/jobs/viewerDetails.tsx
-subject: apps/web/src/components/viewerGestures.ts
-subject: apps/web/src/components/useInfoSheet.ts
-subject: apps/web/src/components/useViewerZoom.ts
+subject: apps/web/src/components/viewer/viewerGestures.ts
+subject: apps/web/src/components/viewer/useInfoSheet.ts
+subject: apps/web/src/components/viewer/useViewerZoom.ts
 subject: apps/web/src/components/GeneratePanel.tsx
 subject: apps/web/src/components/generate/CreateSurfaces.tsx
 subject: apps/web/src/components/generate/useReuseRestore.ts

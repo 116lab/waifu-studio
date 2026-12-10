@@ -9,7 +9,7 @@ const loadSystemStatus = () => import("./tools/SystemStatus");
 const loadReverseTagsDrawer = () => import("./tools/ReverseTagsDrawer");
 const loadCharacterDrawer = () => import("./character/CharacterDrawer");
 const loadTagGroupSelector = () => import("./tags/TagGroupSelector");
-const loadGalleryImageViewer = () => import("./GalleryImageViewer");
+const loadGalleryImageViewer = () => import("./viewer/GalleryImageViewer");
 
 export const LazyMaskEditor = lazySurface(() => loadMaskEditor().then(({ MaskEditor }) => ({ default: MaskEditor })));
 export const LazyExtendDialog = lazySurface(() => loadExtendDialog().then(({ ExtendDialog }) => ({ default: ExtendDialog })));

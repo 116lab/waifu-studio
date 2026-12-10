@@ -138,7 +138,7 @@ describe("theme", () => {
   it("uses the touch query for 36 px form, drawer, queue and viewer controls", () => {
     const layout = cssSources["./components/shell/layout.css"] ?? "";
     const generate = cssSources["./components/generate-panel.css"] ?? "";
-    const viewer = cssSources["./components/gallery-image-viewer.css"] ?? "";
+    const viewer = cssSources["./components/viewer/gallery-image-viewer.css"] ?? "";
     const touchQuery = /@media[^{}]*\(hover:\s*none\)[^{}]*\(pointer:\s*coarse\)/;
 
     expect(layout).toMatch(touchQuery);
@@ -161,7 +161,7 @@ describe("theme", () => {
     for (const path of [
       "./components/GeneratePanel.tsx", "./components/character/CharacterDrawer.tsx", "./components/tags/TagGroupSelector.tsx", "./components/tags/TagGroupCategoriesModal.tsx",
       "./components/ui/ConfirmDialog.tsx", "./components/tools/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
-      "./components/tools/ModelsPanel.tsx", "./components/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
+      "./components/tools/ModelsPanel.tsx", "./components/viewer/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
     ]) expect(scriptSources[path], path).toContain("ws-touch-targets");
     for (const [path, source] of [...Object.entries(scriptSources), ...Object.entries(cssSources)]) {
       if (!path.endsWith("theme.test.ts")) expect(source, path).not.toContain("generate-panel__touch-targets");

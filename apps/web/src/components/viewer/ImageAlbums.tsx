@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Chip, Group, Stack, Text } from "@mantine/core";
-import { ApiError, getJobAlbums, addAlbumItem, removeAlbumItem, type Album, type Job } from "../api/client";
-import { requestError } from "./requestError";
-import { formatNotice, useI18n, type Notice } from "../i18n";
+import { ApiError, getJobAlbums, addAlbumItem, removeAlbumItem, type Album, type Job } from "../../api/client";
+import { requestError } from "../requestError";
+import { formatNotice, useI18n, type Notice } from "../../i18n/index";
 import "./image-albums.css";
 
 export default function ImageAlbums({ job, albums, imageIndex, onChanged, focusFirst = false, onFocused }: {
