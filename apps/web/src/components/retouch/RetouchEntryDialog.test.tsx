@@ -35,7 +35,7 @@ describe("RetouchEntryDialog", () => {
   it("asks to paint a mask or extend, with Cancel on the left, Extend in the middle and Paint mask on the right with the initial focus", async () => {
     render();
     await settle();
-    expect(dialog().textContent).toContain("Retouch this image");
+    expect(dialog().textContent).toContain("How do you want to retouch this image?");
     expect(dialog().textContent).toContain("Paint a mask over the part to redraw, or extend the image on one side.");
     const [cancel, extend, paint] = buttons();
     expect(buttons().map((button) => button.textContent?.trim())).toEqual(["Cancel", "Extend…", "Paint mask"]);
@@ -73,7 +73,7 @@ describe("RetouchEntryDialog", () => {
   it("says it in Traditional Chinese", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
     render();
-    expect(dialog().textContent).toContain("修圖這張圖片");
+    expect(dialog().textContent).toContain("要怎麼修這張圖片？");
     expect(dialog().textContent).toContain("在要重畫的範圍上繪製遮罩，或往某一側擴圖。");
     expect(buttons().map((button) => button.textContent?.trim())).toEqual(["取消", "擴圖…", "繪製遮罩"]);
   });

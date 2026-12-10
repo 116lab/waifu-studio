@@ -55,7 +55,7 @@ test.describe("the phone viewer's Retouch by touch at 390x844", () => {
   const viewport = { width: 390, height: 844 };
   test.use({ viewport, hasTouch: true, isMobile: true });
 
-  test("stands in the collapsed sheet's strip inside the viewport, takes no height from the image, and opens the mask editor", async ({ page }) => {
+  test("stands in the collapsed sheet's strip inside the viewport, takes no height from the image, and asks; Paint mask opens the mask editor", async ({ page }) => {
     await page.getByRole("button", { name: OPEN, exact: true }).tap();
     const viewer = page.getByRole("dialog", { name: "Image viewer" });
     const handle = viewer.getByRole("button", { name: "Details", exact: true });
@@ -84,7 +84,7 @@ test.describe("the phone viewer's Retouch by touch at 390x844", () => {
 
     await retouch.tap();
     await expect(viewer).toHaveCount(0);
-    const question = page.getByRole("dialog", { name: "Retouch this image" });
+    const question = page.getByRole("dialog", { name: "How do you want to retouch this image?" });
     await expect(question).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
     await question.getByRole("button", { name: "Paint mask", exact: true }).tap();
@@ -96,14 +96,14 @@ test.describe("the phone viewer's Retouch by touch at 390x844", () => {
 test.describe("the viewer's Retouch with a mouse at 1440x900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("stays in the details beside the image, with no strip, and opens the mask editor", async ({ page }) => {
+  test("stays in the details beside the image, with no strip, and asks; Paint mask opens the mask editor", async ({ page }) => {
     await page.getByRole("button", { name: OPEN, exact: true }).click();
     const viewer = page.getByRole("dialog", { name: "Image viewer" });
     await expect(viewer.locator(".gallery-viewer__strip")).toHaveCount(0);
     const details = viewer.getByLabel("Details", { exact: true });
     await details.getByRole("button", { name: "Retouch image 1" }).click();
     await expect(viewer).toHaveCount(0);
-    const question = page.getByRole("dialog", { name: "Retouch this image" });
+    const question = page.getByRole("dialog", { name: "How do you want to retouch this image?" });
     await expect(question).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
     await question.getByRole("button", { name: "Paint mask", exact: true }).click();
@@ -118,7 +118,7 @@ test.describe("the mask editor's Escape with strokes at 1440x900", () => {
     await page.getByRole("button", { name: OPEN, exact: true }).click();
     const viewer = page.getByRole("dialog", { name: "Image viewer" });
     await viewer.getByLabel("Details", { exact: true }).getByRole("button", { name: "Retouch image 1" }).click();
-    await page.getByRole("dialog", { name: "Retouch this image" }).getByRole("button", { name: "Paint mask", exact: true }).click();
+    await page.getByRole("dialog", { name: "How do you want to retouch this image?" }).getByRole("button", { name: "Paint mask", exact: true }).click();
     const editor = page.getByRole("dialog", { name: "Paint mask" });
     await expect(editor).toBeVisible();
     const canvas = editor.getByLabel("Mask canvas");

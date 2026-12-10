@@ -658,12 +658,20 @@ describe("GeneratePanel Retouch mode", () => {
     root = undefined;
     container?.remove();
     container = undefined;
-    setup([noInpaintPreset]);
+    setup([noInpaintPreset, alternatePreset]);
     const unsupported = await renderPanel({ retouchFromViewer: { kind: "image", job_id: "source-job", index: 2 } });
     await vi.waitFor(() => expect(unsupported.querySelector('[data-testid="mode-switch-reason"]')).not.toBeNull());
     expect(unsupported.querySelector('[data-testid="retouch-block"]')).toBeNull();
     expect(unsupported.querySelector<HTMLInputElement>('[data-testid="mode-switch"] input[value="create"]')?.checked).toBe(true);
     expect(unsupported.textContent).toContain("This model has no retouch workflow. See docs/adding-models.md.");
+    // A refused request never asks: not now, and not later when the user switches to Retouch by hand.
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    await choosePreset(unsupported, alternatePreset.name);
+    await chooseMode(unsupported, "retouch");
+    expect(unsupported.querySelector('[data-testid="retouch-block"]')).not.toBeNull();
+    expect(unsupported.querySelector('[data-testid="retouch-source-name"]')?.textContent).toBe("No image selected");
+    // The closed question leaves an empty modal root behind, so look for an open dialog.
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("asks before opening anything: Extend… opens the Extend dialog with the source kept, and the mask editor never opens", async () => {
@@ -695,6 +703,21 @@ describe("GeneratePanel Retouch mode", () => {
     expect(target.querySelector('[data-testid="fake-mask-done"]')).toBeNull();
     expect(target.querySelector('[data-testid="fake-extend-apply"]')).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('[data-testid="paint-mask"]')));
+  });
+
+  it("opens the Create surface before acting on an answer given while the form is out of sight, such as after the window narrowed", async () => {
+    const hidden = vi.fn(() => false);
+    Object.defineProperty(HTMLElement.prototype, "checkVisibility", { configurable: true, value: hidden });
+    try {
+      const openCreateDrawer = vi.fn();
+      const target = await renderPanel({ retouchFromViewer: { kind: "image", job_id: "viewer-job", index: 1 } }, openCreateDrawer);
+      expect(openCreateDrawer).toHaveBeenCalledTimes(1);
+      await answerEntry("paint");
+      expect(openCreateDrawer).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-done"]')).not.toBeNull(), { timeout: 4000 });
+    } finally {
+      delete (HTMLElement.prototype as { checkVisibility?: unknown }).checkVisibility;
+    }
   });
 
   it("asks once per viewer request: not again on a re-render or a preset change, nor after an answer", async () => {

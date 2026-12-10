@@ -115,7 +115,7 @@ describe("the phone viewer's Retouch", () => {
     await flush();
     // Retouch asks first: paint a mask or extend. Nothing opens until it is answered.
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="retouch-entry"]')).not.toBeNull());
-    expect(document.body.querySelector('[data-testid="retouch-entry"]')?.textContent).toContain("Retouch this image");
+    expect(document.body.querySelector('[data-testid="retouch-entry"]')?.textContent).toContain("How do you want to retouch this image?");
     expect(document.body.querySelector('[data-testid="fake-mask-editor"]')).toBeNull();
     await act(async () => { document.body.querySelector<HTMLButtonElement>('[data-testid="retouch-entry-paint"]')!.click(); });
     await flush();

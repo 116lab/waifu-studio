@@ -85,6 +85,7 @@ export function RetouchBlock({
   onMaskDetailChange,
   entryAsk = false,
   onEntryDone,
+  onReveal,
 }: {
   inpaint: Inpaint;
   source: SourceImageValue | null;
@@ -108,6 +109,8 @@ export function RetouchBlock({
   entryAsk?: boolean;
   /** The question is answered or dismissed. */
   onEntryDone?: () => void;
+  /** Opens the Create surface that holds this block, for an answer given after the window left the tier the form was in. */
+  onReveal?: () => void;
 }) {
   const { t } = useI18n();
   const input = useRef<HTMLInputElement>(null);
@@ -128,8 +131,29 @@ export function RetouchBlock({
   useEffect(() => {
     if (entryAsk || !focusPaintAfterAsk.current) return;
     focusPaintAfterAsk.current = false;
-    paintButton.current?.focus();
+    whenPaintVisible((button) => button.focus());
   }, [entryAsk]);
+
+  /**
+   * Runs `then` with the Paint mask button once it is on screen. It is, unless the window crossed 64em while the
+   * question was open and the form's surface closed; then the surface is opened first, so the focus has a visible target.
+   */
+  function whenPaintVisible(then: (button: HTMLButtonElement) => void) {
+    const visible = () => paintButton.current !== null && (paintButton.current.checkVisibility?.() ?? true);
+    if (visible()) {
+      then(paintButton.current!);
+      return;
+    }
+    onReveal?.();
+    let frames = 0;
+    const wait = () => {
+      if (paintButton.current === null) return;
+      if (!visible() && frames++ < 30) requestAnimationFrame(wait);
+      // The drawer puts its own focus on its Close button just after it opens; the button is focused after that.
+      else setTimeout(() => { if (paintButton.current !== null) then(paintButton.current); }, 150);
+    };
+    requestAnimationFrame(wait);
+  }
 
   function openExtend(opener: HTMLElement) {
     extendOpener.current = opener;
@@ -277,8 +301,10 @@ export function RetouchBlock({
         onPaint={() => {
           onEntryDone?.();
           // The editor, like the extend dialog, returns focus to what had it when it opened.
-          paintButton.current?.focus({ preventScroll: true });
-          if (paintButton.current !== null) onOpenEditor(paintButton.current);
+          whenPaintVisible((button) => {
+            button.focus({ preventScroll: true });
+            onOpenEditor(button);
+          });
         }}
         onExtend={() => {
           onEntryDone?.();

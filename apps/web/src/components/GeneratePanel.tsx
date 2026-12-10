@@ -678,6 +678,12 @@ export default function GeneratePanel({
     setSource(useSource);
   }, [useSource, onUseSourceConsumed]);
 
+  // The question belongs to Retouch mode: a flag set while the form is in another mode (a refused request) is dropped,
+  // so it cannot ask later. A request sets the flag and the mode together, so it is not affected.
+  useEffect(() => {
+    if (mode !== "retouch" && retouchEntryAsk) setRetouchEntryAsk(false);
+  }, [mode, retouchEntryAsk]);
+
   useEffect(() => {
     if (retouchFromViewer === null) {
       handledRetouchFromViewer.current = null;
@@ -903,6 +909,7 @@ export default function GeneratePanel({
                 onOpenEditor={openMaskEditor}
                 entryAsk={retouchEntryAsk}
                 onEntryDone={() => setRetouchEntryAsk(false)}
+                onReveal={() => openCreateDrawerRef.current()}
                 onDenoiseChange={setRetouchDenoise}
                 onExtend={({ file, mask, coverage }) => {
                   setExtendedRetouchSource({ kind: "upload", file });

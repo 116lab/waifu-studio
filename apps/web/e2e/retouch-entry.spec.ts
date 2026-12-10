@@ -28,13 +28,16 @@ const SETUPS = [
     touch: false,
     open: "done-3 succeeded, anime · 1girl, smile, view details",
     retouch: "Retouch image 1",
-    title: "Retouch this image",
+    title: "How do you want to retouch this image?",
     cancel: "Cancel",
     extend: "Extend…",
     paint: "Paint mask",
     extendDialog: "Extend image",
     editor: "Paint mask",
     selected: "Selected image",
+    done: "Done",
+    canvas: "Mask canvas",
+    other: { width: 390, height: 844 },
   },
   {
     name: "390x844 by touch, in Traditional Chinese",
@@ -43,13 +46,16 @@ const SETUPS = [
     touch: true,
     open: "done-3 已完成，anime · 1girl, smile，檢視詳細資料",
     retouch: "修圖（第 1 張）",
-    title: "修圖這張圖片",
+    title: "要怎麼修這張圖片？",
     cancel: "取消",
     extend: "擴圖…",
     paint: "繪製遮罩",
     extendDialog: "擴圖",
     editor: "繪製遮罩",
     selected: "已選擇圖片",
+    done: "完成",
+    canvas: "遮罩畫布",
+    other: { width: 1440, height: 900 },
   },
 ] as const;
 
@@ -149,5 +155,66 @@ for (const setup of SETUPS) {
       await expect(page.getByTestId("paint-mask")).toBeFocused();
       await expect(page.getByRole("dialog", { name: setup.editor, exact: true })).toHaveCount(0);
     });
+
+    test("is not asked again when the window crosses 64em and back after Cancel", async ({ page, baseURL }) => {
+      const question = await askFromViewer(page, baseURL);
+      await press(question.getByRole("button", { name: setup.cancel, exact: true }));
+      await expect(question).toBeHidden();
+      for (const size of [setup.other, setup.viewport]) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(300);
+        await expect(page.getByRole("dialog", { name: setup.title })).toHaveCount(0);
+        await expect(page.getByRole("dialog", { name: setup.editor, exact: true })).toHaveCount(0);
+      }
+    });
+
+    test("Paint mask, a stroke and Done leave focus on the form's Paint mask", async ({ page, baseURL }) => {
+      const question = await askFromViewer(page, baseURL);
+      await press(question.getByRole("button", { name: setup.paint, exact: true }));
+      const editor = page.getByRole("dialog", { name: setup.editor, exact: true });
+      await expect(editor).toBeVisible();
+      const canvas = editor.getByLabel(setup.canvas);
+      await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width)).toBeGreaterThan(0);
+      const box = (await canvas.boundingBox())!;
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await page.mouse.move(centre.x, centre.y);
+      await page.mouse.down();
+      await page.mouse.move(centre.x + 40, centre.y + 10, { steps: 4 });
+      await page.mouse.up();
+      await press(editor.getByRole("button", { name: setup.done, exact: true }));
+      await expect(editor).toBeHidden();
+      await expect(page.getByTestId("paint-mask")).toBeFocused();
+      await expect(page.getByTestId("mask-status")).not.toHaveText(/^(No mask yet|尚無遮罩)$/);
+    });
   });
 }
+
+test.describe("a question left open while the window narrows past 64em", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+
+  test("Paint mask opens the Create drawer first, and the editor's close leaves focus on Paint mask inside it", async ({ page, baseURL }) => {
+    if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
+    unmocked = await mockApi(page, new URL(baseURL).origin, { finished: finishedJobs(3) });
+    await page.route(/\/presets(\?.*)?$/, (route) => route.fulfill({ json: [PRESET] }));
+    await page.goto("/");
+    await openAllJobs(page);
+    await networkSettled(page);
+    await page.getByRole("button", { name: "done-3 succeeded, anime · 1girl, smile, view details", exact: true }).click();
+    await page.getByRole("dialog", { name: "Image viewer" }).getByRole("button", { name: "Retouch image 1" }).click();
+    const question = page.getByRole("dialog", { name: "How do you want to retouch this image?" });
+    await expect(question).toBeVisible();
+
+    // The panel is not carried across 64em, so the form is out of sight while the question is still open.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(question).toBeVisible();
+    await question.getByRole("button", { name: "Paint mask", exact: true }).click();
+    const editor = page.getByRole("dialog", { name: "Paint mask", exact: true });
+    await expect(editor).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    const paint = page.getByTestId("paint-mask");
+    await expect(paint).toBeVisible();
+    await expect(paint).toBeFocused();
+    expect(await paint.evaluate((element) => element.closest(".studio-create-drawer") !== null)).toBe(true);
+  });
+});

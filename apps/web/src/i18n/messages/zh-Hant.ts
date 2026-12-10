@@ -1404,7 +1404,7 @@ export const zhHant: Catalog = {
   "retouch.selectedImage": "已選擇圖片",
   "retouch.removeSource": "移除來源圖片",
   "retouch.paintMask": "繪製遮罩",
-  "retouch.entry.title": "修圖這張圖片",
+  "retouch.entry.title": "要怎麼修這張圖片？",
   "retouch.entry.body": "在要重畫的範圍上繪製遮罩，或往某一側擴圖。",
   "retouch.maskPreview": "遮罩預覽",
   "retouch.noMask": "尚無遮罩",
