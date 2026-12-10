@@ -66,7 +66,7 @@ import {
   type SourceImageValue,
 } from "./generate/SourceImageField";
 import { formatNotice, useI18n, type MessageKey, type Notice } from "../i18n";
-import { useQueueHost, type QueueHost } from "./queue/QueueContext";
+import { useQueueHost } from "./queue/QueueContext";
 import { errorMessages } from "./requestError";
 import {
   CreateDrawerContext,
@@ -114,8 +114,6 @@ const RETOUCH_LOADING_NOTICE: MessageKey = "generate.notice.retouchLoading";
 const DISABLED_RETOUCH_PRESET_NOTICE: MessageKey = "generate.notice.disabledRetouch";
 /** The strength a Generate variations press sets when the job had none. */
 const VARIATIONS_STRENGTH = "0.25";
-/** A form without a queue provider: it follows no job and holds none. */
-const NO_QUEUE_HOST: QueueHost = { receiveJob: () => undefined, activeJobsRef: { current: new Map() }, headingRef: { current: null } };
 /** The images a Generate variations press asks for. */
 const VARIATIONS_IMAGES = "4";
 const PRESET_CHANGE_NOTICES = new Set<MessageKey>([
@@ -164,8 +162,7 @@ export default function GeneratePanel({
   onRetouchOffered,
 }: GeneratePanelProps) {
   const { t } = useI18n();
-  const queueHost = useQueueHost() ?? NO_QUEUE_HOST;
-  const { receiveJob, activeJobsRef } = queueHost;
+  const { receiveJob, activeJobsRef } = useQueueHost();
   const closeCreateDrawer = useContext(CreateDrawerContext);
   const restoreCreateSubmitFocus = useContext(RestoreCreateSubmitFocusContext);
   const openCreateDrawer = useContext(OpenCreateDrawerContext);

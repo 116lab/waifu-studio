@@ -27,6 +27,9 @@ export function useQueueReport(): GenerationQueueReport | null {
   return useContext(QueueReportContext);
 }
 
-export function useQueueHost(): QueueHost | null {
-  return useContext(QueueHostContext);
+/** The host the Create form follows its jobs with; a form without a provider above it would post jobs nothing follows, so it fails. */
+export function useQueueHost(): QueueHost {
+  const host = useContext(QueueHostContext);
+  if (host === null) throw new Error("GeneratePanel needs a QueueProvider");
+  return host;
 }

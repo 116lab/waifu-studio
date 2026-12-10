@@ -1,15 +1,16 @@
+import { useContext } from "react";
 import { Box, Button, List, Text, Title } from "@mantine/core";
 import type { Job } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
-import { useQueueHost, useQueueReport } from "./QueueContext";
+import { QueueHostContext, useQueueReport } from "./QueueContext";
 import { inputText } from "../jobs/inputText";
 
 /** The queue a host without the top bar shows inline, as the top bar's popover shows it otherwise; nothing without a provider. */
 export function InlineQueue() {
   const { t } = useI18n();
   const queue = useQueueReport();
-  const host = useQueueHost();
+  const host = useContext(QueueHostContext);
   if (queue === null || host === null) return null;
   const { headingRef } = host;
   const queuePreset = (queued: Job) => queued.preset ?? t("queue.preset.none");
