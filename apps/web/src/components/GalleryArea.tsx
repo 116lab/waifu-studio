@@ -1313,7 +1313,7 @@ export default function GalleryArea({ settledJobs, filedImages, queueDeletedJobI
   const showsSearch = !isFavoritesView && !isAlbumsView;
   // Select mode needs tiles to select: neither the album cards nor the empty Favorites has any.
   const hasTiles = !isAlbumsView && !favoritesEmpty;
-  const selectButton = <Button className="gallery-toolbar-select" aria-pressed={selectMode} disabled={busy} size="sm" onClick={() => {
+  const selectButton = <Button className="gallery-toolbar-select" aria-pressed={selectMode} disabled={busy} size="sm" title={t("gallery.select.shortcuts")} onClick={() => {
     setSelectMode(!selectMode);
     if (selectMode) clearGallerySelection();
   }}>{selectMode ? t("gallery.leaveSelect") : t("gallery.select")}</Button>;

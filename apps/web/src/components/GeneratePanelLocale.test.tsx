@@ -65,8 +65,8 @@ const USER_DATA = [
 // Prompt syntax and the product and unit names the catalogs keep: the marker, count tags, LoRA, CLIP and MP.
 // The prompt placeholders are example prompt text, which is written in prompt tags in every language.
 const ALLOWED = [
-  // `key` names a prompt-pack key in the tag group search and stays in English.
-  ...USER_DATA, "{characters}", "1girl", "2girls", "LoRA", "CLIP", "MP", "key",
+  // `key` names a prompt-pack key in the tag group search and stays in English; Ctrl and Enter are keycaps, printed in Latin letters on Taiwanese keyboards.
+  ...USER_DATA, "{characters}", "1girl", "2girls", "LoRA", "CLIP", "MP", "key", "Ctrl", "Enter",
   "1girl, {characters}, standing, rooftop, sunset", "Blur, extra fingers, low detail…",
 ];
 
@@ -197,6 +197,7 @@ describe("create form in Traditional Chinese", () => {
     expect(byTestId("toggle-image-input")?.textContent).toBe("圖片輸入（選填）");
     expect(byTestId("toggle-settings")?.textContent).toBe("設定種子：隨機 · 28 步");
     expect(target.querySelector('button[type="submit"]')?.textContent).toBe("生成");
+    expect(target.querySelector<HTMLButtonElement>('button[type="submit"]')?.title).toBe("在提示詞欄位按 Ctrl+Enter 或 ⌘+Enter");
     // Each (?) is named after its field's label with the catalog's 「關於」.
     const hintNames = Array.from(target.querySelectorAll(".generate-panel__hint"), (button) => button.getAttribute("aria-label"));
     expect(hintNames).toEqual(expect.arrayContaining(["關於角色配置", "關於內容", "關於種子", "關於張數", "關於步數"]));

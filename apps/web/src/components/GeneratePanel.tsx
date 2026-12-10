@@ -1086,6 +1086,7 @@ export default function GeneratePanel({
             disabled={submitting || reuseGroupsPending || reuseCastPending || regenerateReading !== null || noModelDeployed || (mode === "create" ? sizeError !== null || detailBlocked !== null : retouchBlockedReason !== null)}
             fullWidth
             size="md"
+            title={t("generate.submitShortcut")}
           >
             {submitting ? t("generate.submitting") : t("generate.generate")}
           </Button>
