@@ -587,6 +587,15 @@ describe("GeneratePanel", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
   });
 
+  it("names the Ctrl+Enter and Meta+Enter shortcut in the Generate button's title", async () => {
+    setupPresets([defaultPreset]);
+    const target = await renderPanel();
+    const generate = () => target.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(generate().title).toBe("Ctrl+Enter or ⌘+Enter from the prompt");
+    // The title describes the button; its name stays the visible text.
+    expect(generate().textContent).toBe("Generate");
+  });
+
   it("ignores held-down and input-method Enter shortcuts and submits on the next real press", async () => {
     const fetchMock = setupPresets([defaultPreset]);
     const target = await renderPanel();

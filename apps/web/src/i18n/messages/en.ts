@@ -1353,6 +1353,7 @@ export const en = {
   "generate.regenerate.checkingPresets": "Checking the presets for Regenerate…",
   "generate.submitting": "Submitting…",
   "generate.generate": "Generate",
+  "generate.submitShortcut": "Ctrl+Enter or ⌘+Enter from the prompt",
   "generate.repeat.title": "Generate the same image again?",
   "generate.repeat.body": "The seed and every setting match the newest job, so this would generate the same image again. To get a different image, change the seed or any setting.",
   "generate.repeat.confirm": "Generate anyway",

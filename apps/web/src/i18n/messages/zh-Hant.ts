@@ -1350,6 +1350,7 @@ export const zhHant: Catalog = {
   "generate.regenerate.checkingPresets": "正在為「重新生成」確認預設集…",
   "generate.submitting": "正在送出…",
   "generate.generate": "生成",
+  "generate.submitShortcut": "在提示詞欄按 Ctrl+Enter 或 ⌘+Enter",
   "generate.repeat.title": "要再生成同一張圖片嗎？",
   "generate.repeat.body": "種子與所有設定都和最近一筆工作相同，因此會再生成一張相同的圖片。若要產生不同的圖片，請更改種子或任一設定。",
   "generate.repeat.confirm": "仍要生成",

@@ -1878,10 +1878,12 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/CreateDrawerHeader.test.tsx > Create drawer header > is titled in Traditional Chinese and holds only the title and Close`
   - vitest: `apps/web/src/browserCheck.test.ts > browser layout check > runs only Chromium through its own script`
 - Ctrl+Enter and Meta+Enter in Prompt or Negative prompt submit through the form's normal validation path, once per shortcut, only while Generate is enabled; a held-down key repeat and an Enter that confirms an input-method composition do not submit.
-  This is a coordinator call, not an owner decision.
+  The Generate button's title names the shortcut, “Ctrl+Enter or ⌘+Enter from the prompt” / 「在提示詞欄按 Ctrl+Enter 或 ⌘+Enter」, so it can be found without being known. The Prompt's own line stays the one `{characters}` line the owner asked for, so it does not carry the sentence. This is a coordinator call, not an owner decision.
   Keyboard submission keeps the prompt fields' validation and the Generate button on one submit path, and holding the keys or confirming a composed character must not queue several jobs.
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > submits once from either prompt with Ctrl+Enter or Meta+Enter`
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > ignores held-down and input-method Enter shortcuts and submits on the next real press`
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > names the Ctrl+Enter and Meta+Enter shortcut in the Generate button's title`
+  - vitest: `apps/web/src/components/GeneratePanelLocale.test.tsx > create form in Traditional Chinese > the form, its character slots, tag tools, output, content and settings are translated and user data stays as written`
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > does not submit from a prompt shortcut while a request is pending`
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > ignores prompt shortcuts when Generate is disabled`
 - In Create mode, each collapsible row (Tag groups, Style tags, Negative, Custom size, Image input, Settings) is one style: a chevron icon that follows its expanded state, its label on the left in 14 px / 600 and its one-line summary on the right as plain text, in a 36 px bordered row as wide as the form, so the two never run together. Tag groups' chevron points right as it opens a drawer, and its count, “0 selected”, is plain text like the other summaries, not a badge. The Negative summary lists the typed negative prompt followed by the negative tags, which is everything that is sent.
