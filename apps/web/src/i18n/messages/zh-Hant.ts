@@ -1516,4 +1516,8 @@ export const zhHant: Catalog = {
   "reverseTags.copiedAll": "已複製標籤",
   "reverseTags.copiedTag": "已複製 {tag}",
   "reverseTags.copyBlocked": "這裡無法複製，請改為選取文字",
+  "reverseTags.addToPrompt": "加到提示詞",
+  "reverseTags.addToNegative": "加到負面提示詞",
+  "reverseTags.addedToPrompt": "已把標籤加到提示詞",
+  "reverseTags.addedToNegative": "已把標籤加到負面提示詞",
 };

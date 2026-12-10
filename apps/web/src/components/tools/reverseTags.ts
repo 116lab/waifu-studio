@@ -23,9 +23,14 @@ export function copiedTag(tag: string): string {
   return promptTag(tag).replace(/[()]/g, (bracket) => `\\${bracket}`);
 }
 
-/** The character tags, then the general tags, each in score order as shown, joined by ", ". */
+/** The character tags, then the general tags, each in score order as shown, as they are copied into a prompt. */
+export function promptTags(analysis: TagAnalysis): string[] {
+  return [...analysis.character, ...analysis.general].map((item) => copiedTag(item.tag));
+}
+
+/** The tags of `promptTags` joined by ", ". */
 export function tagsPrompt(analysis: TagAnalysis): string {
-  return [...analysis.character, ...analysis.general].map((item) => copiedTag(item.tag)).join(", ");
+  return promptTags(analysis).join(", ");
 }
 
 export const RATING_ORDER = ["general", "sensitive", "questionable", "explicit"] as const;

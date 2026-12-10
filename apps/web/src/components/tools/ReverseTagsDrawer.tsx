@@ -13,11 +13,12 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconCopy } from "@tabler/icons-react";
+import { IconCopy, IconPlus } from "@tabler/icons-react";
 import { analyzeTags, ApiError, type TagAnalysis, type TagScore } from "../../api/client";
 import { formatNotice, NoticeError, useI18n, type Locale, type Notice } from "../../i18n/index";
 import { apiErrorNotice, requestError } from "../requestError";
-import { copiedTag, promptTag, RATING_ORDER, tagsPrompt } from "./reverseTags";
+import { useCreateRequests } from "../jobs/CreateRequestsContext";
+import { copiedTag, promptTag, promptTags, RATING_ORDER, tagsPrompt } from "./reverseTags";
 import { StatusBlock } from "../ui/StatusBlock";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -125,6 +126,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
+  const { onAddTags } = useCreateRequests();
   const [analysis, setAnalysis] = useState<Analysis>({ kind: "idle" });
   const [retrying, setRetrying] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -237,6 +239,14 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
   }
 
   const result = analysis.kind === "done" ? analysis.result : null;
+  const noTags = result !== null && result.character.length + result.general.length === 0;
+
+  // The form is neither opened nor focused: the tags wait in it, and the drawer stays open with its result.
+  function addTo(field: "prompt" | "negative", analyzed: TagAnalysis) {
+    setCopyError(null);
+    onAddTags?.({ field, tags: promptTags(analyzed) });
+    setAnnounced({ key: field === "prompt" ? "reverseTags.addedToPrompt" : "reverseTags.addedToNegative" });
+  }
 
   return (
     <Drawer
@@ -301,11 +311,25 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
           <Stack gap="md" data-testid="reverse-tags-result">
             <Group justify="space-between" gap="xs" wrap="wrap">
               <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>{t("reverseTags.model", { model: result.model })}</Text>
-              <Button leftSection={<IconCopy size={16} aria-hidden="true" />}
-                disabled={result.character.length + result.general.length === 0}
-                onClick={() => void copy(tagsPrompt(result), { key: "reverseTags.copiedAll" })}>
-                {t("reverseTags.copyAll")}
-              </Button>
+              <Group gap="xs" wrap="wrap">
+                <Button leftSection={<IconCopy size={16} aria-hidden="true" />}
+                  disabled={noTags}
+                  onClick={() => void copy(tagsPrompt(result), { key: "reverseTags.copiedAll" })}>
+                  {t("reverseTags.copyAll")}
+                </Button>
+                {onAddTags !== undefined && (
+                  <>
+                    <Button variant="light" leftSection={<IconPlus size={16} aria-hidden="true" />} disabled={noTags}
+                      onClick={() => addTo("prompt", result)}>
+                      {t("reverseTags.addToPrompt")}
+                    </Button>
+                    <Button variant="light" leftSection={<IconPlus size={16} aria-hidden="true" />} disabled={noTags}
+                      onClick={() => addTo("negative", result)}>
+                      {t("reverseTags.addToNegative")}
+                    </Button>
+                  </>
+                )}
+              </Group>
             </Group>
             <TagList title={t("reverseTags.characters")} tags={result.character}
               onCopy={(tag) => void copy(copiedTag(tag), { key: "reverseTags.copiedTag", params: { tag: promptTag(tag) } })} />
