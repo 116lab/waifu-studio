@@ -6,9 +6,9 @@ subject: apps/api/src/waifu_api/tag_analysis_routes.py
 subject: apps/api/src/waifu_api/dependencies.py
 subject: apps/api/tests/test_tagger.py
 subject: apps/api/tests/fakes/onnx_models.py
-subject: apps/web/src/components/ReverseTagsDrawer.tsx
+subject: apps/web/src/components/tools/ReverseTagsDrawer.tsx
 subject: apps/web/src/components/ReverseTagsDrawer.test.tsx
-subject: apps/web/src/components/reverseTags.ts
+subject: apps/web/src/components/tools/reverseTags.ts
 subject: apps/web/e2e/reverse-tags.spec.ts
 
 ## Commitments

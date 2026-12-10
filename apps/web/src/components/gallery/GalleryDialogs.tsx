@@ -1,10 +1,10 @@
 import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from "react";
 import type { Album } from "../../api/client";
 import { useI18n } from "../../i18n";
-import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "../GalleryTileAlbumPicker";
-import type { ImageTarget, TileFocus } from "../galleryKeys";
+import GalleryTileAlbumPicker, { GalleryTileFavoritePicker, type TileAlbumRequest, type TileFavoriteRequest } from "./GalleryTileAlbumPicker";
+import type { ImageTarget, TileFocus } from "./galleryKeys";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
-import type { ActionScope, Confirmation } from "../useGalleryTrashActions";
+import type { ActionScope, Confirmation } from "./useGalleryTrashActions";
 
 /** Images waiting for the album the new album dialog creates, and the tile that asked, if one did. */
 export type PendingAlbumAdd = { targets: ImageTarget[]; fromTile?: TileFocus };

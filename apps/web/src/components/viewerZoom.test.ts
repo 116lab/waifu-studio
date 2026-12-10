@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   KEY_PAN_STEP, KEY_ZOOM_STEP, MAX_SCALE, SWIPE_DISTANCE, SWIPE_RATIO, clampScale, clampView, fitScale, fitView, isZoomed,
   panBy, swipeDirection, toggleView, wheelZoomFactor, zoomAbout, zoomCentredOn, zoomMoving, zoomPercent, type Point, type View,
-} from "./viewerZoom";
+} from "./viewer/viewerZoom";
 
 // A portrait image larger than the canvas both ways, and a wide one that only its width overflows.
 const portrait = { width: 832, height: 1216 };

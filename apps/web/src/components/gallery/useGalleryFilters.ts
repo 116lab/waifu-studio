@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { localDayRange, type GalleryFilters } from "../api/client";
-import type { MessageKey, Notice } from "../i18n";
+import { localDayRange, type GalleryFilters } from "../../api/client";
+import type { MessageKey, Notice } from "../../i18n/index";
 
 export type FilterKind = "" | NonNullable<GalleryFilters["kind"]>;
 export type FilterRating = "" | NonNullable<GalleryFilters["rating"]>;

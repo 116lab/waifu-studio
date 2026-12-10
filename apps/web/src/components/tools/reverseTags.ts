@@ -1,4 +1,4 @@
-import type { TagAnalysis } from "../api/client";
+import type { TagAnalysis } from "../../api/client";
 
 /** WD14 tags whose underscores are part of the face they draw, kept as written. */
 const KAOMOJI = new Set([

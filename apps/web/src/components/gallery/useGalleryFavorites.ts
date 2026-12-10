@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { listFavorites, setFavorite, type FavoriteItem } from "../api/client";
-import type { Notice } from "../i18n";
-import { requestError } from "./requestError";
+import { listFavorites, setFavorite, type FavoriteItem } from "../../api/client";
+import type { Notice } from "../../i18n/index";
+import { requestError } from "../requestError";
 
 // Favorites pages as the job list does: 24 a page, and a full page means more may follow.
 const FAVORITES_PAGE = 24;

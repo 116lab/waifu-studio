@@ -1,8 +1,8 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { ApiError, batchJobs, emptyTrash as emptyTrashChunk, JOB_BATCH_SIZE, type Job, type JobBatchAction, type JobBatchItem, type TrashSummary } from "../api/client";
-import type { Notice } from "../i18n";
+import { ApiError, batchJobs, emptyTrash as emptyTrashChunk, JOB_BATCH_SIZE, type Job, type JobBatchAction, type JobBatchItem, type TrashSummary } from "../../api/client";
+import type { Notice } from "../../i18n/index";
 import { EMPTY_TRASH_IDLE_LIMIT, type TileFocus } from "./galleryKeys";
-import { requestError } from "./requestError";
+import { requestError } from "../requestError";
 
 /** An action from a tile's menu leaves the selection as it is; the selection bar's clears it. */
 export type ActionScope = { keepSelection?: boolean };

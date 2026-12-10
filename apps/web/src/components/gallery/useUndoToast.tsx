@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { BRIEF_NOTICE_MS, UNDO_TOAST_MS, UndoToast, type ToastClock, type TrashToast, type ViewerRestore } from "./galleryNotices";
-import type { FavoriteItem } from "../api/client";
-import type { Notice } from "../i18n";
+import type { FavoriteItem } from "../../api/client";
+import type { Notice } from "../../i18n/index";
 
 /**
  * The gallery's Undo toast and the brief line that gives way to it: the state of both, what shows them and

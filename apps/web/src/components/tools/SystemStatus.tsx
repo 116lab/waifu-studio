@@ -9,10 +9,10 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { ApiError, getStatus, type StatusResponse } from "../api/client";
-import type { components } from "../api/schema";
-import { formatNotice, useI18n, type Notice, type Translate } from "../i18n";
-import { apiErrorNotice } from "./requestError";
+import { ApiError, getStatus, type StatusResponse } from "../../api/client";
+import type { components } from "../../api/schema";
+import { formatNotice, useI18n, type Notice, type Translate } from "../../i18n/index";
+import { apiErrorNotice } from "../requestError";
 import {
   CopyableCommand,
   copySafely,

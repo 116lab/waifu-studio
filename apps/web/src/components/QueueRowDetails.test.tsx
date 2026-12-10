@@ -7,7 +7,7 @@ import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
 import { CreateRequestsContext } from "./jobs/CreateRequestsContext";
 import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
-import Layout from "./Layout";
+import Layout from "./shell/Layout";
 import { queueReport } from "./queueReportTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });

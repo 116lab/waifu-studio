@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../api/client";
 import { makeJob, makeJobImage } from "../../test-factories";
 import { AppProviders } from "../../theme";
-import GalleryImageViewer from "../GalleryImageViewer";
+import GalleryImageViewer from "../viewer/GalleryImageViewer";
 import { QueueRowDetails } from "../queue/QueueRowDetails";
 import { CreateRequestsContext, useCreateRequests, type CreateRequests } from "./CreateRequestsContext";
 

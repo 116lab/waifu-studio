@@ -14,11 +14,11 @@ import {
   Title,
 } from "@mantine/core";
 import { IconCopy } from "@tabler/icons-react";
-import { analyzeTags, ApiError, type TagAnalysis, type TagScore } from "../api/client";
-import { formatNotice, NoticeError, useI18n, type Locale, type Notice } from "../i18n";
-import { apiErrorNotice, requestError } from "./requestError";
+import { analyzeTags, ApiError, type TagAnalysis, type TagScore } from "../../api/client";
+import { formatNotice, NoticeError, useI18n, type Locale, type Notice } from "../../i18n/index";
+import { apiErrorNotice, requestError } from "../requestError";
 import { copiedTag, promptTag, RATING_ORDER, tagsPrompt } from "./reverseTags";
-import { StatusBlock } from "./ui/StatusBlock";
+import { StatusBlock } from "../ui/StatusBlock";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACCEPT = "image/png,image/jpeg,image/webp";

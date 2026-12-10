@@ -8,8 +8,8 @@ import { AppProviders } from "../theme";
 import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
 import { queueReport } from "./queueReportTestKit";
 import { intersect } from "./intersectionTestKit";
-import Layout from "./Layout";
-import { JOB_FAILURE_NOTICE_MS, type JobFailureNoticeState } from "./TopBar";
+import Layout from "./shell/Layout";
+import { JOB_FAILURE_NOTICE_MS, type JobFailureNoticeState } from "./shell/TopBar";
 import { restoreQueueBadgeFocusIfLost } from "./queue/QueueBadge";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {

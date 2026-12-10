@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Preset } from "../api/client";
-import GalleryImageViewer from "./GalleryImageViewer";
+import GalleryImageViewer from "./viewer/GalleryImageViewer";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import { makeJob, makeJobImage } from "../test-factories";

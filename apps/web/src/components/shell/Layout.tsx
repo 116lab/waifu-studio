@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { Job } from "../api/client";
+import type { Job } from "../../api/client";
 import { Button, CloseButton, Container, Drawer, Paper, Stack, Title } from "@mantine/core";
-import { GenerationQueueReportContext, type GenerationQueueReport } from "./queue/GenerationQueueContext";
+import { GenerationQueueReportContext, type GenerationQueueReport } from "../queue/GenerationQueueContext";
 import {
   CreateDrawerContext,
   OpenCreateDrawerContext,
   RestoreCreateSubmitFocusContext,
   type OpenCreateReason,
-} from "./CreateDrawerContext";
+} from "../CreateDrawerContext";
 import { readCreateOpen, writeCreateOpen } from "./createPanelOpen";
 import { BELOW_PANEL_QUERY, useCreateTier } from "./createTier";
 import { captureAnchor, restoreAnchor, type GalleryAnchor } from "./galleryAnchor";
-import { LazySurface, LazySurfaceNoticeProvider, OpenAfterMount } from "./LazySurface";
+import { LazySurface, LazySurfaceNoticeProvider, OpenAfterMount } from "../ui/LazySurface";
 import {
   LazyModelsPanel,
   LazyReverseTagsDrawer,
   LazySystemStatus,
   preloadCreatePanelSurfaces,
-} from "./lazySurfaces";
+} from "../lazySurfaces";
 import TopBar from "./TopBar";
 import type { JobFailureNoticeState } from "./TopBar";
-import { useI18n } from "../i18n";
-import { useLazyDrawer } from "./ui/useLazyDrawer";
+import { useI18n } from "../../i18n/index";
+import { useLazyDrawer } from "../ui/useLazyDrawer";
 import "./layout.css";
 
 interface LayoutProps extends PropsWithChildren {

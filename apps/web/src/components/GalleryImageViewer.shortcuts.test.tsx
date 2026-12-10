@@ -1,8 +1,8 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import GalleryImageViewer, { type GalleryViewerEntry, type GalleryViewerSource } from "./GalleryImageViewer";
-import GalleryArea, { UNDO_TOAST_MS } from "./GalleryArea";
+import GalleryImageViewer, { type GalleryViewerEntry, type GalleryViewerSource } from "./viewer/GalleryImageViewer";
+import GalleryArea, { UNDO_TOAST_MS } from "./gallery/GalleryArea";
 import { AppProviders } from "../theme";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import type { Album, Job } from "../api/client";

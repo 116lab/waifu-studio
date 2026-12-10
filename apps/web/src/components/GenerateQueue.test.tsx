@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, deleteJob, createJob, getJob, getPresets, listJobs, type Job, type Preset } from "../api/client";
 import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
-import Layout from "./Layout";
+import Layout from "./shell/Layout";
 import { openCreatePanel } from "./createPanelTestKit";
 import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
 import { AppProviders } from "../theme";

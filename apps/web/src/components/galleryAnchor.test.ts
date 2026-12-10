@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { captureAnchor, restoreAnchor } from "./galleryAnchor";
+import { captureAnchor, restoreAnchor } from "./shell/galleryAnchor";
 
 let column: HTMLElement | undefined;
 

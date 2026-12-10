@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelRow, ModelsListResponse } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
-import Layout from "./Layout";
-import ModelsPanel from "./ModelsPanel";
+import Layout from "./shell/Layout";
+import ModelsPanel from "./tools/ModelsPanel";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });

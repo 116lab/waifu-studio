@@ -15,7 +15,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Alert, Button, Group, Text } from "@mantine/core";
-import { useI18n } from "../i18n";
+import { useI18n } from "../../i18n/index";
 
 const ReportLazySurfaceFailure = createContext<() => void>(() => undefined);
 const reportMissingLazySurface = () => {

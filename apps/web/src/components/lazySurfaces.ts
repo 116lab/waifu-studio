@@ -1,15 +1,15 @@
 import type { ComponentType } from "react";
-import { lazySurface } from "./LazySurface";
+import { lazySurface } from "./ui/LazySurface";
 
 const loadMaskEditor = () => import("./retouch/MaskEditor");
 const loadExtendDialog = () => import("./retouch/ExtendDialog");
 const loadDetailDialog = () => import("./detail/DetailDialog");
-const loadModelsPanel = () => import("./ModelsPanel");
-const loadSystemStatus = () => import("./SystemStatus");
-const loadReverseTagsDrawer = () => import("./ReverseTagsDrawer");
+const loadModelsPanel = () => import("./tools/ModelsPanel");
+const loadSystemStatus = () => import("./tools/SystemStatus");
+const loadReverseTagsDrawer = () => import("./tools/ReverseTagsDrawer");
 const loadCharacterDrawer = () => import("./character/CharacterDrawer");
 const loadTagGroupSelector = () => import("./tags/TagGroupSelector");
-const loadGalleryImageViewer = () => import("./GalleryImageViewer");
+const loadGalleryImageViewer = () => import("./viewer/GalleryImageViewer");
 
 export const LazyMaskEditor = lazySurface(() => loadMaskEditor().then(({ MaskEditor }) => ({ default: MaskEditor })));
 export const LazyExtendDialog = lazySurface(() => loadExtendDialog().then(({ ExtendDialog }) => ({ default: ExtendDialog })));

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ApiError, getJob, listJobs, type AlbumItem, type GalleryFilters, type Job } from "../api/client";
-import type { Notice } from "../i18n";
-import { requestError } from "./requestError";
+import { ApiError, getJob, listJobs, type AlbumItem, type GalleryFilters, type Job } from "../../api/client";
+import type { Notice } from "../../i18n/index";
+import { requestError } from "../requestError";
 
 // The API pages All jobs by created_at and Trash by trashed_at, both newest first, so the loaded list
 // must keep the same order or the last loaded job is not a valid cursor.

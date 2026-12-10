@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCharactersMarker, splitAtMarker, splitPromptItems, splitPromptSegments } from "./promptMarker";
+import { isCharactersMarker, splitAtMarker, splitPromptItems, splitPromptSegments } from "../jobs/promptMarker";
 
 describe("character marker in the prompt", () => {
   it("recognises only a whole item spelled {characters}, ignoring outer spaces and letter case", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_GALLERY_COLUMNS, DEFAULT_GALLERY_TILE_SIZE, GALLERY_COLUMNS_KEY, GALLERY_TILE_SIZE_KEY, galleryTileWidth, readGalleryColumns, readGalleryTileSize,
   thumbnailSizeForTile,
-} from "./galleryThumbnails";
+} from "./gallery/galleryThumbnails";
 
 describe("gallery thumbnail sizing", () => {
   it("uses the smallest thumbnail across the DPR sizing table", () => {

@@ -1,7 +1,7 @@
 import { Drawer, Loader, SegmentedControl, Stack, Text } from "@mantine/core";
 import type { CharacterCard } from "../../api/client";
 import { useI18n } from "../../i18n";
-import { LazySurface } from "../LazySurface";
+import { LazySurface } from "../ui/LazySurface";
 import { LazyTagGroupSelector } from "../lazySurfaces";
 import { CHARACTER_SLOT_LABELS } from "../character/slots";
 import type { LoadedPromptEntries, PromptEntry } from "../tags/promptPackEntries";

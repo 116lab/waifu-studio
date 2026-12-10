@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeJob } from "../../test-factories";
 import type { Preset } from "../../api/client";
-import { canRegenerate, offersVariations } from "./regenerate";
+import { canRegenerate, offersVariations } from "../jobs/regenerate";
 
 const SETTINGS = {
   version: 2 as const, prompt: "1girl", negative_prompt: "", style_tags: [], negative_tags: [], tag_groups: [], rating: null,

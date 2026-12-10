@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { deliverSynchronously, intersect, observing, probeDeliveries } from "./intersectionTestKit";
 import { AppProviders } from "../theme";
 import type { Job } from "../api/client";

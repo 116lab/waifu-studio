@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BELOW_PANEL_QUERY, BELOW_TABLET_QUERY, createTierAt } from "./createTier";
+import { BELOW_PANEL_QUERY, BELOW_TABLET_QUERY, createTierAt } from "./shell/createTier";
 
 describe("Create tier", () => {
   it("is the panel from 64em, the right drawer from 48em to 64em and the bottom drawer below 48em", () => {

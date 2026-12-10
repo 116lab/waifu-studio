@@ -5,8 +5,8 @@ import type { TagAnalysis } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
-import ReverseTagsDrawer from "./ReverseTagsDrawer";
-import { copiedTag, promptTag, tagsPrompt } from "./reverseTags";
+import ReverseTagsDrawer from "./tools/ReverseTagsDrawer";
+import { copiedTag, promptTag, tagsPrompt } from "./tools/reverseTags";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
 

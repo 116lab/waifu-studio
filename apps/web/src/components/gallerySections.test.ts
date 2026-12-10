@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "../i18n/translate";
-import { gallerySectionLabel, gallerySections, localDay } from "./gallerySections";
+import { gallerySectionLabel, gallerySections, localDay } from "./gallery/gallerySections";
 
 // The tests run in Asia/Taipei (vite.config.ts), eight hours ahead of UTC with no daylight saving.
 const NOW = new Date("2026-11-04T10:00:00+08:00");

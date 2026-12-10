@@ -4,13 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StatusResponse } from "../api/client";
 import { createTranslator } from "../i18n/translate";
 import { AppProviders } from "../theme";
-import Layout from "./Layout";
+import Layout from "./shell/Layout";
 import {
   copySafely,
   formatGibibytes,
   formatQueueText,
   presenceBadge,
-} from "./SystemStatus";
+} from "./tools/SystemStatus";
 
 type FetchMock = typeof fetch;
 type StatusHandler = () => Promise<Response>;

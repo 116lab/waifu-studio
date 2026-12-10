@@ -1,5 +1,5 @@
 import type { Preset } from "../../api/client";
-import { LazySurface, OpenAfterMount } from "../LazySurface";
+import { LazySurface, OpenAfterMount } from "../ui/LazySurface";
 import { LazyCharacterDrawer, LazyMaskEditor } from "../lazySurfaces";
 import type { useRetouchState } from "../retouch/useRetouchState";
 import type { useLazyDrawer } from "../ui/useLazyDrawer";

@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import GalleryImageViewer, { type GalleryViewerEntry } from "./GalleryImageViewer";
+import GalleryImageViewer, { type GalleryViewerEntry } from "./viewer/GalleryImageViewer";
 import { AppProviders } from "../theme";
 import { RetouchOfferedContext } from "./CreateDrawerContext";
 import { makeJob, makeJobImage } from "../test-factories";

@@ -6,7 +6,7 @@ subject: apps/api/src/waifu_api/status.py
 subject: apps/api/src/waifu_api/app.py
 subject: apps/api/tests/fakes/fake_comfyui.py
 subject: apps/api/tests/test_status.py
-subject: apps/web/src/components/SystemStatus.tsx
+subject: apps/web/src/components/tools/SystemStatus.tsx
 subject: apps/web/src/components/SystemStatus.test.tsx
 
 ## Commitments

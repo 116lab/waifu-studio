@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../api/client";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openTrash } from "./galleryNavTestKit";
 

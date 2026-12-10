@@ -5,27 +5,27 @@ import {
 import { useMediaQuery } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconDownload, IconHeart, IconHeartFilled, IconRepeat, IconTrash } from "@tabler/icons-react";
 import "./gallery-image-viewer.css";
-import { ApiError, getJob, imageUrl, thumbnailUrl, type Album, type Job, type Preset } from "../api/client";
-import { RetouchOfferedContext } from "./CreateDrawerContext";
-import { LiveStatus } from "./LiveStatus";
-import { LazySurface, OpenAfterMount } from "./LazySurface";
-import { LazyDetailDialog, preloadDetailDialog } from "./lazySurfaces";
-import { requestError } from "./requestError";
+import { ApiError, getJob, imageUrl, thumbnailUrl, type Album, type Job, type Preset } from "../../api/client";
+import { RetouchOfferedContext } from "../CreateDrawerContext";
+import { LiveStatus } from "../LiveStatus";
+import { LazySurface, OpenAfterMount } from "../ui/LazySurface";
+import { LazyDetailDialog, preloadDetailDialog } from "../lazySurfaces";
+import { requestError } from "../requestError";
 import ImageAlbums from "./ImageAlbums";
-import { formatNotice, useI18n, type Notice } from "../i18n";
-import { recipeText } from "./jobs/jobRecipe";
-import { JobParameters } from "./jobs/JobParameters";
-import type { FilterValues } from "./useGalleryFilters";
-import { canRegenerate, offersVariations } from "./jobs/regenerate";
-import { useCreateRequests, type ImageSource } from "./jobs/CreateRequestsContext";
+import { formatNotice, useI18n, type Notice } from "../../i18n/index";
+import { recipeText } from "../jobs/jobRecipe";
+import { JobParameters } from "../jobs/JobParameters";
+import type { FilterValues } from "../gallery/useGalleryFilters";
+import { canRegenerate, offersVariations } from "../jobs/regenerate";
+import { useCreateRequests, type ImageSource } from "../jobs/CreateRequestsContext";
 import {
   KEY_PAN_STEP, KEY_ZOOM_STEP, clampView, fitView, isZoomed, panBy, wheelZoomFactor, zoomAbout, zoomPercent,
 } from "./viewerZoom";
-import { copyRowButton } from "./jobs/viewerDetails";
+import { copyRowButton } from "../jobs/viewerDetails";
 import { editableTarget, pointIn } from "./viewerGestures";
 import { useInfoSheet } from "./useInfoSheet";
 import { useViewerZoom } from "./useViewerZoom";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 
 export { SHEET_SNAP_DISTANCE, sheetExpandedAfterDrag } from "./useInfoSheet";
 

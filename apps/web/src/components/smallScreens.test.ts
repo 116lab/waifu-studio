@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import indexHtml from "../../index.html?raw";
-import galleryCss from "./gallery-area.css?raw";
-import layoutCss from "./layout.css?raw";
-import viewerCss from "./gallery-image-viewer.css?raw";
+import galleryCss from "./gallery/gallery-area.css?raw";
+import layoutCss from "./shell/layout.css?raw";
+import viewerCss from "./viewer/gallery-image-viewer.css?raw";
 
 /** The value of `property` in the first rule whose selector is exactly `selector`, with whitespace collapsed. */
 function declaration(css: string, selector: string, property: string): string {

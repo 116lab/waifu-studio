@@ -136,9 +136,9 @@ describe("theme", () => {
   });
 
   it("uses the touch query for 36 px form, drawer, queue and viewer controls", () => {
-    const layout = cssSources["./components/layout.css"] ?? "";
+    const layout = cssSources["./components/shell/layout.css"] ?? "";
     const generate = cssSources["./components/generate-panel.css"] ?? "";
-    const viewer = cssSources["./components/gallery-image-viewer.css"] ?? "";
+    const viewer = cssSources["./components/viewer/gallery-image-viewer.css"] ?? "";
     const touchQuery = /@media[^{}]*\(hover:\s*none\)[^{}]*\(pointer:\s*coarse\)/;
 
     expect(layout).toMatch(touchQuery);
@@ -153,15 +153,15 @@ describe("theme", () => {
 
   it("has one touch query, below 48em, without hover or on a coarse pointer, and no 28em rule left", () => {
     const one = "@media (max-width: 47.999em), (hover: none), (pointer: coarse) {";
-    for (const path of ["./theme.css", "./components/layout.css", "./components/generate-panel.css", "./components/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
+    for (const path of ["./theme.css", "./components/shell/layout.css", "./components/generate-panel.css", "./components/gallery/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
       expect(cssSources[path], path).toContain(one);
     }
     for (const [path, css] of Object.entries(cssSources)) expect(css, path).not.toMatch(/max-width:\s*28em/);
     // The surfaces that were measured short carry the shared class, and nothing carries the form's old name.
     for (const path of [
       "./components/GeneratePanel.tsx", "./components/character/CharacterDrawer.tsx", "./components/tags/TagGroupSelector.tsx", "./components/tags/TagGroupCategoriesModal.tsx",
-      "./components/ui/ConfirmDialog.tsx", "./components/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
-      "./components/ModelsPanel.tsx", "./components/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
+      "./components/ui/ConfirmDialog.tsx", "./components/tools/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
+      "./components/tools/ModelsPanel.tsx", "./components/viewer/GalleryImageViewer.tsx", "./components/gallery/galleryNotices.tsx",
     ]) expect(scriptSources[path], path).toContain("ws-touch-targets");
     for (const [path, source] of [...Object.entries(scriptSources), ...Object.entries(cssSources)]) {
       if (!path.endsWith("theme.test.ts")) expect(source, path).not.toContain("generate-panel__touch-targets");
@@ -169,7 +169,7 @@ describe("theme", () => {
   });
 
   it("gives the phone column switch 36 px choices", () => {
-    const gallery = cssSources["./components/gallery-area.css"] ?? "";
+    const gallery = cssSources["./components/gallery/gallery-area.css"] ?? "";
     expect(gallery).toMatch(/\.gallery-toolbar-columns\.mantine-SegmentedControl-root \.mantine-SegmentedControl-label[\s\S]*?min-height:\s*36px/);
   });
 

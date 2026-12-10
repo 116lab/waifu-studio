@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import type { Album } from "../../api/client";
-import type { GalleryView } from "../AlbumNavigation";
-import { tileJobId, type TileFocus } from "../galleryKeys";
+import type { GalleryView } from "./AlbumNavigation";
+import { tileJobId, type TileFocus } from "./galleryKeys";
 import type { FavoritePicker, TilePicker } from "./GalleryDialogs";
 
 /** The gallery's own state the effects that give focus back read, and the setters they use. */

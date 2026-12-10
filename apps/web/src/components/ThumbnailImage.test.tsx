@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { AppProviders } from "../theme";
 import { intersect, observing } from "./intersectionTestKit";
-import ThumbnailImage from "./ThumbnailImage";
+import ThumbnailImage from "./gallery/ThumbnailImage";
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;

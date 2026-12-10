@@ -5,7 +5,7 @@ import {
   Group,
   Paper,
 } from "@mantine/core";
-import { useI18n, type Locale } from "../i18n";
+import { useI18n, type Locale } from "../../i18n/index";
 
 export const wrapAnywhere = { overflowWrap: "anywhere" as const };
 

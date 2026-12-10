@@ -6,9 +6,9 @@ import { LOCALE_STORAGE_KEY } from "../i18n";
 import { zhHant } from "../i18n/messages/zh-Hant";
 import { makeAlbumItem, makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
-import GalleryArea from "./GalleryArea";
+import GalleryArea from "./gallery/GalleryArea";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
-import { FILTER_DEBOUNCE_MS } from "./useGalleryFilters";
+import { FILTER_DEBOUNCE_MS } from "./gallery/useGalleryFilters";
 import { withJobBatches } from "./jobBatchTestKit";
 import { openView, viewTabs } from "./galleryNavTestKit";
 

@@ -6,10 +6,10 @@ import App, { clearConsumedRequest } from "../App";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
-import { CREATE_OPEN_KEY, LEGACY_CREATE_PINNED_KEY, readCreateOpen } from "./createPanelOpen";
+import { CREATE_OPEN_KEY, LEGACY_CREATE_PINNED_KEY, readCreateOpen } from "./shell/createPanelOpen";
 import { OpenCreateDrawerContext } from "./CreateDrawerContext";
-import Layout from "./Layout";
-import layoutCss from "./layout.css?raw";
+import Layout from "./shell/Layout";
+import layoutCss from "./shell/layout.css?raw";
 
 vi.mock("../seed", () => ({ randomSeed: vi.fn(() => 0) }));
 

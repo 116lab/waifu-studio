@@ -1,11 +1,11 @@
 import type { RefObject } from "react";
 import type { AlbumItem, FavoriteItem, Job } from "../../api/client";
 import type { Translate } from "../../i18n";
-import type { GalleryTileAction } from "../GalleryTileMenu";
-import type { TileFavoriteRequest } from "../GalleryTileAlbumPicker";
-import { albumItemSelectionKey, imageTargetKey, type ImageTarget, type TileFocus } from "../galleryKeys";
+import type { GalleryTileAction } from "./GalleryTileMenu";
+import type { TileFavoriteRequest } from "./GalleryTileAlbumPicker";
+import { albumItemSelectionKey, imageTargetKey, type ImageTarget, type TileFocus } from "./galleryKeys";
 import { canRegenerate } from "../jobs/regenerate";
-import type { ActionScope, Confirmation } from "../useGalleryTrashActions";
+import type { ActionScope, Confirmation } from "./useGalleryTrashActions";
 
 /** A job's images as a tile's picker offers them: Add to album's and Favorites…'s. */
 type TileJob = { id: string; images: Pick<Job["images"][number], "index" | "thumbnail_url">[] };

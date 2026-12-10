@@ -5,15 +5,15 @@ subject: apps/api/src/waifu_api/app.py
 subject: apps/api/src/waifu_api/album_routes.py
 subject: apps/api/src/waifu_api/gallery_query.py
 subject: apps/api/src/waifu_api/dependencies.py
-subject: apps/web/src/components/GalleryArea.tsx
-subject: apps/web/src/components/galleryNotices.tsx
-subject: apps/web/src/components/galleryKeys.ts
-subject: apps/web/src/components/useGalleryMeasurements.ts
-subject: apps/web/src/components/GalleryViewParts.tsx
-subject: apps/web/src/components/useUndoToast.tsx
-subject: apps/web/src/components/useGalleryTrashActions.ts
-subject: apps/web/src/components/AlbumNavigation.tsx
-subject: apps/web/src/components/ImageAlbums.tsx
+subject: apps/web/src/components/gallery/GalleryArea.tsx
+subject: apps/web/src/components/gallery/galleryNotices.tsx
+subject: apps/web/src/components/gallery/galleryKeys.ts
+subject: apps/web/src/components/gallery/useGalleryMeasurements.ts
+subject: apps/web/src/components/gallery/GalleryViewParts.tsx
+subject: apps/web/src/components/gallery/useUndoToast.tsx
+subject: apps/web/src/components/gallery/useGalleryTrashActions.ts
+subject: apps/web/src/components/gallery/AlbumNavigation.tsx
+subject: apps/web/src/components/viewer/ImageAlbums.tsx
 subject: apps/web/src/components/Albums.test.tsx
 
 ## Commitments
