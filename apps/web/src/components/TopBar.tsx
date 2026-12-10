@@ -15,7 +15,6 @@ interface TopBarProps {
   failureNotice: JobFailureNoticeState | null;
   onDismissFailureNotice?: () => void;
   onViewFailure?: (job: Job) => void;
-  /** Fills the Create form with a queued or running job's settings, as the viewer's Reuse settings does. */
   onOpenModels: (opener: HTMLElement) => void;
   onOpenSystem: (opener: HTMLElement) => void;
   onOpenReverseTags: (opener: HTMLElement) => void;

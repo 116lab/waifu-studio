@@ -284,7 +284,7 @@ describe("gallery screens in Traditional Chinese", () => {
     expect(toolbar.querySelector('[role="slider"]')?.getAttribute("aria-label")).toBe("縮圖大小");
     expect(buttonNamed("重新整理", toolbar)).toBeDefined();
     expect(buttonNamed("選取", toolbar)).toBeDefined();
-    expect(buttonNamed("選取", toolbar)?.title).toBe("Shift+點選選取範圍、Ctrl/⌘+點選加選、Ctrl/⌘+A 全選、Esc 清除");
+    expect(buttonNamed("選取", toolbar)?.title).toBe("按住 Shift 點選可選取範圍、Ctrl/⌘+點選可加選或取消、Ctrl/⌘+A 全選、Esc 清除選取");
 
     const tabs = container!.querySelector<HTMLElement>('nav[aria-label="檢視"]')!;
     expect(viewTabs().map(tab => tab.textContent)).toEqual(["收藏", "全部工作", "相簿", "未加入相簿"]);

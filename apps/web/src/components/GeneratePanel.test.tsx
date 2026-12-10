@@ -591,7 +591,7 @@ describe("GeneratePanel", () => {
     setupPresets([defaultPreset]);
     const target = await renderPanel();
     const generate = () => target.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(generate().title).toBe("Ctrl+Enter or ⌘+Enter from the prompt");
+    expect(generate().title).toBe("Ctrl+Enter or ⌘+Enter in a prompt field");
     // The title describes the button; its name stays the visible text.
     expect(generate().textContent).toBe("Generate");
   });

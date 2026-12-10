@@ -689,7 +689,7 @@ describe("GalleryImageViewer shortcuts", () => {
   });
 
   it("the panel names the touch gestures on a touch screen only, in both languages", async () => {
-    const GESTURES = "Pinch, double-tap: zoom · swipe: next/previous";
+    const GESTURES = "Pinch or double-tap: zoom · swipe sideways: next/previous";
     await renderViewer({ entries: entriesOf(multi) });
     await press("?");
     expect(dialogTitled("Keyboard shortcuts")!.textContent).not.toContain(GESTURES);
@@ -710,7 +710,7 @@ describe("GalleryImageViewer shortcuts", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
     await renderViewer({ entries: entriesOf(multi) });
     await press("?");
-    expect(dialogTitled("鍵盤快捷鍵")!.textContent).toContain("雙指縮放、連點兩下：縮放 · 滑動：上一張／下一張");
+    expect(dialogTitled("鍵盤快捷鍵")!.textContent).toContain("雙指開合或點兩下：縮放 · 左右滑動：上一張／下一張");
   });
 
   it("the viewer's buttons, the Shortcuts button among them, are named by their visible text", async () => {

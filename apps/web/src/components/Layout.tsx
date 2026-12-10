@@ -30,7 +30,6 @@ interface LayoutProps extends PropsWithChildren {
   failureNotice?: JobFailureNoticeState | null;
   onDismissFailureNotice?: () => void;
   onViewFailure?: (job: Job) => void;
-  /** Reuse settings from a job of the queue popover. */
 }
 
 /** What opening the panel puts focus on, once the form is on screen. */

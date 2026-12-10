@@ -178,7 +178,7 @@ describe("Gallery batch", () => {
   it("the Select button's title lists the selection shortcuts, in both of its states", async () => {
     await render([job(2), job(1)]);
     const button = () => container.querySelector<HTMLButtonElement>(".gallery-toolbar-select")!;
-    const SHORTCUTS = "Shift-click selects a range, Ctrl/⌘-click adds, Ctrl/⌘+A selects all, Esc clears";
+    const SHORTCUTS = "Shift-click selects a range, Ctrl/⌘-click adds or removes, Ctrl/⌘+A selects all, Esc clears the selection";
     expect(button().textContent).toBe("Select");
     expect(button().title).toBe(SHORTCUTS);
     await click("Select");
