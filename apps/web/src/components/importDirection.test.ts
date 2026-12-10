@@ -60,7 +60,7 @@ const ALLOWED: Record<string, { folders: string[]; files: string[]; types: strin
   ui: { folders: [], files: [], types: [] },
   jobs: { folders: [], files: [], types: [] },
   queue: { folders: ["jobs", "ui"], files: ["requestError"], types: [] },
-  tools: { folders: ["ui"], files: ["requestError"], types: [] },
+  tools: { folders: ["jobs", "ui"], files: ["requestError"], types: [] },
   // The viewer opens over the gallery and names its types (`FilterValues`) without importing its code.
   viewer: { folders: ["jobs", "ui"], files: ["CreateDrawerContext", "LiveStatus", "lazySurfaces", "requestError"], types: ["gallery"] },
   // The shell hosts the features and imports the queue it shows and the contracts it shares, never the gallery, the viewer or a tool: it opens them through `lazySurfaces`.
@@ -106,14 +106,14 @@ describe("import direction", () => {
     expect(outsideAllowed("tools", [], [["tools/a.ts", "gallery/galleryKeys"]])).toHaveLength(1);
   });
 
-  it("tools/ imports only tools/, ui/ and requestError from inside components, so none of the Create form, the queue, the gallery, the viewer, the shell or another feature", () => {
+  it("tools/ imports only tools/, jobs/, ui/ and requestError from inside components, so none of the Create form, the queue, the gallery, the viewer, the shell or another feature", () => {
     expect(outsideOf("tools")).toEqual([]);
     const violating: [string, string][] = [
-      ["tools/a.ts", "queue/rowExcerpt"], ["tools/a.ts", "jobs/jobRecipe"], ["tools/a.ts", "generate/composePrompt"], ["tools/a.ts", "GeneratePanel"],
+      ["tools/a.ts", "queue/rowExcerpt"], ["tools/a.ts", "generate/composePrompt"], ["tools/a.ts", "GeneratePanel"],
       ["tools/a.ts", "GalleryArea"], ["tools/a.ts", "CreateDrawerContext"], ["tools/a.ts", "lazySurfaces"], ["tools/a.ts", "Layout"],
     ];
     expect(outsideAllowed("tools", violating)).toEqual(violating);
-    expect(outsideAllowed("tools", [["tools/a.ts", "tools/b"], ["tools/a.ts", "ui/ConfirmDialog"], ["tools/a.ts", "requestError"]])).toEqual([]);
+    expect(outsideAllowed("tools", [["tools/a.ts", "tools/b"], ["tools/a.ts", "jobs/CreateRequestsContext"], ["tools/a.ts", "ui/ConfirmDialog"], ["tools/a.ts", "requestError"]])).toEqual([]);
   });
 
   it("ui/ holds the app's shared interaction conventions and imports no feature and no file of the components folder: only its own files", () => {

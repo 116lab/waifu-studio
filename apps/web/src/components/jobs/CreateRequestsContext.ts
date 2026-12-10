@@ -1,6 +1,9 @@
 import { createContext, useContext, useMemo } from "react";
 import type { Job } from "../../api/client";
 
+/** Tags to append to a field of the form, as the Reverse tags tool sends them: already spelled for a prompt. */
+export type TagsToAdd = { field: "prompt" | "negative"; tags: string[] };
+
 /** An image of a recorded job, which a request offers the Create form as its source image. */
 export type ImageSource = { kind: "image"; job_id: string; index: number };
 
@@ -22,6 +25,8 @@ export interface CreateRequests {
   onRetouch?: (source: ImageSource) => void;
   /** A detail job the viewer created, for the generate panel's queue to follow. */
   onDetailCreated?: (job: Job) => void;
+  /** Add tags: the Reverse tags tool's tags appended to a text field of the form. */
+  onAddTags?: (request: TagsToAdd) => void;
 }
 
 /** Provided by App; without a provider no request is listened to. */
@@ -33,7 +38,7 @@ export const CreateRequestsContext = createContext<CreateRequests>({});
  */
 export function useCreateRequests(overrides: CreateRequests = {}): CreateRequests {
   const inherited = useContext(CreateRequestsContext);
-  const { onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated } = overrides;
+  const { onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated, onAddTags } = overrides;
   return useMemo(() => ({
     onReuse: onReuse ?? inherited.onReuse,
     onRegenerate: onRegenerate ?? inherited.onRegenerate,
@@ -41,5 +46,6 @@ export function useCreateRequests(overrides: CreateRequests = {}): CreateRequest
     onUseSource: onUseSource ?? inherited.onUseSource,
     onRetouch: onRetouch ?? inherited.onRetouch,
     onDetailCreated: onDetailCreated ?? inherited.onDetailCreated,
-  }), [inherited, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated]);
+    onAddTags: onAddTags ?? inherited.onAddTags,
+  }), [inherited, onReuse, onRegenerate, onGenerateVariations, onUseSource, onRetouch, onDetailCreated, onAddTags]);
 }

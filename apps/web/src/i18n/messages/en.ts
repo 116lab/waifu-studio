@@ -1519,6 +1519,10 @@ export const en = {
   "reverseTags.copiedAll": "Copied the tags",
   "reverseTags.copiedTag": "Copied {tag}",
   "reverseTags.copyBlocked": "Copy is blocked here; select the text instead",
+  "reverseTags.addToPrompt": "Add to Prompt",
+  "reverseTags.addToNegative": "Add to Negative",
+  "reverseTags.addedToPrompt": "Added the tags to Prompt",
+  "reverseTags.addedToNegative": "Added the tags to Negative prompt",
 } satisfies Record<string, Message>;
 
 declare const shapedFrom: unique symbol;
