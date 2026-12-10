@@ -560,6 +560,10 @@ describe("create form notices and errors in Traditional Chinese", () => {
     expect(source.getAttribute("aria-label")).toBe("來源與遮罩");
     expect(source.querySelector(".generate-panel__heading")?.textContent).toBe("來源與遮罩");
     expect(byTestId("generate-disabled-reason")?.textContent).toBe("請繪製遮罩。");
+    await vi.waitFor(() => expect(document.body.querySelector(".mantine-Modal-title")?.textContent).toBe("要怎麼修這張圖片？"));
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain("在要重畫的範圍上繪製遮罩，或往某一側擴圖。");
+    expect([...document.body.querySelectorAll('[role="dialog"] button:not(.mantine-Modal-close)')].map((button) => button.textContent)).toEqual(["取消", "擴圖…", "繪製遮罩"]);
+    await click(document.body.querySelector('[data-testid="retouch-entry-paint"]'));
     await vi.waitFor(() => expect(document.body.querySelector(".mantine-Modal-title")?.textContent).toBe("繪製遮罩"));
     expect(document.body.querySelector(".mantine-Modal-title")?.textContent).toBe("繪製遮罩");
   });

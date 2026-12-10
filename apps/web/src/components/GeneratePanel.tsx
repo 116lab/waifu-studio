@@ -223,6 +223,7 @@ export default function GeneratePanel({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const tagsDrawer = useLazyDrawer(reuse !== null);
   const [maskEditorLoaded, setMaskEditorLoaded] = useState(false);
+  const [retouchEntryAsk, setRetouchEntryAsk] = useState(false);
   const [tagTarget, setTagTarget] = useState<string>("shared");
   const [characterLayout, setCharacterLayout] = useState<"blend" | "side_by_side">("blend");
   const [negativePrompt, setNegativePrompt] = useState("");
@@ -677,6 +678,12 @@ export default function GeneratePanel({
     setSource(useSource);
   }, [useSource, onUseSourceConsumed]);
 
+  // The question belongs to Retouch mode: a flag set while the form is in another mode (a refused request) is dropped,
+  // so it cannot ask later. A request sets the flag and the mode together, so it is not affected.
+  useEffect(() => {
+    if (mode !== "retouch" && retouchEntryAsk) setRetouchEntryAsk(false);
+  }, [mode, retouchEntryAsk]);
+
   useEffect(() => {
     if (retouchFromViewer === null) {
       handledRetouchFromViewer.current = null;
@@ -696,8 +703,9 @@ export default function GeneratePanel({
     setRetouchMask(null);
     setRetouchDenoise(selectedPreset.inpaint.denoise.default);
     restoreMaskDetail(null, selectedPreset);
-    setMaskEditorLoaded(true);
-    setMaskEditorOpen(true);
+    // Paint a mask or extend: the form asks before either opens (owner D8).
+    preloadRetouchSurfaces();
+    setRetouchEntryAsk(true);
   }, [retouchFromViewer, presetsLoading, onRetouchFromViewerConsumed]);
 
   useEffect(() => {
@@ -899,6 +907,9 @@ export default function GeneratePanel({
                   setRetouchMask(null);
                 }}
                 onOpenEditor={openMaskEditor}
+                entryAsk={retouchEntryAsk}
+                onEntryDone={() => setRetouchEntryAsk(false)}
+                onReveal={() => openCreateDrawerRef.current()}
                 onDenoiseChange={setRetouchDenoise}
                 onExtend={({ file, mask, coverage }) => {
                   setExtendedRetouchSource({ kind: "upload", file });

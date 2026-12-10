@@ -705,6 +705,13 @@ for (const viewport of viewports) {
       if (await details.isVisible()) await details.click();
       await viewer.getByRole("button", { name: "修圖（第 1 張）" }).click();
 
+      const question = page.getByRole("dialog", { name: "要怎麼修這張圖片？" });
+      await expect(question).toContainText("在要重畫的範圍上繪製遮罩，或往某一側擴圖。");
+      await expectInsideViewport(question, viewport);
+      expect(await labelProblems(question)).toEqual([]);
+      for (const name of ["取消", "擴圖…", "繪製遮罩"]) await expectInsideViewport(question.getByRole("button", { name, exact: true }), viewport);
+      await question.getByRole("button", { name: "繪製遮罩", exact: true }).click();
+
       const editor = page.getByRole("dialog", { name: "繪製遮罩" });
       await expect(editor.getByText("832 × 1216px · 已塗 0.0%")).toBeVisible();
       await expect(editor.getByRole("status")).toHaveText("請先塗抹要修改的區域。");

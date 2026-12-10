@@ -84,10 +84,15 @@ test("Extend returns focus on its first and second open after Escape and Cancel"
   await expect(viewer).toBeVisible();
   await viewer.getByRole("button", { name: /Retouch/ }).click();
 
+  // The question has Paint mask focused; the editor it opens returns focus to the form's Paint mask button.
+  const question = page.getByRole("dialog", { name: "How do you want to retouch this image?" });
+  await expect(question.getByRole("button", { name: "Paint mask", exact: true })).toBeFocused();
+  await question.getByRole("button", { name: "Paint mask", exact: true }).click();
   const maskEditor = page.getByRole("dialog", { name: "Paint mask" });
   await expect(maskEditor).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(maskEditor).toBeHidden();
+  await expect(page.getByTestId("paint-mask")).toBeFocused();
   const opener = page.getByTestId("extend-image");
   await expect(opener).toBeEnabled();
   const dialog = page.getByRole("dialog", { name: "Extend image" });
