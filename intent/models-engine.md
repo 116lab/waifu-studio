@@ -112,10 +112,11 @@ subject: apps/api/tests/test_models_engine.py
   - pytest: `apps/api/tests/test_models_engine.py::test_symlink_swapped_before_open_is_refused`
   - pytest: `apps/api/tests/test_models_engine.py::test_resolved_path_outside_models_dir_is_refused`
 
-- At most one download or verification runs at a time; another start raises `Busy`.
+- At most one download or verification runs at a time; another start raises `Busy`. Because only one operation runs, cancel names no file: the Models drawer shows Cancel only on the running row, so the file its buttons name is the file cancel stops.
   This is a coordinator call, not an owner decision.
   A single background operation keeps writes and progress ownership unambiguous.
   - pytest: `apps/api/tests/test_models_engine.py::test_downloading_state_and_status_are_safe_during_a_held_stream`
+  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > renders verification and download progress with operation-specific cancellation`
 
 - `start_verify` requires a final file and raises `NotPresent` for a missing or part-only row.
   This is a coordinator call, not an owner decision.
