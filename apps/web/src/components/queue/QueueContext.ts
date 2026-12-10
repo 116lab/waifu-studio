@@ -8,7 +8,10 @@ import type { GenerationQueueReport } from "./GenerationQueueContext";
  */
 export const QueueReportContext = createContext<GenerationQueueReport | null>(null);
 
-/** What the Create form asks of the queue; every member keeps its identity, so a tick of the queue renders no part of the form. */
+/**
+ * What the Create form and the inline queue ask of the queue; every member keeps its identity, so a tick of
+ * the queue renders no part of the form. The form reads `receiveJob` and `activeJobsRef`; only `InlineQueue` reads `headingRef`.
+ */
 export interface QueueHost {
   /** Takes in a read of a job created elsewhere or just posted, which the queue then follows. */
   receiveJob: (job: Job) => void;
