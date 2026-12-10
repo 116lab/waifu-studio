@@ -97,6 +97,7 @@ export const en = {
   "gallery.refresh": "Refresh",
   "gallery.select": "Select",
   "gallery.leaveSelect": "Leave select mode",
+  "gallery.select.shortcuts": "Shift-click selects a range, Ctrl/⌘-click adds, Ctrl/⌘+A selects all, Esc clears",
   "gallery.refreshing": "Refreshing jobs…",
   "gallery.autoAdd": "New images go to this album",
   "gallery.trashCountUnavailable": "Trash count unavailable: {error}",

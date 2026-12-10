@@ -175,6 +175,17 @@ function batchesSent(): Array<{ action: string; ids: string[] }> {
 afterEach(async () => { if (root) await act(async () => root.unmount()); container?.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Gallery batch", () => {
+  it("the Select button's title lists the selection shortcuts, in both of its states", async () => {
+    await render([job(2), job(1)]);
+    const button = () => container.querySelector<HTMLButtonElement>(".gallery-toolbar-select")!;
+    const SHORTCUTS = "Shift-click selects a range, Ctrl/⌘-click adds, Ctrl/⌘+A selects all, Esc clears";
+    expect(button().textContent).toBe("Select");
+    expect(button().title).toBe(SHORTCUTS);
+    await click("Select");
+    expect(button().textContent).toBe("Leave select mode");
+    expect(button().title).toBe(SHORTCUTS);
+  });
+
   it("selects loaded terminal jobs, keeps selection across paging, and clears it when leaving select mode", async () => {
     const rows = Array.from({ length: 24 }, (_, i) => job(30 - i));
     await render(rows);

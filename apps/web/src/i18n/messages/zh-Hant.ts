@@ -96,6 +96,7 @@ export const zhHant: Catalog = {
   "gallery.refresh": "重新整理",
   "gallery.select": "選取",
   "gallery.leaveSelect": "結束選取",
+  "gallery.select.shortcuts": "Shift+點選選取範圍、Ctrl/⌘+點選加選、Ctrl/⌘+A 全選、Esc 清除",
   "gallery.refreshing": "正在重新整理工作…",
   "gallery.autoAdd": "新圖片自動加入這個相簿",
   "gallery.trashCountUnavailable": "無法取得垃圾桶數量：{error}",
