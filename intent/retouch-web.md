@@ -34,6 +34,7 @@ subject: apps/web/src/components/retouch/MaskEditor.css
 subject: apps/web/src/components/retouch/ExtendDialog.tsx
 subject: apps/web/src/components/retouch/ExtendDialog.css
 subject: apps/web/src/components/retouch/ExtendDialog.test.tsx
+subject: apps/web/src/components/retouch/RetouchEntryDialog.tsx
 subject: apps/web/src/components/retouch/RetouchBlock.tsx
 subject: apps/web/src/components/retouch/RetouchBlock.css
 subject: apps/web/src/components/retouch/extendGeometry.ts

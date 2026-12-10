@@ -1407,6 +1407,8 @@ export const en = {
   "retouch.selectedImage": "Selected image",
   "retouch.removeSource": "Remove source",
   "retouch.paintMask": "Paint mask",
+  "retouch.entry.title": "Retouch this image",
+  "retouch.entry.body": "Paint a mask over the part to redraw, or extend the image on one side.",
   "retouch.maskPreview": "Mask preview",
   "retouch.noMask": "No mask yet",
   "retouch.maskCoverage": "Mask: {coverage}% painted",
