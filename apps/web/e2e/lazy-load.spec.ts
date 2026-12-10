@@ -104,7 +104,7 @@ test("gallery-only load avoids secondary surface modules and Models opens on dem
   await networkSettled(page);
 
   const initialScripts = requests.join("\n");
-  expect(initialScripts).not.toMatch(/\/src\/components\/(?:retouch\/(?:MaskEditor|ExtendDialog)|detail\/DetailDialog|palette\/MoePalette|ModelsPanel|SystemStatus|ReverseTagsDrawer|character\/CharacterDrawer|tags\/TagGroupSelector|GalleryImageViewer)\.tsx/);
+  expect(initialScripts).not.toMatch(/\/src\/components\/(?:retouch\/(?:MaskEditor|ExtendDialog)|detail\/DetailDialog|palette\/MoePalette|tools\/(?:ModelsPanel|SystemStatus|ReverseTagsDrawer)|character\/CharacterDrawer|tags\/TagGroupSelector|viewer\/GalleryImageViewer)\.tsx/);
 
   await page.getByRole("button", { name: "Models", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Models" })).toBeVisible();
@@ -341,7 +341,7 @@ test("a failed viewer chunk resets the gallery so another tile and its undo toas
   page.on("request", (request) => {
     if (request.url().includes("/src/components/viewer/GalleryImageViewer.tsx")) blockedRequests.push(request.url());
   });
-  await page.route(/\/src\/components\/GalleryImageViewer\.tsx(?:\?.*)?$/, (route) => route.abort());
+  await page.route(/\/src\/components\/viewer\/GalleryImageViewer\.tsx(?:\?.*)?$/, (route) => route.abort());
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Waifu Studio" })).toBeVisible();
   await networkSettled(page);
@@ -376,7 +376,7 @@ for (const viewport of [
     if (baseURL === undefined) throw new Error("The Playwright config must set baseURL");
     await page.setViewportSize(viewport);
     const unmocked = await mockApi(page, new URL(baseURL).origin, { createOpen: false, finished: finishedJobs(3) });
-    await page.route(/\/src\/components\/ModelsPanel\.tsx(?:\?.*)?$/, (route) => route.abort());
+    await page.route(/\/src\/components\/tools\/ModelsPanel\.tsx(?:\?.*)?$/, (route) => route.abort());
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Waifu Studio" })).toBeVisible();
     await networkSettled(page);
@@ -441,7 +441,7 @@ test("Close on an app-updated notice restores body focus when body had focus", a
   let releaseBlocked!: () => void;
   const blocked = new Promise<void>((resolve) => { beginBlocked = resolve; });
   const resume = new Promise<void>((resolve) => { releaseBlocked = resolve; });
-  await page.route(/\/src\/components\/ModelsPanel\.tsx(?:\?.*)?$/, async (route) => {
+  await page.route(/\/src\/components\/tools\/ModelsPanel\.tsx(?:\?.*)?$/, async (route) => {
     beginBlocked();
     await resume;
     await route.abort();
@@ -624,7 +624,7 @@ for (const viewport of [
         }) } });
       });
       let blockedRequest = false;
-      const viewerChunk = /\/(?:src\/components\/GalleryImageViewer\.tsx(?:\?.*)?|assets\/GalleryImageViewer-[^/]+\.js(?:\?.*)?)$/;
+      const viewerChunk = /\/(?:src\/components\/viewer\/GalleryImageViewer\.tsx(?:\?.*)?|assets\/GalleryImageViewer-[^/]+\.js(?:\?.*)?)$/;
       page.on("request", (request) => {
         const url = new URL(request.url());
         if (viewerChunk.test(url.pathname + url.search)) blockedRequest = true;
