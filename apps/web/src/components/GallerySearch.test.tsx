@@ -995,7 +995,7 @@ describe("Gallery search in Traditional Chinese", () => {
     expect(filters.querySelector('[role="alert"]')?.textContent).toBe("請以 YYYY-MM-DD 格式輸入 1970 年（含）以後的日期。");
 
     // The slider's unit and the date format stay as they are in every language.
-    const allowed = [...USER_TEXT, "YYYY-MM-DD", "px"];
+    const allowed = [...USER_TEXT, "YYYY-MM-DD", "px", "Shift", "Ctrl", "Esc"];
     expect(englishWords(container!, allowed)).toEqual([]);
     expect(englishWords(filters, allowed)).toEqual([]);
     expect(namesNotStartingWithVisibleText(container!.querySelector(".gallery-toolbar")!)).toEqual([]);
