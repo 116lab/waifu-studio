@@ -1851,7 +1851,7 @@ subject: apps/web/src/thirdPartyLicenses.test.ts
   - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > the viewer's requests > reads Reuse settings, Use as source image and Retouch from the context`
   - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > the viewer's requests > calls a prop of the same name in place of the context's request`
   - vitest: `apps/web/src/components/jobs/CreateRequestsContext.test.tsx > a queue row's requests > reads Reuse settings from the context and shows it only where something listens`
-  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > a tag list added from Reverse tags is appended to Prompt once without duplicates, a second list appends to Negative prompt and opens its block, and each request is consumed`
+  - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel structured settings > a tag list added from Reverse tags is appended to Prompt once without duplicates, a second list appends to Negative prompt and opens its block, and each request is consumed`
   - vitest: `apps/web/src/components/QueueRowDetails.test.tsx > The queue popover's expanded rows > Reuse settings hands the job to the form, closes the popover and sends no request, the job staying in the queue`
   - vitest: `apps/web/src/App.test.tsx > App > Reuse settings from a job of the queue popover fills the form as the viewer's Reuse settings does, posts nothing, closes the popover and keeps the job queued`
   - vitest: `apps/web/src/components/Regenerate.test.tsx > Regenerate > from the viewer posts one job with the original's settings and a new random seed under a fresh key, without asking, and closes the viewer`
