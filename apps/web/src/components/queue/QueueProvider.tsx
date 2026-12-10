@@ -38,10 +38,6 @@ export function QueueProvider({ children, onJobSettled, onJobDeleted, onImageFil
     mountedRef, jobs: sortedActiveJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
   });
 
-  // queueReport is rebuilt every render; its identity changes only with what it holds, so a render that
-  // changes nothing renders no reader of it.
-  const report = useMemo(() => queueReport, [activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures, readFailure]);
-
   const receiveJobRef = useRef(receiveJob);
   receiveJobRef.current = receiveJob;
   const receiveJobStable = useCallback((job: Job) => receiveJobRef.current(job), []);
@@ -87,7 +83,7 @@ export function QueueProvider({ children, onJobSettled, onJobDeleted, onImageFil
   }, [receivedJob, onReceivedJobConsumed]);
 
   return (
-    <QueueReportContext.Provider value={report}>
+    <QueueReportContext.Provider value={queueReport}>
       <QueueHostContext.Provider value={host}>
         {children}
         <QueueCancelDialogs
