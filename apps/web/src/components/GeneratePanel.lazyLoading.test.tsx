@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../theme";
 import { useI18n } from "../i18n/I18nProvider";
 import GeneratePanel from "./GeneratePanel";
+import { withQueue } from "./generatePanelTestKit";
+
+const PanelWithQueue = withQueue(GeneratePanel);
 
 const deferredTagSelector = vi.hoisted(() => {
   let resolve!: (module: unknown) => void;
@@ -40,7 +43,7 @@ async function renderPanel(): Promise<HTMLDivElement> {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root!.render(<AppProviders><LocaleSwitch /><GeneratePanel /></AppProviders>);
+    root!.render(<AppProviders><LocaleSwitch /><PanelWithQueue /></AppProviders>);
     await Promise.resolve();
   });
   return container;

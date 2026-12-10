@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ApiError, deleteJob, getJob, type Job } from "../../api/client";
 import type { Notice } from "../../i18n";
 import type { CancelFailure, GenerationQueueReport } from "./GenerationQueueContext";
@@ -58,8 +58,10 @@ export function useQueueCancel({
     batchFallbackRef.current = fallback;
     setBatchCancelIds(ids);
   }, []);
-  // What the top bar's popover, or the standalone panel's inline queue, shows of the queue, with the same controls.
-  const queueReport: GenerationQueueReport = {
+  // What the top bar's popover, or the inline queue, shows of the queue, with the same controls. Its identity changes
+  // only with what it holds, so a render that changes nothing renders no reader of it: every value it reads from this
+  // hook's state or from its inputs is in the list, and the callbacks are stable.
+  const queueReport = useMemo<GenerationQueueReport>(() => ({
     jobs,
     requestCancel: setCancelId,
     selectedIds: selectedQueueIds,
@@ -72,7 +74,7 @@ export function useQueueCancel({
     readFailure,
     // Read against the jobs now, so a line about a job that left while its request ran never shows.
     cancelFailures: cancelFailures.filter((failure) => jobs.some((job) => job.id === failure.jobId)).map((failure) => failure.notice),
-  };
+  }), [jobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, readFailure, cancelFailures]);
 
   /** Cancels and deletes an active job; a 404 means it is already gone. Only a queued job when asked. */
   async function deleteActiveJob(id: string, onlyIfQueued = false) {

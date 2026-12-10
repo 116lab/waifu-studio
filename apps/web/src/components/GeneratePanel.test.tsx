@@ -4,10 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { getPresets, imageUrl, sourceUrl, addAlbumItem, listCharacters, listJobs, listPromptModules, listTagGroups, type Preset, type CharacterCard, type CreateJobRequest } from "../api/client";
 import GeneratePanel, { fallbackRequestInputs, sourceForPreset } from "./GeneratePanel";
+import { withQueue } from "./generatePanelTestKit";
 import type { ImageSourceReference, SourceImageReference, SourceImageValue } from "./generate/SourceImageField";
 import { AppProviders } from "../theme";
 import { randomSeed } from "../seed";
 import { makeJob, makeJobImage } from "../test-factories";
+
+const PanelWithQueue = withQueue(GeneratePanel);
+type PanelWithQueueProps = ComponentProps<typeof PanelWithQueue>;
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
@@ -51,7 +55,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 async function renderPanel(
-  props: ComponentProps<typeof GeneratePanel> = {},
+  props: PanelWithQueueProps = {},
 ): Promise<HTMLDivElement> {
   container = document.createElement("div");
   document.body.append(container);
@@ -59,7 +63,7 @@ async function renderPanel(
   await act(async () => {
     root?.render(
       <AppProviders>
-        <GeneratePanel {...props} />
+        <PanelWithQueue {...props} />
       </AppProviders>,
     );
   });
@@ -67,12 +71,12 @@ async function renderPanel(
 }
 
 async function rerenderPanel(
-  props: ComponentProps<typeof GeneratePanel>,
+  props: PanelWithQueueProps,
 ): Promise<void> {
   await act(async () => {
     root?.render(
       <AppProviders>
-        <GeneratePanel {...props} />
+        <PanelWithQueue {...props} />
       </AppProviders>,
     );
   });

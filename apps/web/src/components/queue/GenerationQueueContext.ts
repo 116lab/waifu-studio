@@ -1,4 +1,3 @@
-import { createContext } from "react";
 import type { Job } from "../../api/client";
 import type { Notice } from "../../i18n";
 
@@ -6,8 +5,9 @@ import type { Notice } from "../../i18n";
 export type CancelFailure = { jobId: string; notice: Notice };
 
 /**
- * The active jobs, oldest first, and the panel's own cancellation flows for them: one job's Cancel
- * generation, and the batch cancel of queued jobs with its selection, busy state and result line.
+ * The active jobs, oldest first, and the cancellation flows for them: one job's Cancel generation, and the
+ * batch cancel of queued jobs with its selection, busy state and result line. `QueueProvider` builds it and
+ * `QueueReportContext` carries it to the top bar and the inline queue.
  */
 export interface GenerationQueueReport {
   jobs: Job[];
@@ -42,8 +42,3 @@ export function queuedSelection(report: Pick<GenerationQueueReport, "jobs" | "se
   // Counted from the jobs still queued, so a selection never names a job that has left the queue.
   return { queued, selected: queued.filter((job) => report.selectedIds.has(job.id)) };
 }
-
-/** GeneratePanel reports its queue here so the top bar can show it without polling again. */
-export const GenerationQueueReportContext = createContext<
-  ((report: GenerationQueueReport | null) => void) | null
->(null);

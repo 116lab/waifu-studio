@@ -9,6 +9,7 @@ import { AppProviders } from "../theme";
 import { CREATE_OPEN_KEY, LEGACY_CREATE_PINNED_KEY, readCreateOpen } from "./shell/createPanelOpen";
 import { OpenCreateDrawerContext } from "./CreateDrawerContext";
 import GeneratePanel from "./GeneratePanel";
+import { QueueProvider } from "./queue/QueueProvider";
 import type { TagsToAdd } from "./jobs/CreateRequestsContext";
 import Layout from "./shell/Layout";
 import layoutCss from "./shell/layout.css?raw";
@@ -507,9 +508,11 @@ describe("Create panel", () => {
     function Host() {
       const [request, setRequest] = useState<TagsToAdd | null>(null);
       return (
-        <Layout gallery={<button type="button" data-testid="add-tags" onClick={() => setRequest({ field: "prompt", tags: ["smile"] })}>add</button>}>
-          <GeneratePanel addTags={request} onAddTagsConsumed={(consumed) => clearConsumedRequest(setRequest, consumed)} />
-        </Layout>
+        <QueueProvider>
+          <Layout gallery={<button type="button" data-testid="add-tags" onClick={() => setRequest({ field: "prompt", tags: ["smile"] })}>add</button>}>
+            <GeneratePanel addTags={request} onAddTagsConsumed={(consumed) => clearConsumedRequest(setRequest, consumed)} />
+          </Layout>
+        </QueueProvider>
       );
     }
     for (const tier of ["phone", "tablet", "panel"] as const) {

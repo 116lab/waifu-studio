@@ -8,6 +8,10 @@ import { randomSeed } from "../seed";
 import { makeJob } from "../test-factories";
 import { CreateDrawerContext } from "./CreateDrawerContext";
 import GeneratePanel from "./GeneratePanel";
+import { withQueue } from "./generatePanelTestKit";
+
+const PanelWithQueue = withQueue(GeneratePanel);
+type PanelWithQueueProps = ComponentProps<typeof PanelWithQueue>;
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
@@ -118,13 +122,13 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-function panel(props: ComponentProps<typeof GeneratePanel>) {
+function panel(props: PanelWithQueueProps) {
   return <AppProviders>
-    <CreateDrawerContext.Provider value={closeDrawer}><GeneratePanel {...props} /></CreateDrawerContext.Provider>
+    <CreateDrawerContext.Provider value={closeDrawer}><PanelWithQueue {...props} /></CreateDrawerContext.Provider>
   </AppProviders>;
 }
 
-async function renderPanel(props: ComponentProps<typeof GeneratePanel> = {}): Promise<HTMLDivElement> {
+async function renderPanel(props: PanelWithQueueProps = {}): Promise<HTMLDivElement> {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -136,7 +140,7 @@ async function renderPanel(props: ComponentProps<typeof GeneratePanel> = {}): Pr
   return container;
 }
 
-async function rerenderPanel(props: ComponentProps<typeof GeneratePanel>): Promise<void> {
+async function rerenderPanel(props: PanelWithQueueProps): Promise<void> {
   await act(async () => {
     root?.render(panel(props));
     await flush();

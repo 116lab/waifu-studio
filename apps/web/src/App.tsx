@@ -4,6 +4,7 @@ import GeneratePanel from "./components/GeneratePanel";
 import type { FiledImage } from "./components/jobs/FiledImage";
 import GalleryArea from "./components/gallery/GalleryArea";
 import Layout from "./components/shell/Layout";
+import { QueueProvider } from "./components/queue/QueueProvider";
 import { RetouchOfferedContext } from "./components/CreateDrawerContext";
 import { CreateRequestsContext, type CreateRequests, type TagsToAdd } from "./components/jobs/CreateRequestsContext";
 import { appendLog, EMPTY_LOG, type JobLog } from "./components/jobs/jobLog";
@@ -74,46 +75,49 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
   return (
     <RetouchOfferedContext.Provider value={retouchOffered}>
       <CreateRequestsContext.Provider value={createRequests}>
-        <Layout
-          failureNotice={failureNotice}
-          onDismissFailureNotice={dismissFailureNotice}
-          onViewFailure={onViewFailure}
-          gallery={
-            <GalleryArea
-              settledJobs={settledJobs}
-              filedImages={filedImages}
-              queueDeletedJobIds={queueDeletedJobIds}
-              presets={presets}
-              onJobsDeleted={onJobsDeleted}
-              initialView={initialView}
-              failureJobToView={failureJobToView}
-              onFailureJobViewed={onFailureJobViewed}
-            />
-          }
+        <QueueProvider
+          onJobDeleted={(id) => setQueueDeletedJobIds(log => appendLog(log, [id]))}
+          onJobSettled={onJobSettled}
+          onImageFiled={(image) => setFiledImages(log => appendLog(log, [image]))}
+          deletedJobIds={deletedJobIds}
+          receivedJob={detailJob}
+          onReceivedJobConsumed={consumeDetailJob}
         >
-          <GeneratePanel
-            onJobDeleted={(id) => setQueueDeletedJobIds(log => appendLog(log, [id]))}
-            onJobSettled={onJobSettled}
-            onImageFiled={(image) => setFiledImages(log => appendLog(log, [image]))}
-            deletedJobIds={deletedJobIds}
-            reuse={reuseJob}
-            onReuseConsumed={consumeReuse}
-            regenerate={regenerateJob}
-            onRegenerateConsumed={consumeRegenerate}
-            variations={variationsJob}
-            onVariationsConsumed={consumeVariations}
-            useSource={sourceSelection}
-            onUseSourceConsumed={consumeSource}
-            retouchFromViewer={retouchSelection}
-            onRetouchFromViewerConsumed={consumeRetouch}
-            addTags={addTags}
-            onAddTagsConsumed={consumeAddTags}
-            receivedJob={detailJob}
-            onReceivedJobConsumed={consumeDetailJob}
-            onPresetsLoaded={setPresets}
-            onRetouchOffered={setRetouchOffered}
-          />
-        </Layout>
+          <Layout
+            failureNotice={failureNotice}
+            onDismissFailureNotice={dismissFailureNotice}
+            onViewFailure={onViewFailure}
+            gallery={
+              <GalleryArea
+                settledJobs={settledJobs}
+                filedImages={filedImages}
+                queueDeletedJobIds={queueDeletedJobIds}
+                presets={presets}
+                onJobsDeleted={onJobsDeleted}
+                initialView={initialView}
+                failureJobToView={failureJobToView}
+                onFailureJobViewed={onFailureJobViewed}
+              />
+            }
+          >
+            <GeneratePanel
+              reuse={reuseJob}
+              onReuseConsumed={consumeReuse}
+              regenerate={regenerateJob}
+              onRegenerateConsumed={consumeRegenerate}
+              variations={variationsJob}
+              onVariationsConsumed={consumeVariations}
+              useSource={sourceSelection}
+              onUseSourceConsumed={consumeSource}
+              retouchFromViewer={retouchSelection}
+              onRetouchFromViewerConsumed={consumeRetouch}
+              addTags={addTags}
+              onAddTagsConsumed={consumeAddTags}
+              onPresetsLoaded={setPresets}
+              onRetouchOffered={setRetouchOffered}
+            />
+          </Layout>
+        </QueueProvider>
       </CreateRequestsContext.Provider>
     </RetouchOfferedContext.Provider>
   );

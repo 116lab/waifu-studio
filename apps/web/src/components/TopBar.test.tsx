@@ -1,11 +1,11 @@
-import { act, useContext, useEffect } from "react";
+import { act, useMemo, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../api/client";
 import { LOCALE_STORAGE_KEY, type Notice } from "../i18n";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
-import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
+import { QueueReportContext } from "./queue/QueueContext";
 import { queueReport } from "./queueReportTestKit";
 import { intersect } from "./intersectionTestKit";
 import Layout from "./shell/Layout";
@@ -40,19 +40,17 @@ afterEach(async () => {
   window.localStorage.removeItem(LOCALE_STORAGE_KEY);
 });
 
-/** Stands in for GeneratePanel: reports a fixed queue through the context the bar reads. */
-function QueueReporter({ jobs, requestCancel, batchConfirming = false, cancelFailures = [] }: {
+/** Stands in for the queue's provider: gives the context the bar reads a fixed queue. */
+function QueueReporter({ jobs, requestCancel, batchConfirming = false, cancelFailures = [], children }: {
   jobs: Job[];
   requestCancel: (id: string) => void;
   batchConfirming?: boolean;
   cancelFailures?: readonly Notice[];
+  children: ReactNode;
 }) {
-  const report = useContext(GenerationQueueReportContext);
-  useEffect(() => {
-    report?.(queueReport(jobs, { requestCancel, batchConfirming, cancelFailures }));
-    return () => report?.(null);
-  }, [report, jobs, requestCancel, batchConfirming, cancelFailures]);
-  return null;
+  const report = useMemo(() => queueReport(jobs, { requestCancel, batchConfirming, cancelFailures }),
+    [jobs, requestCancel, batchConfirming, cancelFailures]);
+  return <QueueReportContext.Provider value={report}>{children}</QueueReportContext.Provider>;
 }
 
 function stubPhoneWidth(): void {
@@ -83,9 +81,9 @@ async function renderBar(
   await act(async () => {
     root?.render(
       <AppProviders>
-        <Layout gallery={<div />} failureNotice={failureNotice} onDismissFailureNotice={onDismissFailureNotice} onViewFailure={onViewFailure}>
-          <QueueReporter jobs={jobs} requestCancel={requestCancel} />
-        </Layout>
+        <QueueReporter jobs={jobs} requestCancel={requestCancel}>
+          <Layout gallery={<div />} failureNotice={failureNotice} onDismissFailureNotice={onDismissFailureNotice} onViewFailure={onViewFailure} />
+        </QueueReporter>
       </AppProviders>,
     );
   });
@@ -100,10 +98,10 @@ async function rerenderFailureNotice(
   await act(async () => {
     root?.render(
       <AppProviders>
-        <Layout gallery={<div />} failureNotice={failureNotice}
-          onDismissFailureNotice={onDismissFailureNotice} onViewFailure={onViewFailure}>
-          <QueueReporter jobs={[]} requestCancel={() => undefined} />
-        </Layout>
+        <QueueReporter jobs={[]} requestCancel={() => undefined}>
+          <Layout gallery={<div />} failureNotice={failureNotice}
+            onDismissFailureNotice={onDismissFailureNotice} onViewFailure={onViewFailure} />
+        </QueueReporter>
       </AppProviders>,
     );
   });
@@ -366,9 +364,9 @@ describe("Top bar", () => {
     expect(buttonNamed("Generation queue: 1 active job", bar())?.textContent).toBe("1");
     await act(async () => root?.render(
       <AppProviders>
-        <Layout gallery={<div />}>
-          <QueueReporter jobs={[...jobs, makeJob({ id: "b", state: "queued" })]} requestCancel={() => undefined} />
-        </Layout>
+        <QueueReporter jobs={[...jobs, makeJob({ id: "b", state: "queued" })]} requestCancel={() => undefined}>
+          <Layout gallery={<div />} />
+        </QueueReporter>
       </AppProviders>,
     ));
     expect(buttonNamed("Generation queue: 2 active jobs", bar())?.textContent).toBe("2");
@@ -414,9 +412,9 @@ describe("Top bar", () => {
     const draw = (cancelFailures: readonly Notice[]) => act(async () => {
       root?.render(
         <AppProviders>
-          <Layout gallery={<div />}>
-            <QueueReporter jobs={jobs} requestCancel={requestCancel} cancelFailures={cancelFailures} />
-          </Layout>
+          <QueueReporter jobs={jobs} requestCancel={requestCancel} cancelFailures={cancelFailures}>
+            <Layout gallery={<div />} />
+          </QueueReporter>
         </AppProviders>,
       );
     });
@@ -609,9 +607,9 @@ describe("Top bar's queue popover on a touch screen", () => {
     await act(async () => {
       root?.render(
         <AppProviders>
-          <Layout gallery={<button type="button" onClick={pressed}>Open image</button>}>
-            <QueueReporter jobs={[makeJob({ id: "q-1", state: "queued", inputs: { prompt: "a witch" } })]} requestCancel={() => undefined} batchConfirming={batchConfirming} />
-          </Layout>
+          <QueueReporter jobs={[makeJob({ id: "q-1", state: "queued", inputs: { prompt: "a witch" } })]} requestCancel={() => undefined} batchConfirming={batchConfirming}>
+            <Layout gallery={<button type="button" onClick={pressed}>Open image</button>} />
+          </QueueReporter>
         </AppProviders>,
       );
     });

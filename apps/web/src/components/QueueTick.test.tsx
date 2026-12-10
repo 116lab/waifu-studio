@@ -5,6 +5,9 @@ import type { Job } from "../api/client";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
 import App from "../App";
+import GeneratePanel from "./GeneratePanel";
+import Layout from "./shell/Layout";
+import { QueueProvider } from "./queue/QueueProvider";
 
 // How much a polling tick of a long queue renders. The queue's popover rows are counted where they are
 // drawn, by their checkbox slot.
@@ -13,6 +16,15 @@ vi.mock("./queue/GenerationQueueBatch", async (original) => {
   const module = await original<typeof import("./queue/GenerationQueueBatch")>();
   const Real = module.QueueSelectBox;
   return { ...module, QueueSelectBox: (props: ComponentProps<typeof Real>) => { rowRenders += 1; return <Real {...props} />; } };
+});
+
+// How many times the Create form renders: its prompt field is drawn on each render of the form. A Profiler would
+// not do, since React does not report a commit that a context change drives under it.
+let promptFieldRenders = 0;
+vi.mock("./generate/PromptField", async (original) => {
+  const module = await original<typeof import("./generate/PromptField")>();
+  const Real = module.PromptField;
+  return { ...module, PromptField: (props: ComponentProps<typeof Real>) => { promptFieldRenders += 1; return <Real {...props} />; } };
 });
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
@@ -139,5 +151,34 @@ describe("a polling tick of a long queue", () => {
     expect(running.textContent).toContain("· running");
     // One job started; the one that finished has left. Each is drawn a few times at most, never all 60.
     expect(rowRenders).toBeLessThan(COUNT / 4);
+  });
+
+  it("that changed a job renders no part of the Create form, while the badge and the popover show it", async () => {
+    // The form in the layout and the provider as App mounts them.
+    await act(async () => {
+      root.render(
+        <AppProviders>
+          <QueueProvider>
+            <Layout gallery={<div />}>
+              <GeneratePanel />
+            </Layout>
+          </QueueProvider>
+        </AppProviders>,
+      );
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    await tick();
+    await openPopover();
+    expect(document.querySelectorAll("[data-popover-row]")).toHaveLength(COUNT);
+    expect(document.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe(`Generation queue: ${COUNT} active jobs`);
+    // The count works: the form was drawn while it loaded.
+    expect(promptFieldRenders).toBeGreaterThan(0);
+    promptFieldRenders = 0;
+    workOneOff();
+    await tick();
+    expect(document.querySelectorAll("[data-popover-row]")).toHaveLength(COUNT - 1);
+    expect(document.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe(`Generation queue: ${COUNT - 1} active jobs`);
+    expect(document.querySelector('[data-popover-row="job-002"]')?.textContent).toContain("· running");
+    expect(promptFieldRenders).toBe(0);
   });
 });
