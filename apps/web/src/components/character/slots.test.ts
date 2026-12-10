@@ -6,9 +6,9 @@ import {
   normalizeCharacterWeight,
   slotSnapshot,
   slotTags,
-  UNSAVED_CHARACTER_LABEL,
   weightedTagGroup,
 } from "./slots";
+import { UNSAVED_CHARACTER_LABEL } from "../jobs/unsavedCharacter";
 
 describe("character slot tags", () => {
   const card = { prompt_tags: "silver hair, blue eyes" } as CharacterCard;

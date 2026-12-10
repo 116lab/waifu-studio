@@ -12,9 +12,6 @@ export const MAX_CHARACTER_WEIGHT = 1.5;
 /** A Style tag group assigned to one slot, as it was when the job was submitted. */
 export type SlotGroup = Pick<PromptEntry, "id" | "name" | "kind" | "tags">;
 
-// Defined in jobs/, which reads recorded settings with it; slots.test.ts imports it from here.
-export { UNSAVED_CHARACTER_LABEL };
-
 /** `draft` marks a character that lives only in the slot, edited like a card but never saved as one. */
 export type CharacterSlot = { card: CharacterCard; weight: number; extra: string; groups: SlotGroup[]; draft?: boolean };
 
