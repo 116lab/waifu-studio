@@ -1,4 +1,4 @@
-import { CREATE_OPEN_KEY } from "./createPanelOpen";
+import { CREATE_OPEN_KEY } from "./shell/createPanelOpen";
 
 /**
  * Stores that the viewer left the Create panel open. At desktop width the form is then the column beside the gallery,

@@ -28,7 +28,7 @@ subject: apps/web/src/components/queue/QueueCancelDialogs.tsx
 subject: apps/web/src/components/generate/RepeatSubmitDialog.tsx
 subject: apps/web/src/components/generate/ModeModelSection.tsx
 subject: apps/web/src/components/generate/SettingsSection.tsx
-subject: apps/web/src/components/Layout.tsx
+subject: apps/web/src/components/shell/Layout.tsx
 subject: apps/web/src/components/retouch/MaskEditor.tsx
 subject: apps/web/src/components/retouch/MaskEditor.css
 subject: apps/web/src/components/retouch/ExtendDialog.tsx

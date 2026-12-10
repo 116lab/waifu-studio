@@ -136,7 +136,7 @@ describe("theme", () => {
   });
 
   it("uses the touch query for 36 px form, drawer, queue and viewer controls", () => {
-    const layout = cssSources["./components/layout.css"] ?? "";
+    const layout = cssSources["./components/shell/layout.css"] ?? "";
     const generate = cssSources["./components/generate-panel.css"] ?? "";
     const viewer = cssSources["./components/gallery-image-viewer.css"] ?? "";
     const touchQuery = /@media[^{}]*\(hover:\s*none\)[^{}]*\(pointer:\s*coarse\)/;
@@ -153,7 +153,7 @@ describe("theme", () => {
 
   it("has one touch query, below 48em, without hover or on a coarse pointer, and no 28em rule left", () => {
     const one = "@media (max-width: 47.999em), (hover: none), (pointer: coarse) {";
-    for (const path of ["./theme.css", "./components/layout.css", "./components/generate-panel.css", "./components/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
+    for (const path of ["./theme.css", "./components/shell/layout.css", "./components/generate-panel.css", "./components/gallery-area.css", "./components/retouch/ExtendDialog.css", "./components/retouch/MaskEditor.css"]) {
       expect(cssSources[path], path).toContain(one);
     }
     for (const [path, css] of Object.entries(cssSources)) expect(css, path).not.toMatch(/max-width:\s*28em/);

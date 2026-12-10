@@ -14,7 +14,7 @@ import { requestError } from "./requestError";
 import { addAlbumItem, deleteJob, getJob, getTrashSummary, listAlbums, listAlbumItems, removeAlbumItem, thumbnailUrl, restoreJob, trashJob, type Album, type AlbumItem, type FavoriteItem, type Job, type Preset, type TrashSummary } from "../api/client";
 import type { GalleryViewerEntry, GalleryViewerSource } from "./GalleryImageViewer";
 import { LiveStatus } from "./LiveStatus";
-import { LazySurface, OpenAfterMount } from "./LazySurface";
+import { LazySurface, OpenAfterMount } from "./ui/LazySurface";
 import { LazyGalleryImageViewer, preloadGalleryImageViewer } from "./lazySurfaces";
 import {
   GALLERY_COLUMN_CHOICES, GALLERY_COLUMNS_KEY, GALLERY_GRID_GAP, GALLERY_TILE_SIZE_KEY, galleryTileWidth, isGalleryColumns, readGalleryColumns,

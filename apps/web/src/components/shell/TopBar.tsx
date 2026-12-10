@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActionIcon, Box, Button, CloseButton, Group, Menu, Paper, Text, Title } from "@mantine/core";
 import { IconDots, IconLanguage, IconPlus } from "@tabler/icons-react";
-import { LOCALES, useI18n } from "../i18n";
-import { isLocale } from "../i18n/locale";
-import { preloadModelsPanel, preloadReverseTagsDrawer, preloadSystemStatus } from "./lazySurfaces";
-import type { Job } from "../api/client";
-import type { GenerationQueueReport } from "./queue/GenerationQueueContext";
-import { QueueBadge } from "./queue/QueueBadge";
-import { useTimedNotice } from "./ui/useTimedNotice";
+import { LOCALES, useI18n } from "../../i18n/index";
+import { isLocale } from "../../i18n/locale";
+import { preloadModelsPanel, preloadReverseTagsDrawer, preloadSystemStatus } from "../lazySurfaces";
+import type { Job } from "../../api/client";
+import type { GenerationQueueReport } from "../queue/GenerationQueueContext";
+import { QueueBadge } from "../queue/QueueBadge";
+import { useTimedNotice } from "../ui/useTimedNotice";
 
 interface TopBarProps {
   queue: GenerationQueueReport | null;

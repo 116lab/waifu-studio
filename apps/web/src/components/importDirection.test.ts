@@ -59,6 +59,8 @@ const ALLOWED: Record<string, { folders: string[]; files: string[]; types: strin
   jobs: { folders: [], files: [], types: [] },
   queue: { folders: ["jobs", "ui"], files: ["requestError"], types: [] },
   tools: { folders: ["ui"], files: ["requestError"], types: [] },
+  // The shell hosts the features and imports the queue it shows and the contracts it shares, never the gallery, the viewer or a tool: it opens them through `lazySurfaces`.
+  shell: { folders: ["queue", "ui"], files: ["CreateDrawerContext", "lazySurfaces"], types: [] },
   // The gallery's root modules it is made of, which a later round moves into the folder, and no other feature.
   gallery: { folders: ["jobs", "ui"], files: ["AlbumNavigation", "GalleryTileAlbumPicker", "GalleryTileMenu", "galleryKeys", "requestError", "useGalleryTrashActions"], types: [] },
 };
@@ -83,6 +85,7 @@ describe("import direction", () => {
     expect(importsOf("gallery").length).toBeGreaterThan(3);
     expect(importsOf("ui").length).toBeGreaterThan(0);
     expect(importsOf("tools").length).toBeGreaterThan(3);
+    expect(importsOf("shell").length).toBeGreaterThan(5);
   });
 
   it("a type-only import is told apart from a value import, and is held to the allowlist as well", () => {
@@ -136,6 +139,25 @@ describe("import direction", () => {
     expect(outsideAllowed("queue", [["queue/a.ts", "queue/b"], ["queue/a.ts", "jobs/jobRecipe"], ["queue/a.ts", "requestError"]])).toEqual([]);
     const jobsViolating: [string, string][] = [["jobs/a.ts", "character/promptMarker"], ["jobs/a.ts", "requestError"], ["jobs/a.ts", "queue/rowExcerpt"], ["jobs/a.ts", "tags/appendTags"]];
     expect(outsideAllowed("jobs", jobsViolating)).toEqual(jobsViolating);
+  });
+
+  it("shell/ imports only shell/, queue/, ui/, CreateDrawerContext and lazySurfaces from inside components, so none of the Create form, the gallery, the viewer, the tools or another feature", () => {
+    expect(outsideOf("shell")).toEqual([]);
+    const violating: [string, string][] = [
+      ["shell/a.ts", "gallery/galleryKeys"], ["shell/a.ts", "viewer/viewerZoom"], ["shell/a.ts", "tools/ModelsPanel"], ["shell/a.ts", "jobs/jobRecipe"],
+      ["shell/a.ts", "generate/composePrompt"], ["shell/a.ts", "GeneratePanel"], ["shell/a.ts", "GalleryArea"], ["shell/a.ts", "requestError"],
+    ];
+    expect(outsideAllowed("shell", violating)).toEqual(violating);
+    expect(outsideAllowed("shell", [["shell/a.ts", "shell/b"], ["shell/a.ts", "queue/QueueBadge"], ["shell/a.ts", "ui/LazySurface"], ["shell/a.ts", "lazySurfaces"], ["shell/a.ts", "CreateDrawerContext"]])).toEqual([]);
+  });
+
+  it("only shell/ and App import shell/, and a test kit that opens the Create panel", () => {
+    const importers = Object.entries(sources)
+      .flatMap(([name, text]) => [...edges(name, text, SPECIFIER), ...edges(name, text, TYPE_STATEMENT)])
+      .filter(([file, target]) => inFolder(target, "shell") && !inFolder(file, "shell"))
+      .map(([file]) => file)
+      .filter(file => !/TestKit\.tsx?$/.test(file));
+    expect(importers).toEqual(["App.tsx"]);
   });
 
   it("no file imports GeneratePanel except App, and tests", () => {

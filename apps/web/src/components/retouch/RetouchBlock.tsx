@@ -4,7 +4,7 @@ import type { Preset } from "../../api/client";
 import { useI18n, type MessageKey } from "../../i18n";
 import type { SourceImageValue } from "../generate/SourceImageField";
 import type { ExtendResult } from "./ExtendDialog";
-import { LazySurface, OpenAfterMount } from "../LazySurface";
+import { LazySurface, OpenAfterMount } from "../ui/LazySurface";
 import { LazyExtendDialog, preloadExtendDialog } from "../lazySurfaces";
 import type { MaskDetailOptions, MaskDetailValue } from "./request";
 import { FieldHint } from "../generate/FieldHint";

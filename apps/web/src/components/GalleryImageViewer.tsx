@@ -8,7 +8,7 @@ import "./gallery-image-viewer.css";
 import { ApiError, getJob, imageUrl, thumbnailUrl, type Album, type Job, type Preset } from "../api/client";
 import { RetouchOfferedContext } from "./CreateDrawerContext";
 import { LiveStatus } from "./LiveStatus";
-import { LazySurface, OpenAfterMount } from "./LazySurface";
+import { LazySurface, OpenAfterMount } from "./ui/LazySurface";
 import { LazyDetailDialog, preloadDetailDialog } from "./lazySurfaces";
 import { requestError } from "./requestError";
 import ImageAlbums from "./ImageAlbums";

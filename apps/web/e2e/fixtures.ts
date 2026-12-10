@@ -1,6 +1,6 @@
 import type { Page, Request, Route } from "@playwright/test";
 import type { components } from "../src/api/schema";
-import { CREATE_OPEN_KEY } from "../src/components/createPanelOpen";
+import { CREATE_OPEN_KEY } from "../src/components/shell/createPanelOpen";
 import viteConfig from "../vite.config";
 
 export { CREATE_OPEN_KEY };

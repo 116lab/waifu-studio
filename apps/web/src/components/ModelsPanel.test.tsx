@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelRow, ModelsListResponse } from "../api/client";
 import { AppProviders } from "../theme";
-import Layout from "./Layout";
+import Layout from "./shell/Layout";
 import ModelsPanel from "./tools/ModelsPanel";
 
 type FetchMock = typeof fetch;

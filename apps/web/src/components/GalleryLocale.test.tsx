@@ -6,7 +6,7 @@ import { LOCALE_STORAGE_KEY, useI18n } from "../i18n";
 import { makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
 import GalleryArea from "./GalleryArea";
-import Layout from "./Layout";
+import Layout from "./shell/Layout";
 import { loadViewerImages, stubViewerGeometry } from "./viewerTestKit";
 import { withJobBatches } from "./jobBatchTestKit";
 import { albumCard, moreViews, openAlbum, openAlbums, openTrash, viewTabs } from "./galleryNavTestKit";

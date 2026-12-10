@@ -4,7 +4,7 @@ import { Modal } from "@mantine/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../theme";
 import { useI18n } from "../i18n/I18nProvider";
-import { LazySurface, LazySurfaceNoticeProvider, lazySurface, OpenAfterMount } from "./LazySurface";
+import { LazySurface, LazySurfaceNoticeProvider, lazySurface, OpenAfterMount } from "./ui/LazySurface";
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;

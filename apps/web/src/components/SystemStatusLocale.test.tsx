@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StatusResponse } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
-import Layout from "./Layout";
+import Layout from "./shell/Layout";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
 import { formatGibibytes } from "./tools/SystemStatus";
 

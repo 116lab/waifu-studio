@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { lazySurface } from "./LazySurface";
+import { lazySurface } from "./ui/LazySurface";
 
 const loadMaskEditor = () => import("./retouch/MaskEditor");
 const loadExtendDialog = () => import("./retouch/ExtendDialog");
