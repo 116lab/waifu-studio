@@ -36,6 +36,7 @@ import {
   CHARACTER_SLOT_COUNT,
   CHARACTER_SLOT_LABELS,
 } from "./character/slots";
+import { appendTags } from "./tags/appendTags";
 import { loadPromptEntries } from "./tags/loadPromptEntries";
 import { type LoadedPromptEntries, type PromptEntry } from "./tags/promptPackEntries";
 import {
@@ -74,6 +75,7 @@ import {
 } from "./CreateDrawerContext";
 import { RetouchBlock } from "./retouch/RetouchBlock";
 import { useRetouchState } from "./retouch/useRetouchState";
+import type { TagsToAdd } from "./jobs/CreateRequestsContext";
 import {
   defaultDetailValue, detailBlockedReason, type DetailValue,
 } from "./detail/DetailFields";
@@ -136,6 +138,9 @@ type GeneratePanelProps = {
   onUseSourceConsumed?: (consumed: ImageSourceReference) => void;
   retouchFromViewer?: ImageSourceReference | null;
   onRetouchFromViewerConsumed?: (consumed: ImageSourceReference) => void;
+  /** Tags from the Reverse tags tool, appended to Prompt or to Negative prompt; the form is neither opened nor focused. */
+  addTags?: TagsToAdd | null;
+  onAddTagsConsumed?: (consumed: TagsToAdd) => void;
   /** The presets each time they are read, for the other parts of the page that need them. */
   onPresetsLoaded?: (presets: Preset[]) => void;
   /** Whether the selected preset has a retouch workflow, for the viewer's Retouch; true until that is known. */
@@ -153,6 +158,8 @@ export default function GeneratePanel({
   onUseSourceConsumed,
   retouchFromViewer = null,
   onRetouchFromViewerConsumed,
+  addTags = null,
+  onAddTagsConsumed,
   onPresetsLoaded,
   onRetouchOffered,
 }: GeneratePanelProps) {
@@ -484,6 +491,18 @@ export default function GeneratePanel({
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
+
+  // Tags the Reverse tags tool adds. The form is never opened or focused for them: they wait in its state until it is next seen.
+  useEffect(() => {
+    if (addTags === null) return;
+    onAddTagsConsumed?.(addTags);
+    if (addTags.field === "prompt") {
+      setPrompt((current) => appendTags(current, addTags.tags));
+    } else {
+      setNegativePrompt((current) => appendTags(current, addTags.tags));
+      setNegativeOpen(true);
+    }
+  }, [addTags, onAddTagsConsumed]);
 
   useEffect(() => {
     if (reuse === null) {

@@ -1288,4 +1288,43 @@ describe("App", () => {
     });
     expect(jobReads()).toBe(1);
   });
+
+  it("Add to Prompt in the Reverse tags drawer appends the tags to the form's Prompt through the context, and the drawer stays open", async () => {
+    const target = await renderApp();
+    const throughForm = globalThis.fetch;
+    vi.stubGlobal("fetch", ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/tags/analyze")) {
+        return Promise.resolve(jsonResponse({
+          character: [{ tag: "saber_(fate)", score: 0.9 }],
+          general: [{ tag: "long_hair", score: 0.8 }, { tag: "smile", score: 0.7 }],
+          rating: { general: 0.9, sensitive: 0.05, questionable: 0.03, explicit: 0.02 },
+          model: "my-tagger.onnx",
+        }));
+      }
+      return throughForm(input, init);
+    }) satisfies typeof fetch);
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    const prompt = () => target.querySelector<HTMLTextAreaElement>("#prompt")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(prompt(), "1girl, long hair");
+      prompt().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const opener = Array.from(target.querySelectorAll<HTMLButtonElement>("header button")).find((button) => button.textContent?.trim() === "Reverse tags")!;
+    await act(async () => opener.click());
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="reverse-tags-drawer"] input[type="file"]')).not.toBeNull());
+    const input = document.body.querySelector<HTMLInputElement>('[data-testid="reverse-tags-drawer"] input[type="file"]')!;
+    Object.defineProperty(input, "files", { configurable: true, value: [new File(["PNGDATA"], "picture.png", { type: "image/png" })] });
+    await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    const drawer = () => document.body.querySelector<HTMLElement>('[data-testid="reverse-tags-drawer"]')!;
+    await vi.waitFor(() => expect(drawer().querySelector('[data-testid="reverse-tags-result"]')).not.toBeNull());
+
+    await act(async () => buttonWithText(drawer(), "Add to Prompt").click());
+    // The tags the form held are not repeated, and the one with parentheses is escaped for the prompt.
+    expect(prompt().value).toBe("1girl, long hair, saber \\(fate\\), smile");
+    expect(drawer().querySelector('[role="status"]')?.textContent).toBe("Added the tags to Prompt");
+    expect(drawer().querySelector('[data-testid="reverse-tags-result"]')).not.toBeNull();
+    expect(drawer().getAttribute("aria-hidden")).toBeNull();
+  });
 });

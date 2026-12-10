@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TagAnalysis } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
+import { CreateRequestsContext, type TagsToAdd } from "./jobs/CreateRequestsContext";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
 import ReverseTagsDrawer from "./tools/ReverseTagsDrawer";
 import { copiedTag, promptTag, tagsPrompt } from "./tools/reverseTags";
@@ -81,8 +82,13 @@ async function render(): Promise<void> {
   });
 }
 
+// What listens for the Add buttons' request, and what closes the drawer; a test names them to look at them.
+let addTags: ((request: TagsToAdd) => void) | undefined;
+let closeDrawer: () => void = () => undefined;
+
 function page(opened: boolean) {
-  return <AppProviders><LocaleSwitch /><ReverseTagsDrawer opened={opened} onClose={() => undefined} /></AppProviders>;
+  const element = <ReverseTagsDrawer opened={opened} onClose={closeDrawer} />;
+  return <AppProviders><LocaleSwitch />{addTags === undefined ? element : <CreateRequestsContext.Provider value={{ onAddTags: addTags }}>{element}</CreateRequestsContext.Provider>}</AppProviders>;
 }
 
 /** Closes or opens the drawer as the layout does, keeping it mounted. */
@@ -136,6 +142,8 @@ beforeEach(() => {
   clipboard = [];
   clipboardFails = false;
   honourAbort = true;
+  addTags = undefined;
+  closeDrawer = () => undefined;
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), {
     clipboard: {
       writeText: async (text: string) => {
@@ -256,6 +264,57 @@ describe("Reverse tags", () => {
     await act(async () => { buttonNamed("Copy kagamine rin (cosplay)")?.click(); await flush(); });
     expect(clipboard.at(-1)).toBe("kagamine rin \\(cosplay\\)");
     expect(status()).toBe("Copied kagamine rin (cosplay)");
+  });
+
+  it("Add to Prompt and Add to Negative send the shown tags, spelled as they are copied, through the context, say so in the status and keep the drawer open", async () => {
+    answers.push({ status: 200, body: ANALYSIS });
+    const sent = vi.fn();
+    const closed = vi.fn();
+    addTags = sent;
+    closeDrawer = closed;
+    await render();
+    await pick(image());
+    await settle();
+
+    const tags = ["hatsune miku", "kagamine rin \\(cosplay\\)", "long hair", "^_^", "smile"];
+    await act(async () => { buttonNamed("Add to Prompt")?.click(); await flush(); });
+    expect(sent).toHaveBeenLastCalledWith({ field: "prompt", tags });
+    expect(status()).toBe("Added the tags to Prompt");
+    await act(async () => { buttonNamed("Add to Negative")?.click(); await flush(); });
+    expect(sent).toHaveBeenLastCalledWith({ field: "negative", tags });
+    expect(status()).toBe("Added the tags to Negative prompt");
+    // The same Add again puts new text in the status, so a screen reader reads it again.
+    const said = drawer().querySelector('[role="status"] > *');
+    await act(async () => { buttonNamed("Add to Negative")?.click(); await flush(); });
+    expect(status()).toBe("Added the tags to Negative prompt");
+    expect(drawer().querySelector('[role="status"] > *')).not.toBe(said);
+    expect(sent).toHaveBeenCalledTimes(3);
+    // The result and the drawer stay, so the tags can also be copied.
+    expect(closed).not.toHaveBeenCalled();
+    expect(drawer().querySelector('[data-testid="reverse-tags-result"]')).not.toBeNull();
+    expect(clipboard).toEqual([]);
+  });
+
+  it("without a listener the Add buttons are not offered, and with no tag found they are disabled", async () => {
+    answers.push({ status: 200, body: ANALYSIS });
+    await render();
+    await pick(image());
+    await settle();
+    expect(buttonNamed("Copy tags")).toBeDefined();
+    expect(buttonNamed("Add to Prompt")).toBeUndefined();
+    expect(buttonNamed("Add to Negative")).toBeUndefined();
+
+    await act(async () => root?.unmount());
+    root = undefined;
+    container?.remove();
+    answers.push({ status: 200, body: { ...ANALYSIS, character: [], general: [] } });
+    addTags = vi.fn();
+    await render();
+    await pick(image());
+    await settle();
+    expect(buttonNamed("Add to Prompt")?.disabled).toBe(true);
+    expect(buttonNamed("Add to Negative")?.disabled).toBe(true);
+    expect(buttonNamed("Copy tags")?.disabled).toBe(true);
   });
 
   it("writes tags as this app's prompts do: spaces for underscores, kaomoji kept, parentheses escaped when copied", () => {
@@ -598,6 +657,7 @@ describe("Reverse tags", () => {
 
   it("is translated into Traditional Chinese while tags and the model name stay as written", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-Hant");
+    addTags = vi.fn();
     answers.push({ status: 200, body: ANALYSIS });
     answers.push({ status: 503, body: { detail: "tagger file my-tagger.onnx is missing", code: "tagger_unavailable" } });
     await render();
@@ -614,6 +674,10 @@ describe("Reverse tags", () => {
     expect(status()).toBe("找到 5 個標籤");
     await act(async () => { buttonNamed("複製標籤")?.click(); await flush(); });
     expect(status()).toBe("已複製標籤");
+    await act(async () => { buttonNamed("加到提示詞")?.click(); await flush(); });
+    expect(status()).toBe("已把標籤加到提示詞");
+    await act(async () => { buttonNamed("加到負面提示詞")?.click(); await flush(); });
+    expect(status()).toBe("已把標籤加到負面提示詞");
     const allowed = [MODEL, "hatsune miku", "kagamine rin (cosplay)", "long hair", "smile", "WD14", "api", "CPU"];
     expect(englishWords(drawer(), allowed)).toEqual([]);
     expect(namesNotStartingWithVisibleText(drawer())).toEqual([]);
