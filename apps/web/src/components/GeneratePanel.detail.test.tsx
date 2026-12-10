@@ -6,8 +6,11 @@ import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
+import { withQueue } from "./generatePanelTestKit";
 import { MAX_DETAIL_STEPS } from "./detail/DetailFields";
 import openapi from "../api/openapi.json";
+
+const PanelWithQueue = withQueue(GeneratePanel);
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
@@ -73,7 +76,7 @@ async function renderPanel(): Promise<HTMLDivElement> {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => { root?.render(<AppProviders><GeneratePanel /></AppProviders>); });
+  await act(async () => { root?.render(<AppProviders><PanelWithQueue /></AppProviders>); });
   await vi.waitFor(() => expect(container?.querySelector("#preset")).not.toBeNull());
   return container;
 }
@@ -200,7 +203,7 @@ describe("GeneratePanel Detail switch", () => {
         detail: { workflow: "detail-detailed", detector: "bbox/boxes.pt", denoise: 0.35, threshold: 0.3, crop_factor: 3, guide_size: 512 },
       },
     });
-    await act(async () => { root?.render(<AppProviders><GeneratePanel reuse={reused} /></AppProviders>); });
+    await act(async () => { root?.render(<AppProviders><PanelWithQueue reuse={reused} /></AppProviders>); });
     await vi.waitFor(() => expect(detailSwitch(container!)?.checked).toBe(true));
     expect(container.textContent).toContain("Denoise 0.35");
     expect(container.textContent).toContain("Threshold 0.30");
@@ -233,10 +236,10 @@ describe("GeneratePanel Detail switch", () => {
     document.body.append(container);
     root = createRoot(container);
     const detailJob = makeJob({ id: "viewer-detail", state: "succeeded", workflow: "detail-detailed" });
-    await act(async () => { root?.render(<AppProviders><GeneratePanel onJobSettled={onJobSettled} /></AppProviders>); });
+    await act(async () => { root?.render(<AppProviders><PanelWithQueue onJobSettled={onJobSettled} /></AppProviders>); });
     expect(onJobSettled).not.toHaveBeenCalled();
     await act(async () => {
-      root?.render(<AppProviders><GeneratePanel onJobSettled={onJobSettled} receivedJob={detailJob} /></AppProviders>);
+      root?.render(<AppProviders><PanelWithQueue onJobSettled={onJobSettled} receivedJob={detailJob} /></AppProviders>);
     });
     expect(onJobSettled).toHaveBeenCalledWith(detailJob);
   });
@@ -251,7 +254,7 @@ describe("GeneratePanel Detail switch", () => {
       return <AppProviders>
         <button data-testid="unmount-form" onClick={() => setMounted(false)}>Unmount</button>
         <button data-testid="remount-form" onClick={() => setMounted(true)}>Remount</button>
-        {mounted && <GeneratePanel receivedJob={receivedJob} onReceivedJobConsumed={() => setReceivedJob(null)} onJobSettled={onJobSettled} />}
+        {mounted && <PanelWithQueue receivedJob={receivedJob} onReceivedJobConsumed={() => setReceivedJob(null)} onJobSettled={onJobSettled} />}
       </AppProviders>;
     }
     container = document.createElement("div");
@@ -369,7 +372,7 @@ describe("GeneratePanel detail steps", () => {
         },
       },
     });
-    await act(async () => { root?.render(<AppProviders><GeneratePanel reuse={reused} /></AppProviders>); });
+    await act(async () => { root?.render(<AppProviders><PanelWithQueue reuse={reused} /></AppProviders>); });
     await vi.waitFor(() => expect(detailSwitch(container!)?.checked).toBe(true));
     expect(stepCards(container).map(card => card.querySelector("select")!.value)).toEqual(["segm/masks.pt", "bbox/boxes.pt"]);
     expect(stepCards(container)[1]!.textContent).toContain("Denoise 0.60");

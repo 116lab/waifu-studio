@@ -6,6 +6,9 @@ import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
+import { withQueue } from "./generatePanelTestKit";
+
+const PanelWithQueue = withQueue(GeneratePanel);
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
@@ -106,7 +109,7 @@ describe("job requests in each language", () => {
       document.body.append(container);
       root = createRoot(container);
       await act(async () => {
-        root?.render(<AppProviders><GeneratePanel /></AppProviders>);
+        root?.render(<AppProviders><PanelWithQueue /></AppProviders>);
         await flush();
       });
       const target = container;
@@ -164,7 +167,7 @@ describe("job requests in each language", () => {
       document.body.append(container);
       root = createRoot(container);
       await act(async () => {
-        root?.render(<AppProviders><GeneratePanel /></AppProviders>);
+        root?.render(<AppProviders><PanelWithQueue /></AppProviders>);
         await flush();
       });
       const target = container;

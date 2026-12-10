@@ -1,4 +1,4 @@
-import { act, useContext, useEffect } from "react";
+import { act, useMemo, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../api/client";
@@ -6,7 +6,7 @@ import { LOCALE_STORAGE_KEY } from "../i18n";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
 import { CreateRequestsContext } from "./jobs/CreateRequestsContext";
-import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
+import { QueueReportContext } from "./queue/QueueContext";
 import Layout from "./shell/Layout";
 import { queueReport } from "./queueReportTestKit";
 
@@ -39,14 +39,10 @@ const FULL = job("full", "queued", {
   },
 });
 
-/** Stands in for GeneratePanel: reports the queue it is given through the context the bar reads. */
-function Reporter({ jobs }: { jobs: Job[] }) {
-  const report = useContext(GenerationQueueReportContext);
-  useEffect(() => {
-    report?.(queueReport(jobs));
-    return () => report?.(null);
-  }, [report, jobs]);
-  return null;
+/** Stands in for the queue's provider: gives the context the bar reads the queue it is given. */
+function Reporter({ jobs, children }: { jobs: Job[]; children: ReactNode }) {
+  const report = useMemo(() => queueReport(jobs), [jobs]);
+  return <QueueReportContext.Provider value={report}>{children}</QueueReportContext.Provider>;
 }
 
 const onReuse = vi.fn<(job: Job) => void>();
@@ -64,7 +60,7 @@ async function render(jobs: Job[]): Promise<void> {
     root = createRoot(container);
   }
   await act(async () => {
-    root!.render(<AppProviders><CreateRequestsContext.Provider value={{ onReuse }}><Layout gallery={<div />}><Reporter jobs={jobs} /></Layout></CreateRequestsContext.Provider></AppProviders>);
+    root!.render(<AppProviders><CreateRequestsContext.Provider value={{ onReuse }}><Reporter jobs={jobs}><Layout gallery={<div />} /></Reporter></CreateRequestsContext.Provider></AppProviders>);
   });
 }
 

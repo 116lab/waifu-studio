@@ -6,7 +6,11 @@ import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
+import { withQueue } from "./generatePanelTestKit";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
+
+const PanelWithQueue = withQueue(GeneratePanel);
+type PanelWithQueueProps = ComponentProps<typeof PanelWithQueue>;
 
 vi.mock("../api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/client")>()),
@@ -82,12 +86,12 @@ async function flush(): Promise<void> {
   for (let index = 0; index < 20; index++) await Promise.resolve();
 }
 
-async function renderPanel(props: ComponentProps<typeof GeneratePanel> = {}): Promise<HTMLDivElement> {
+async function renderPanel(props: PanelWithQueueProps = {}): Promise<HTMLDivElement> {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root?.render(<AppProviders><LocaleSwitch /><GeneratePanel {...props} /></AppProviders>);
+    root?.render(<AppProviders><LocaleSwitch /><PanelWithQueue {...props} /></AppProviders>);
     await flush();
   });
   return container;

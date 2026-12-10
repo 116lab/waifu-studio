@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, deleteJob, createJob, getJob, getPresets, listJobs, type Job, type Preset } from "../api/client";
 import { makeJob } from "../test-factories";
 import GeneratePanel from "./GeneratePanel";
+import { InlineQueue } from "./queue/InlineQueue";
+import { QueueProvider } from "./queue/QueueProvider";
 import Layout from "./shell/Layout";
 import { openCreatePanel } from "./createPanelTestKit";
 import { appendLog, EMPTY_LOG, type JobLog } from "./jobs/jobLog";
@@ -65,7 +67,9 @@ let deletedLog: JobLog<string> = EMPTY_LOG;
 async function render(deletedJobId?: string, onJobDeleted?: (id: string) => void) {
   if (deletedJobId !== undefined) deletedLog = appendLog(deletedLog, [deletedJobId]);
   await act(async () => {
-    root.render(<AppProviders><GeneratePanel onJobDeleted={onJobDeleted} onJobSettled={settled} deletedJobIds={deletedLog} /></AppProviders>);
+    root.render(<AppProviders>
+      <QueueProvider onJobDeleted={onJobDeleted} onJobSettled={settled} deletedJobIds={deletedLog}><GeneratePanel /><InlineQueue /></QueueProvider>
+    </AppProviders>);
   });
 }
 async function submit() {
@@ -517,9 +521,9 @@ describe("Generation queue", () => {
 async function renderPopover(onJobDeleted?: (id: string) => void) {
   openCreatePanel();
   await act(async () => {
-    root.render(<AppProviders><Layout gallery={<div data-testid="gallery" />}>
-      <GeneratePanel onJobDeleted={onJobDeleted} onJobSettled={settled} />
-    </Layout></AppProviders>);
+    root.render(<AppProviders><QueueProvider onJobDeleted={onJobDeleted} onJobSettled={settled}>
+      <Layout gallery={<div data-testid="gallery" />}><GeneratePanel /></Layout>
+    </QueueProvider></AppProviders>);
   });
   await act(async () => { await Promise.resolve(); });
   await act(async () => badge().click());
@@ -580,9 +584,9 @@ function pollStates(states: Map<string, Job>) {
 async function renderLayout() {
   openCreatePanel();
   await act(async () => {
-    root.render(<AppProviders><Layout gallery={<div data-testid="gallery" />}>
-      <GeneratePanel onJobSettled={settled} />
-    </Layout></AppProviders>);
+    root.render(<AppProviders><QueueProvider onJobSettled={settled}>
+      <Layout gallery={<div data-testid="gallery" />}><GeneratePanel /></Layout>
+    </QueueProvider></AppProviders>);
   });
   await act(async () => { await Promise.resolve(); });
 }

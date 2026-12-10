@@ -65,7 +65,7 @@ import {
   type SourceImageValue,
 } from "./generate/SourceImageField";
 import { formatNotice, useI18n, type MessageKey, type Notice } from "../i18n";
-import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
+import { useQueueHost, type QueueHost } from "./queue/QueueContext";
 import { errorMessages } from "./requestError";
 import {
   CreateDrawerContext,
@@ -74,8 +74,6 @@ import {
 } from "./CreateDrawerContext";
 import { RetouchBlock } from "./retouch/RetouchBlock";
 import { useRetouchState } from "./retouch/useRetouchState";
-import type { FiledImage } from "./jobs/FiledImage";
-import { useLogReader, type JobLog } from "./jobs/jobLog";
 import {
   defaultDetailValue, detailBlockedReason, type DetailValue,
 } from "./detail/DetailFields";
@@ -96,9 +94,6 @@ import {
 import { readContentLevel } from "./generate/contentLevel";
 import { useLatestState } from "./generate/useLatestState";
 import { useCharacterCast } from "./generate/useCharacterCast";
-import { useActiveJobs } from "./queue/useActiveJobs";
-import { useQueueCancel } from "./queue/useQueueCancel";
-import { InlineQueue, QueueCancelDialogs } from "./queue/QueueCancelDialogs";
 import { RepeatSubmitDialog } from "./generate/RepeatSubmitDialog";
 import { inputText } from "./jobs/inputText";
 import {
@@ -117,6 +112,8 @@ const RETOUCH_LOADING_NOTICE: MessageKey = "generate.notice.retouchLoading";
 const DISABLED_RETOUCH_PRESET_NOTICE: MessageKey = "generate.notice.disabledRetouch";
 /** The strength a Generate variations press sets when the job had none. */
 const VARIATIONS_STRENGTH = "0.25";
+/** A form without a queue provider: it follows no job and holds none. */
+const NO_QUEUE_HOST: QueueHost = { receiveJob: () => undefined, activeJobsRef: { current: new Map() }, headingRef: { current: null } };
 /** The images a Generate variations press asks for. */
 const VARIATIONS_IMAGES = "4";
 const PRESET_CHANGE_NOTICES = new Set<MessageKey>([
@@ -127,11 +124,6 @@ const PRESET_CHANGE_NOTICES = new Set<MessageKey>([
 ]);
 
 type GeneratePanelProps = {
-  /** Jobs the gallery has trashed or deleted, as a log so that none reported together is missed. */
-  deletedJobIds?: JobLog<string>;
-  onJobDeleted?: (id: string) => void;
-  onJobSettled?: (job: Job) => void;
-  onImageFiled?: (image: FiledImage) => void;
   reuse?: Job | null;
   onReuseConsumed?: (consumed: Job) => void;
   /** A job to regenerate: its settings restored as Reuse settings does, with a random seed, and submitted. */
@@ -154,10 +146,6 @@ type GeneratePanelProps = {
 };
 
 export default function GeneratePanel({
-  deletedJobIds,
-  onJobSettled,
-  onJobDeleted,
-  onImageFiled,
   reuse = null,
   onReuseConsumed,
   regenerate = null,
@@ -174,7 +162,8 @@ export default function GeneratePanel({
   onRetouchOffered,
 }: GeneratePanelProps) {
   const { t } = useI18n();
-  const reportQueue = useContext(GenerationQueueReportContext);
+  const queueHost = useQueueHost() ?? NO_QUEUE_HOST;
+  const { receiveJob, activeJobsRef } = queueHost;
   const closeCreateDrawer = useContext(CreateDrawerContext);
   const restoreCreateSubmitFocus = useContext(RestoreCreateSubmitFocusContext);
   const openCreateDrawer = useContext(OpenCreateDrawerContext);
@@ -191,30 +180,15 @@ export default function GeneratePanel({
     repeatSubmitRef.current = next;
     setRepeatSubmitState(next);
   };
+  // Whether the form is mounted, which its submit and its reuse restore read after an await.
   const mountedRef = useRef(false);
   const [errors, setErrors] = useState<Notice[]>([]);
-  const { activeJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
-    mountedRef, onJobSettled, onJobDeleted, onImageFiled,
-  });
-  const sortedActiveJobs = useMemo(() => [...activeJobs].sort((a, b) => a.created_at.localeCompare(b.created_at)), [activeJobs]);
-  const {
-    cancelId, setCancelId, cancelling, selectedQueueIds, setSelectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures,
-    setBatchNotice, batchOpenerRef, batchFallbackRef, batchFocusPending, queueHeadingRef, queueReport,
-    forgetDeletedJob, cancelGeneration, closeBatchCancel, cancelBatch,
-  } = useQueueCancel({
-    mountedRef, jobs: sortedActiveJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob,
-  });
 
   useLayoutEffect(() => {
     if (submitting || restoreGenerateFocusAfterPost === null) return;
     restoreCreateSubmitFocus(submitButtonRef.current, restoreGenerateFocusAfterPost);
     setRestoreGenerateFocusAfterPost(null);
   }, [submitting, restoreGenerateFocusAfterPost, restoreCreateSubmitFocus]);
-  useEffect(() => {
-    reportQueue?.(queueReport);
-    // queueReport is rebuilt every render; these are what change it.
-  }, [reportQueue, activeJobs, selectedQueueIds, batchCancelIds, batchRunning, batchNotice, cancelFailures, readFailure]);
-  useEffect(() => () => reportQueue?.(null), [reportQueue]);
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const characterDrawer = useLazyDrawer();
   const [negativeOpen, setNegativeOpen] = useState(false);
@@ -510,36 +484,11 @@ export default function GeneratePanel({
     ]),
   ]);
 
-  useLogReader(deletedJobIds, (ids) => {
-    for (const id of ids) {
-      deletedIds.current.add(id);
-      activeJobsRef.current.delete(id);
-    }
-    setActiveJobs([...activeJobsRef.current.values()]);
-  });
-
-  // Focus goes back to the control that opened the confirmation, or, once that has left with the
-  // jobs it named, to the heading of the queue that opened it: the inline queue's or the popover's.
+  // Set before the one-shot intake effects below run, which read it through the reuse restore and the submit.
   useEffect(() => {
-    if (batchCancelIds !== null || !batchFocusPending.current) return;
-    batchFocusPending.current = false;
-    const opener = batchOpenerRef.current;
-    batchOpenerRef.current = null;
-    const target = [opener, ...batchFallbackRef.current()]
-      .find((element) => element?.isConnected && !(element instanceof HTMLButtonElement && element.disabled));
-    target?.focus();
-  }, [batchCancelIds]);
-
-  // A selection holds only jobs still queued: one that starts running, settles or is deleted leaves it.
-  useEffect(() => {
-    setSelectedQueueIds((previous) => {
-      const next = new Set([...previous].filter((id) => activeJobsRef.current.get(id)?.state === "queued"));
-      return next.size === previous.size ? previous : next;
-    });
-    if (activeJobs.length === 0) setBatchNotice(null);
-  }, [activeJobs]);
-
-  useEffect(() => startPolling(forgetDeletedJob), []);
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   useEffect(() => {
     if (reuse === null) {
@@ -1129,15 +1078,6 @@ export default function GeneratePanel({
         tagPackWarning={tagPackWarning}
       />
 
-      {/* Without the layout's top bar, as the standalone panel, the queue shows inline; with it, the
-          badge's popover shows the queue and the gallery column holds none. */}
-      {reportQueue === null && <InlineQueue queue={queueReport} headingRef={queueHeadingRef} />}
-
-      <QueueCancelDialogs
-        cancelId={cancelId} setCancelId={setCancelId} cancelling={cancelling} cancelGeneration={cancelGeneration}
-        batchCancelIds={batchCancelIds} batchRunning={batchRunning} closeBatchCancel={closeBatchCancel}
-        cancelBatch={cancelBatch}
-      />
       <RepeatSubmitDialog opened={repeatSubmit !== null} onCancel={cancelRepeatSubmit} onConfirm={confirmRepeatSubmit} />
     </Stack>
   );
