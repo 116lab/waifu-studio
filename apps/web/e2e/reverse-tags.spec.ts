@@ -129,6 +129,40 @@ for (const setup of setups) {
       await expect(drawer).toBeHidden();
     });
 
+    test("Add to Prompt puts the tags in the form's Prompt and Add to Negative in its Negative prompt, and the tool stays open", async ({ page }) => {
+      const drawer = await openTool(page, setup.touch);
+      await choose(page, drawer, setup.touch);
+      release();
+      await expect(drawer.getByTestId("reverse-tags-result")).toBeVisible();
+
+      const addToPrompt = drawer.getByRole("button", { name: "Add to Prompt" });
+      const addToNegative = drawer.getByRole("button", { name: "Add to Negative" });
+      await press(addToPrompt, setup.touch);
+      await expect(drawer.getByRole("status")).toHaveText("Added the tags to Prompt");
+      await press(addToNegative, setup.touch);
+      await expect(drawer.getByRole("status")).toHaveText("Added the tags to Negative prompt");
+      // The tool is neither closed nor covered, so its result stays to be copied as well.
+      await expect(drawer).toBeVisible();
+      await expect(drawer.getByTestId("reverse-tags-result")).toBeVisible();
+      expect(await overflow(drawer)).toEqual([]);
+      for (const button of [addToPrompt, addToNegative]) {
+        const box = await button.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(36);
+      }
+
+      await press(drawer.getByRole("button", { name: "Close" }), setup.touch);
+      await expect(drawer).toBeHidden();
+      // From 64em the panel is open by the fixture; below it the Create button opens the drawer that holds the same form.
+      if (setup.touch) await press(page.getByTestId("open-create-drawer"), setup.touch);
+      const prompt = page.locator("#prompt");
+      await expect(prompt).toBeVisible();
+      const typed = await prompt.inputValue();
+      expect(typed.endsWith(COPIED), typed).toBe(true);
+      const negativeBlock = page.getByTestId("toggle-negative-block");
+      await expect(negativeBlock).toHaveAttribute("aria-expanded", "true");
+      expect(await page.locator("#negative-prompt").inputValue()).toBe(COPIED);
+    });
+
     test("without a tagger the tool says where to add one, inside the drawer", async ({ page }) => {
       answer = { status: 503, body: { detail: "no tagger model is locked", code: "tagger_unavailable" } };
       release();

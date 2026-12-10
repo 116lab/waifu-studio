@@ -136,6 +136,7 @@ subject: apps/web/e2e/reverse-tags.spec.ts
   - vitest: `apps/web/src/components/ReverseTagsDrawer.test.tsx > Reverse tags > without a listener the Add buttons are not offered, and with no tag found they are disabled`
   - vitest: `apps/web/src/components/GeneratePanel.test.tsx > GeneratePanel > a tag list added from Reverse tags is appended to Prompt once without duplicates, a second list appends to Negative prompt and opens its block, and each request is consumed`
   - vitest: `apps/web/src/components/CreateSheet.test.tsx > Create panel > an Add tags request fills the prompt without opening the drawer below 64em or the panel from it`
+  - vitest: `apps/web/src/App.test.tsx > App > Add to Prompt in the Reverse tags drawer appends the tags to the form's Prompt through the context, and the drawer stays open`
 - The drawer's strings come from the en and zh-Hant catalogs, in Taiwan usage with the catalog's terms (內容分級, 複製, 關閉, api 服務); the questionable rating reads 「尺度較大」, and tags, the model file name, WD14, README and the section's English name stay as written.
   This is a coordinator call, not an owner decision.
   The catalog's existing words keep the tool consistent with the screens the user already knows; 「可疑」 would read as suspicious rather than as a borderline rating; and the README section is found by its English heading, so the message keeps it.
