@@ -136,9 +136,6 @@ type GeneratePanelProps = {
   onUseSourceConsumed?: (consumed: ImageSourceReference) => void;
   retouchFromViewer?: ImageSourceReference | null;
   onRetouchFromViewerConsumed?: (consumed: ImageSourceReference) => void;
-  /** A job created elsewhere, as by the viewer's Detail form, which the queue then follows. */
-  receivedJob?: Job | null;
-  onReceivedJobConsumed?: (consumed: Job) => void;
   /** The presets each time they are read, for the other parts of the page that need them. */
   onPresetsLoaded?: (presets: Preset[]) => void;
   /** Whether the selected preset has a retouch workflow, for the viewer's Retouch; true until that is known. */
@@ -156,8 +153,6 @@ export default function GeneratePanel({
   onUseSourceConsumed,
   retouchFromViewer = null,
   onRetouchFromViewerConsumed,
-  receivedJob = null,
-  onReceivedJobConsumed,
   onPresetsLoaded,
   onRetouchOffered,
 }: GeneratePanelProps) {
@@ -660,12 +655,6 @@ export default function GeneratePanel({
   useEffect(() => {
     if (source !== null) setImageInputOpen(true);
   }, [source]);
-
-  useEffect(() => {
-    if (receivedJob === null) return;
-    receiveJob(receivedJob);
-    onReceivedJobConsumed?.(receivedJob);
-  }, [receivedJob, onReceivedJobConsumed]);
 
   useEffect(() => {
     presetsLoadedCallback.current?.(presets);

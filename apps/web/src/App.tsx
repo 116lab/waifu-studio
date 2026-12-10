@@ -76,6 +76,8 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
           onJobSettled={onJobSettled}
           onImageFiled={(image) => setFiledImages(log => appendLog(log, [image]))}
           deletedJobIds={deletedJobIds}
+          receivedJob={detailJob}
+          onReceivedJobConsumed={consumeDetailJob}
         >
           <Layout
             failureNotice={failureNotice}
@@ -105,8 +107,6 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
               onUseSourceConsumed={consumeSource}
               retouchFromViewer={retouchSelection}
               onRetouchFromViewerConsumed={consumeRetouch}
-              receivedJob={detailJob}
-              onReceivedJobConsumed={consumeDetailJob}
               onPresetsLoaded={setPresets}
               onRetouchOffered={setRetouchOffered}
             />

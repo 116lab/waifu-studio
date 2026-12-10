@@ -14,6 +14,9 @@ type QueueProviderProps = {
   onImageFiled?: (image: FiledImage) => void;
   /** Jobs the gallery has trashed or deleted, as a log so that none reported together is missed. */
   deletedJobIds?: JobLog<string>;
+  /** A job created elsewhere, as by the viewer's Detail form, which the queue then follows. */
+  receivedJob?: Job | null;
+  onReceivedJobConsumed?: (consumed: Job) => void;
 };
 
 /**
@@ -21,7 +24,7 @@ type QueueProviderProps = {
  * and the cancel flows with their confirmations. It gives what the queue shows to `QueueReportContext`, and
  * what the Create form asks of it to `QueueHostContext`, whose value never changes.
  */
-export function QueueProvider({ children, onJobSettled, onJobDeleted, onImageFiled, deletedJobIds }: QueueProviderProps) {
+export function QueueProvider({ children, onJobSettled, onJobDeleted, onImageFiled, deletedJobIds, receivedJob = null, onReceivedJobConsumed }: QueueProviderProps) {
   const mountedRef = useRef(false);
   const { activeJobs, readFailure, setActiveJobs, activeJobsRef, deletedIds, deletedCallback, receiveJob, startPolling } = useActiveJobs({
     mountedRef, onJobSettled, onJobDeleted, onImageFiled,
@@ -76,6 +79,12 @@ export function QueueProvider({ children, onJobSettled, onJobDeleted, onImageFil
   }, [activeJobs]);
 
   useEffect(() => startPolling(forgetDeletedJob), []);
+
+  useEffect(() => {
+    if (receivedJob === null) return;
+    receiveJob(receivedJob);
+    onReceivedJobConsumed?.(receivedJob);
+  }, [receivedJob, onReceivedJobConsumed]);
 
   return (
     <QueueReportContext.Provider value={report}>
