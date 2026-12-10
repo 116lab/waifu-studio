@@ -5,7 +5,7 @@ import type { FiledImage } from "./components/jobs/FiledImage";
 import GalleryArea from "./components/gallery/GalleryArea";
 import Layout from "./components/shell/Layout";
 import { RetouchOfferedContext } from "./components/CreateDrawerContext";
-import { CreateRequestsContext, type CreateRequests } from "./components/jobs/CreateRequestsContext";
+import { CreateRequestsContext, type CreateRequests, type TagsToAdd } from "./components/jobs/CreateRequestsContext";
 import { appendLog, EMPTY_LOG, type JobLog } from "./components/jobs/jobLog";
 import type { ImageSourceReference } from "./components/generate/SourceImageField";
 
@@ -28,6 +28,7 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
   const [variationsJob, setVariationsJob] = useState<Job | null>(null);
   const [sourceSelection, setSourceSelection] = useState<ImageSourceReference | null>(null);
   const [retouchSelection, setRetouchSelection] = useState<ImageSourceReference | null>(null);
+  const [addTags, setAddTags] = useState<TagsToAdd | null>(null);
   // The presets as the panel last read them, and the newest job the viewer's Detail form created.
   const [presets, setPresets] = useState<Preset[] | null>(null);
   const [detailJob, setDetailJob] = useState<Job | null>(null);
@@ -41,6 +42,7 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
   const consumeSource = useCallback((consumed: ImageSourceReference) => clearConsumedRequest(setSourceSelection, consumed), []);
   const consumeRetouch = useCallback((consumed: ImageSourceReference) => clearConsumedRequest(setRetouchSelection, consumed), []);
   const consumeDetailJob = useCallback((consumed: Job) => clearConsumedRequest(setDetailJob, consumed), []);
+  const consumeAddTags = useCallback((consumed: TagsToAdd) => clearConsumedRequest(setAddTags, consumed), []);
   const onJobSettled = useCallback((job: Job) => {
     setSettledJobs(log => appendLog(log, [job]));
     if (job.state !== "failed" && job.state !== "lost") return;
@@ -59,6 +61,8 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
     onUseSource: setSourceSelection,
     onRetouch: setRetouchSelection,
     onDetailCreated: setDetailJob,
+    // A new object each time, so adding the same tags twice is two requests.
+    onAddTags: (request) => setAddTags({ ...request }),
   }), [reuseSettings]);
   const onViewFailure = useCallback((job: Job) => setFailureJobToView(job), []);
   const onFailureJobViewed = useCallback(() => setFailureJobToView(null), []);
@@ -102,6 +106,8 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
             onUseSourceConsumed={consumeSource}
             retouchFromViewer={retouchSelection}
             onRetouchFromViewerConsumed={consumeRetouch}
+            addTags={addTags}
+            onAddTagsConsumed={consumeAddTags}
             receivedJob={detailJob}
             onReceivedJobConsumed={consumeDetailJob}
             onPresetsLoaded={setPresets}

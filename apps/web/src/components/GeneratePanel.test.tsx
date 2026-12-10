@@ -6400,4 +6400,35 @@ describe("GeneratePanel structured settings", () => {
     expect(request.inputs?.["prompt"]).toBe("typed prompt, base style");
     expect(request.inputs?.["negative_prompt"]).toBe("typed negative, base negative");
   });
+
+  it("a tag list added from Reverse tags is appended to Prompt once without duplicates, a second list appends to Negative prompt and opens its block, and each request is consumed", async () => {
+    setupPresets([{ ...basePreset, default: true }]);
+    const consumed = vi.fn();
+    const target = await renderPanel();
+    const prompt = () => target.querySelector<HTMLTextAreaElement>("#prompt")!;
+    const negative = () => target.querySelector<HTMLTextAreaElement>("#negative-prompt")!;
+    const negativeToggle = () => target.querySelector<HTMLButtonElement>('[data-testid="toggle-negative-block"]')!;
+    await act(async () => { enterValue(prompt(), "1girl, long hair"); });
+    expect(negativeToggle().getAttribute("aria-expanded")).toBe("false");
+
+    const first = { field: "prompt" as const, tags: ["Long hair", "smile", "saber \\(fate\\)"] };
+    await rerenderPanel({ addTags: first, onAddTagsConsumed: consumed });
+    expect(prompt().value).toBe("1girl, long hair, smile, saber \\(fate\\)");
+    expect(consumed).toHaveBeenLastCalledWith(first);
+    expect(negative().value).toBe("");
+
+    // The same tags again are another request and add nothing, the parenthesised tag included.
+    const again = { ...first };
+    await rerenderPanel({ addTags: again, onAddTagsConsumed: consumed });
+    expect(prompt().value).toBe("1girl, long hair, smile, saber \\(fate\\)");
+    expect(consumed).toHaveBeenLastCalledWith(again);
+
+    const toNegative = { field: "negative" as const, tags: ["blurry", "bad hands"] };
+    await rerenderPanel({ addTags: toNegative, onAddTagsConsumed: consumed });
+    expect(negative().value).toBe("blurry, bad hands");
+    expect(negativeToggle().getAttribute("aria-expanded")).toBe("true");
+    expect(prompt().value).toBe("1girl, long hair, smile, saber \\(fate\\)");
+    expect(consumed).toHaveBeenCalledTimes(3);
+    expect(consumed).toHaveBeenLastCalledWith(toNegative);
+  });
 });

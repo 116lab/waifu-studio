@@ -8,6 +8,8 @@ import { makeJob, makeJobImage } from "../test-factories";
 import { AppProviders } from "../theme";
 import { CREATE_OPEN_KEY, LEGACY_CREATE_PINNED_KEY, readCreateOpen } from "./shell/createPanelOpen";
 import { OpenCreateDrawerContext } from "./CreateDrawerContext";
+import GeneratePanel from "./GeneratePanel";
+import type { TagsToAdd } from "./jobs/CreateRequestsContext";
 import Layout from "./shell/Layout";
 import layoutCss from "./shell/layout.css?raw";
 
@@ -499,6 +501,37 @@ describe("Create panel", () => {
     // Asked for below 64em, the drawer opens.
     await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="asker"]')!.click());
     expect(document.querySelector('[data-testid="open-create-drawer"]')!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("an Add tags request fills the prompt without opening the drawer below 64em or the panel from it", async () => {
+    function Host() {
+      const [request, setRequest] = useState<TagsToAdd | null>(null);
+      return (
+        <Layout gallery={<button type="button" data-testid="add-tags" onClick={() => setRequest({ field: "prompt", tags: ["smile"] })}>add</button>}>
+          <GeneratePanel addTags={request} onAddTagsConsumed={(consumed) => clearConsumedRequest(setRequest, consumed)} />
+        </Layout>
+      );
+    }
+    for (const tier of ["phone", "tablet", "panel"] as const) {
+      useWidth(tier);
+      stubApi([], []);
+      window.localStorage.setItem(CREATE_OPEN_KEY, "false");
+      container = document.createElement("div");
+      document.body.append(container);
+      root = createRoot(container);
+      await act(async () => root!.render(<AppProviders><Host /></AppProviders>));
+      await flush();
+      const before = prompt().value;
+      await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="add-tags"]')!.click());
+      await flush();
+      expect(prompt().value).toBe(`${before}, smile`);
+      if (tier === "panel") expect(panelIsOpen()).toBe(false);
+      else expect(document.querySelector('[data-testid="open-create-drawer"]')!.getAttribute("aria-expanded")).toBe("false");
+      await act(async () => root!.unmount());
+      container.remove();
+      root = undefined;
+      window.localStorage.clear();
+    }
   });
 
   it("keeps the remembered state across a narrow window: widening again finds the panel as it was left", async () => {

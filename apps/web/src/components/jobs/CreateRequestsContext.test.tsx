@@ -43,7 +43,7 @@ describe("CreateRequestsContext", () => {
 
   it("gives the provider's requests, and a request an override names wins over the one the provider holds, key by key", async () => {
     const provided: Required<CreateRequests> = {
-      onReuse: vi.fn(), onRegenerate: vi.fn(), onGenerateVariations: vi.fn(), onUseSource: vi.fn(), onRetouch: vi.fn(), onDetailCreated: vi.fn(),
+      onReuse: vi.fn(), onRegenerate: vi.fn(), onGenerateVariations: vi.fn(), onUseSource: vi.fn(), onRetouch: vi.fn(), onDetailCreated: vi.fn(), onAddTags: vi.fn(),
     };
     const overriding = vi.fn();
     let requests: CreateRequests | undefined;
@@ -54,6 +54,7 @@ describe("CreateRequestsContext", () => {
     expect(requests!.onUseSource).toBe(provided.onUseSource);
     expect(requests!.onRetouch).toBe(provided.onRetouch);
     expect(requests!.onDetailCreated).toBe(provided.onDetailCreated);
+    expect(requests!.onAddTags).toBe(provided.onAddTags);
   });
 
   it("is one object for as long as neither the provider nor the overrides change", async () => {
