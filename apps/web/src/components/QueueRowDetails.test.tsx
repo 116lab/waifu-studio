@@ -5,6 +5,7 @@ import type { Job } from "../api/client";
 import { LOCALE_STORAGE_KEY } from "../i18n";
 import { makeJob } from "../test-factories";
 import { AppProviders } from "../theme";
+import { CreateRequestsContext } from "./jobs/CreateRequestsContext";
 import { GenerationQueueReportContext } from "./queue/GenerationQueueContext";
 import Layout from "./Layout";
 import { queueReport } from "./queueReportTestKit";
@@ -63,7 +64,7 @@ async function render(jobs: Job[]): Promise<void> {
     root = createRoot(container);
   }
   await act(async () => {
-    root!.render(<AppProviders><Layout gallery={<div />} onReuse={onReuse}><Reporter jobs={jobs} /></Layout></AppProviders>);
+    root!.render(<AppProviders><CreateRequestsContext.Provider value={{ onReuse }}><Layout gallery={<div />}><Reporter jobs={jobs} /></Layout></CreateRequestsContext.Provider></AppProviders>);
   });
 }
 

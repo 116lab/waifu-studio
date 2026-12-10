@@ -74,7 +74,6 @@ export default function App({ initialView }: { initialView?: "favorites" | "all"
           failureNotice={failureNotice}
           onDismissFailureNotice={dismissFailureNotice}
           onViewFailure={onViewFailure}
-          onReuse={reuseSettings}
           gallery={
             <GalleryArea
               settledJobs={settledJobs}

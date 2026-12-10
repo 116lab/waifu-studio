@@ -155,6 +155,7 @@ export default function GalleryImageViewer({
   }, [detailImage]);
   // Below 48em the details are a bottom sheet that starts collapsed, so the image comes first.
   const isPhone = useMediaQuery("(max-width: 47.999em)", undefined, { getInitialValueInEffect: false });
+  const hasTouch = useMediaQuery("(hover: none), (pointer: coarse)", undefined, { getInitialValueInEffect: false });
   const {
     infoOpen, setInfoOpen, sheetHeight, sheetRef, suppressSheetClick, sheetHandle, setSheetHandle,
     onSheetPointerDown, onSheetPointerMove, onSheetPointerEnd,
@@ -526,7 +527,8 @@ export default function GalleryImageViewer({
       if (act === null) return;
       event.preventDefault();
       act();
-    } else if (event.key.toLowerCase() === "i") {
+    } else if (plain && !event.repeat && event.key.toLowerCase() === "i") {
+      // Never with Ctrl, ⌘ or Alt (Ctrl+I is the browser's), and a held key toggles once, not on and off.
       event.preventDefault();
       // The toggle takes away what has focus when it is in the sheet: the strip's icons as the details expand, the details'
       // own controls as they collapse. The handle stays, so focus goes there and the viewer's keys keep working.
@@ -655,7 +657,7 @@ export default function GalleryImageViewer({
     { id: "close", keys: [t("viewer.key.escape")], action: t("common.close") },
     ...entries.length > 1 ? [{ id: "previous", keys: ["←"], action: t("viewer.previous") }, { id: "next", keys: ["→"], action: t("viewer.next") }] : [],
     ...imageShown ? [
-      { id: "zoomIn", keys: ["+"], action: t("viewer.shortcuts.zoomIn") },
+      { id: "zoomIn", keys: ["+", "="], action: t("viewer.shortcuts.zoomIn") },
       { id: "zoomOut", keys: ["-"], action: t("viewer.shortcuts.zoomOut") },
       { id: "fit", keys: ["0"], action: t("viewer.fit") },
       { id: "pan", keys: ["← ↑ → ↓"], action: t("viewer.shortcuts.pan") },
@@ -756,6 +758,7 @@ export default function GalleryImageViewer({
             <dd>{row.action}</dd>
           </div>)}
         </dl>
+        {hasTouch && <Text size="sm" mt="sm" className="gallery-viewer__gestures">{t("viewer.shortcuts.gestures")}</Text>}
       </Modal>
     </Stack>
   </Modal>;

@@ -15,6 +15,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: tr
 
 // The vitest run fixes the time zone to Asia/Taipei; noon there on 6 November.
 const NOW = "2026-11-06T12:00:00+08:00";
+// The Select button's title keeps its keys in Latin letters, as Taiwanese keyboards print them.
+const KEYCAPS = ["Shift", "Ctrl", "Esc"];
 const ALBUMS: Album[] = [{ id: "a1", name: "Keep", created_at: "2026-01-01", updated_at: "2026-01-01", item_count: 2, cover: null }];
 
 function job(id: string, imageCount: number, overrides: Partial<Job> = {}): Job {
@@ -1353,9 +1355,9 @@ describe("Gallery home", () => {
     expect(container!.querySelector('.gallery-grid[aria-label="最近的圖片"]')).not.toBeNull();
     expect(heartButton("image:r00:0")!.getAttribute("aria-label")).toBe("將工作 r00 的第 1 張圖片加入收藏");
     expect(button("載入更多")).not.toBeNull();
-    expect(englishWords(container!, ["r00", "px"])).toEqual([]);
+    expect(englishWords(container!, ["r00", "px", ...KEYCAPS])).toEqual([]);
     await openTrash();
     expect(button("回到收藏")).not.toBeNull();
-    expect(englishWords(container!, ["t1", "t2", "t3", "px"])).toEqual([]);
+    expect(englishWords(container!, ["t1", "t2", "t3", "px", ...KEYCAPS])).toEqual([]);
   });
 });
