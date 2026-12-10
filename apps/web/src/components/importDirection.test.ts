@@ -6,8 +6,10 @@ const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts
 // Every module a file names: `from "x"`, a side-effect `import "x"`, a dynamic `import("x")` and `require("x")`.
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']/g;
 
-// A statement that only names types, `import type {…} from "x"` and `export type {…} from "x"`: erased at build, so it is no runtime edge.
-const TYPE_STATEMENT = /\b(?:import|export)\s+type\b[^;"']*?\bfrom\s*["']([^"']+)["']/g;
+// A statement that only names types, `import type {…} from "x"`, `import type X from "x"`, `import type * as X from "x"`,
+// `export type {…} from "x"` and `export type * from "x"`: erased at build, so it is no runtime edge. The clause is matched by
+// its own shape, so a type declaration before a value import cannot run on into it.
+const TYPE_STATEMENT = /\b(?:import|export)\s+type\s+(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?|[\w$]+)\s+from\s*["']([^"']+)["']/g;
 
 /** A glob key, which is relative to this folder, as a path from src: `components/jobs/jobRecipe.ts`, `App.tsx`. */
 function fromSrc(key: string): string {
@@ -96,6 +98,10 @@ describe("import direction", () => {
     const text = 'import type { A,\n  B } from "../gallery/useGalleryFilters";\nimport { c } from "../jobs/jobRecipe";\nexport type { D } from "../viewer/x";';
     expect(edges("tools/a.ts", text, TYPE_STATEMENT)).toEqual([["tools/a.ts", "gallery/useGalleryFilters"], ["tools/a.ts", "viewer/x"]]);
     expect(edges("tools/a.ts", text.replace(TYPE_STATEMENT, ""), SPECIFIER)).toEqual([["tools/a.ts", "jobs/jobRecipe"]]);
+    // A type declaration whose members end in commas does not run on into the next statement: the value import after it stays a value edge.
+    const declared = 'export type Q = {\n  a: number,\n}\nimport { x } from "../gallery/galleryKeys";\nimport type R from "../viewer/x";\nexport type * from "../viewer/y";';
+    expect(edges("viewer/a.ts", declared, TYPE_STATEMENT)).toEqual([["viewer/a.ts", "viewer/x"], ["viewer/a.ts", "viewer/y"]]);
+    expect(edges("viewer/a.ts", declared.replace(TYPE_STATEMENT, ""), SPECIFIER)).toEqual([["viewer/a.ts", "gallery/galleryKeys"]]);
     expect(outsideAllowed("tools", [], [["tools/a.ts", "ui/ConfirmDialog"], ["tools/a.ts", "requestError"]])).toEqual([]);
     expect(outsideAllowed("tools", [], [["tools/a.ts", "gallery/galleryKeys"]])).toHaveLength(1);
   });
@@ -134,6 +140,8 @@ describe("import direction", () => {
     // The viewer is allowed to a type and to nothing else.
     expect(outsideAllowed("gallery", [], [["gallery/a.ts", "viewer/GalleryImageViewer"]])).toEqual([]);
     expect(outsideAllowed("gallery", [], [["gallery/a.ts", "queue/rowExcerpt"]])).toHaveLength(1);
+    const violatingTypes: [string, string][] = [["gallery/a.ts", "shell/TopBar"], ["gallery/a.ts", "tools/ModelsPanel"], ["gallery/a.ts", "queue/rowExcerpt"], ["gallery/a.ts", "generate/composePrompt"]];
+    expect(outsideAllowed("gallery", [], violatingTypes)).toEqual(violatingTypes);
     expect(outsideAllowed("gallery", [["gallery/a.ts", "gallery/b"], ["gallery/a.ts", "jobs/jobRecipe"], ["gallery/a.ts", "ui/ConfirmDialog"], ["gallery/a.ts", "lazySurfaces"], ["gallery/a.ts", "useCoalescedRefresh"]])).toEqual([]);
   });
 
@@ -159,6 +167,8 @@ describe("import direction", () => {
     // The gallery is allowed to a type and to nothing else.
     expect(outsideAllowed("viewer", [["viewer/a.ts", "gallery/useGalleryFilters"], ["viewer/a.ts", "gallery/galleryKeys"]])).toHaveLength(2);
     expect(outsideAllowed("viewer", [], [["viewer/a.ts", "gallery/useGalleryFilters"]])).toEqual([]);
+    const violatingTypes: [string, string][] = [["viewer/a.ts", "shell/TopBar"], ["viewer/a.ts", "tools/ModelsPanel"], ["viewer/a.ts", "queue/rowExcerpt"], ["viewer/a.ts", "generate/composePrompt"]];
+    expect(outsideAllowed("viewer", [], violatingTypes)).toEqual(violatingTypes);
     expect(outsideAllowed("viewer", [["viewer/a.ts", "viewer/b"], ["viewer/a.ts", "jobs/jobRecipe"], ["viewer/a.ts", "ui/ConfirmDialog"], ["viewer/a.ts", "lazySurfaces"], ["viewer/a.ts", "LiveStatus"]])).toEqual([]);
   });
 
@@ -177,7 +187,7 @@ describe("import direction", () => {
       .flatMap(([name, text]) => [...edges(name, text, SPECIFIER), ...edges(name, text, TYPE_STATEMENT)])
       .filter(([file, target]) => inFolder(target, "shell") && !inFolder(file, "shell"))
       .map(([file]) => file)
-      .filter(file => !/TestKit\.tsx?$/.test(file));
+      .filter(file => file !== "createPanelTestKit.ts");
     expect(importers).toEqual(["App.tsx"]);
   });
 
