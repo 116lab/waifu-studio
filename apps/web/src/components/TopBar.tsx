@@ -16,7 +16,6 @@ interface TopBarProps {
   onDismissFailureNotice?: () => void;
   onViewFailure?: (job: Job) => void;
   /** Fills the Create form with a queued or running job's settings, as the viewer's Reuse settings does. */
-  onReuse?: (job: Job) => void;
   onOpenModels: (opener: HTMLElement) => void;
   onOpenSystem: (opener: HTMLElement) => void;
   onOpenReverseTags: (opener: HTMLElement) => void;
@@ -81,7 +80,7 @@ function LanguageItems() {
   );
 }
 
-export default function TopBar({ queue, compact, failureNotice, onDismissFailureNotice, onViewFailure, onReuse, onOpenModels, onOpenSystem, onOpenReverseTags, create }: TopBarProps) {
+export default function TopBar({ queue, compact, failureNotice, onDismissFailureNotice, onViewFailure, onOpenModels, onOpenSystem, onOpenReverseTags, create }: TopBarProps) {
   const { t, locale } = useI18n();
   const language = t(`language.${locale}`);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -154,7 +153,7 @@ export default function TopBar({ queue, compact, failureNotice, onDismissFailure
             {t("layout.create")}
           </Button>
         )}
-        <QueueBadge queue={queue} onReuse={onReuse} />
+        <QueueBadge queue={queue} />
         {compact ? (
           <Menu position="bottom-end" width={200}>
             <Menu.Target>

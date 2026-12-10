@@ -4,6 +4,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconStack2 } from "@tabler/icons-react";
 import type { Job } from "../../api/client";
 import { useI18n, type Notice } from "../../i18n";
+import { useCreateRequests } from "../jobs/CreateRequestsContext";
 import { inputText } from "../jobs/inputText";
 import type { GenerationQueueReport } from "./GenerationQueueContext";
 import { QueueBatchActions, QueueBatchNotice, QueueSelectBox } from "./GenerationQueueBatch";
@@ -119,8 +120,9 @@ const QueueRow = memo(function QueueRow({ job, selected, expanded, batchRunning,
 
 const NO_FAILURES: readonly Notice[] = [];
 
-export function QueueBadge({ queue, onReuse }: { queue: GenerationQueueReport | null; onReuse?: (job: Job) => void }) {
+export function QueueBadge({ queue }: { queue: GenerationQueueReport | null }) {
   const { t } = useI18n();
+  const { onReuse } = useCreateRequests();
   const [opened, setOpened] = useState(false);
   // The one row that is expanded, by job id. It is not cleared when its job leaves the queue: ids are unique, so no
   // other row matches it, and closing the popover resets it.
