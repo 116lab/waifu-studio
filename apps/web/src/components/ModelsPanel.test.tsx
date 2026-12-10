@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelRow, ModelsListResponse } from "../api/client";
 import { AppProviders } from "../theme";
 import Layout from "./Layout";
-import ModelsPanel from "./ModelsPanel";
+import ModelsPanel from "./tools/ModelsPanel";
 
 type FetchMock = typeof fetch;
 type Handler = (input: string, init?: RequestInit) => Promise<Response>;

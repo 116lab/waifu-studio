@@ -10,7 +10,7 @@ import {
   formatGibibytes,
   formatQueueText,
   presenceBadge,
-} from "./SystemStatus";
+} from "./tools/SystemStatus";
 
 type FetchMock = typeof fetch;
 type StatusHandler = () => Promise<Response>;

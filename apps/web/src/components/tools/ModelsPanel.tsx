@@ -26,11 +26,11 @@ import {
   type ApiErrorCode,
   type ModelRow,
   type ModelsListResponse,
-} from "../api/client";
-import { formatNotice, hasMessage, useI18n, type Notice, type Translate } from "../i18n";
-import { apiErrorMessage } from "./requestError";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
-import { StatusBlock } from "./ui/StatusBlock";
+} from "../../api/client";
+import { formatNotice, hasMessage, useI18n, type Notice, type Translate } from "../../i18n/index";
+import { apiErrorMessage } from "../requestError";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { StatusBlock } from "../ui/StatusBlock";
 import {
   CopyableCommand,
   formatGibibytes,

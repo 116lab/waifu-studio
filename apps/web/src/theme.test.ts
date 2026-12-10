@@ -160,8 +160,8 @@ describe("theme", () => {
     // The surfaces that were measured short carry the shared class, and nothing carries the form's old name.
     for (const path of [
       "./components/GeneratePanel.tsx", "./components/character/CharacterDrawer.tsx", "./components/tags/TagGroupSelector.tsx", "./components/tags/TagGroupCategoriesModal.tsx",
-      "./components/ui/ConfirmDialog.tsx", "./components/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
-      "./components/ModelsPanel.tsx", "./components/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
+      "./components/ui/ConfirmDialog.tsx", "./components/tools/ReverseTagsDrawer.tsx", "./components/retouch/ExtendDialog.tsx", "./components/retouch/MaskEditor.tsx",
+      "./components/tools/ModelsPanel.tsx", "./components/GalleryImageViewer.tsx", "./components/galleryNotices.tsx",
     ]) expect(scriptSources[path], path).toContain("ws-touch-targets");
     for (const [path, source] of [...Object.entries(scriptSources), ...Object.entries(cssSources)]) {
       if (!path.endsWith("theme.test.ts")) expect(source, path).not.toContain("generate-panel__touch-targets");

@@ -108,8 +108,8 @@ test("gallery-only load avoids secondary surface modules and Models opens on dem
 
   await page.getByRole("button", { name: "Models", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Models" })).toBeVisible();
-  await expect.poll(() => requests.some((url) => url.includes("/src/components/ModelsPanel.tsx"))).toBe(true);
-  expect(requests.join("\n")).not.toContain("/src/components/SystemStatus.tsx");
+  await expect.poll(() => requests.some((url) => url.includes("/src/components/tools/ModelsPanel.tsx"))).toBe(true);
+  expect(requests.join("\n")).not.toContain("/src/components/tools/SystemStatus.tsx");
   const modelsDrawer = page.getByRole("dialog", { name: "Models" });
   await expect(modelsDrawer).toBeVisible();
   await page.keyboard.press("Escape");
@@ -787,7 +787,7 @@ for (const viewport of [
 ]) {
   for (const surface of [
     { name: "viewer", module: "GalleryImageViewer", trigger: "viewer" as const },
-    { name: "Models", module: "ModelsPanel", trigger: "models" as const },
+    { name: "Models", module: "tools/ModelsPanel", trigger: "models" as const },
   ]) {
     test("keeps a failed " + surface.name + " chunk notice visible at " + viewport.width + "x" + viewport.height, async ({ page, baseURL }) => {
       test.skip(process.env.WAIFU_E2E_PREVIEW_DIR !== undefined, "blocks Vite development module requests");

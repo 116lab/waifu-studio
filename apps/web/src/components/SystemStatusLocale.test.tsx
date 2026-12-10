@@ -6,7 +6,7 @@ import { LOCALE_STORAGE_KEY } from "../i18n";
 import { AppProviders } from "../theme";
 import Layout from "./Layout";
 import { englishWords, LocaleSwitch, namesNotStartingWithVisibleText } from "./localeTestKit";
-import { formatGibibytes } from "./SystemStatus";
+import { formatGibibytes } from "./tools/SystemStatus";
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, value: true });
 
