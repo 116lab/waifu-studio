@@ -49,6 +49,13 @@ vi.mock("./retouch/ExtendDialog", () => ({
   </div> : null,
 }));
 
+/** Answers the question a viewer Retouch asks: paint a mask, extend, or cancel. It stands in a portal, outside the panel. */
+async function answerEntry(choice: "paint" | "extend" | "cancel") {
+  const button = () => document.body.querySelector<HTMLButtonElement>(`[data-testid="retouch-entry-${choice}"]`);
+  await vi.waitFor(() => expect(button()).not.toBeNull());
+  await act(async () => button()!.click());
+}
+
 type Job = components["schemas"]["Job"];
 type FetchMock = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 let root: Root | undefined;
@@ -641,9 +648,10 @@ describe("GeneratePanel Retouch mode", () => {
     await vi.waitFor(() => expect(alert()).toBe("mask requires a source image"));
   });
 
-  it("uses a viewer source and opens the editor only when the selected preset supports retouch", async () => {
+  it("uses a viewer source, asks, and Paint mask opens the editor only when the selected preset supports retouch", async () => {
     setup();
     const supported = await renderPanel({ retouchFromViewer: { kind: "image", job_id: "source-job", index: 2 } });
+    await answerEntry("paint");
     await vi.waitFor(() => expect(supported.querySelector('[data-testid="fake-mask-done"]')).not.toBeNull());
     expect(supported.querySelector('[data-testid="retouch-block"]')?.textContent).toContain("Paint mask");
     await act(async () => root?.unmount());
@@ -656,6 +664,51 @@ describe("GeneratePanel Retouch mode", () => {
     expect(unsupported.querySelector('[data-testid="retouch-block"]')).toBeNull();
     expect(unsupported.querySelector<HTMLInputElement>('[data-testid="mode-switch"] input[value="create"]')?.checked).toBe(true);
     expect(unsupported.textContent).toContain("This model has no retouch workflow. See docs/adding-models.md.");
+  });
+
+  it("asks before opening anything: Extend… opens the Extend dialog with the source kept, and the mask editor never opens", async () => {
+    setup([preset, alternatePreset]);
+    const target = await renderPanel({ retouchFromViewer: { kind: "image", job_id: "viewer-job", index: 1 } });
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).not.toBeNull());
+    expect(target.querySelector<HTMLInputElement>('[data-testid="mode-switch"] input[value="retouch"]')?.checked).toBe(true);
+    expect(target.querySelector('[data-testid="retouch-source-name"]')?.textContent).toBe("Selected image");
+    expect(target.querySelector('[data-testid="fake-mask-done"]')).toBeNull();
+    expect(target.querySelector('[data-testid="fake-extend-apply"]')).toBeNull();
+
+    await answerEntry("extend");
+    await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-extend-apply"]')).not.toBeNull());
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(target.querySelector('[data-testid="fake-mask-done"]')).toBeNull();
+    expect(target.querySelector('[data-testid="fake-mask-cancel"]')).toBeNull();
+    await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="fake-extend-apply"]')!.click());
+    expect(target.querySelector('[data-testid="retouch-source-name"]')?.textContent).toBe("extended.png");
+    expect(target.querySelector('[data-testid="mask-status"]')?.textContent).toBe("Mask: 33.3% painted");
+  });
+
+  it("Cancel on the question keeps Retouch mode and the source, opens nothing, and leaves the focus on Paint mask", async () => {
+    const target = await renderPanel({ retouchFromViewer: { kind: "image", job_id: "viewer-job", index: 1 } });
+    await answerEntry("cancel");
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+    expect(target.querySelector<HTMLInputElement>('[data-testid="mode-switch"] input[value="retouch"]')?.checked).toBe(true);
+    expect(target.querySelector('[data-testid="retouch-source-name"]')?.textContent).toBe("Selected image");
+    expect(target.querySelector<HTMLImageElement>('img[alt="Retouch source image"]')?.src).toContain("viewer-job");
+    expect(target.querySelector('[data-testid="fake-mask-done"]')).toBeNull();
+    expect(target.querySelector('[data-testid="fake-extend-apply"]')).toBeNull();
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('[data-testid="paint-mask"]')));
+  });
+
+  it("asks once per viewer request: not again on a re-render or a preset change, nor after an answer", async () => {
+    setup([preset, alternatePreset]);
+    const viewerSource = { kind: "image" as const, job_id: "viewer-job", index: 1 };
+    const target = await renderPanel({ retouchFromViewer: viewerSource });
+    await answerEntry("cancel");
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+    await rerenderPanel({ retouchFromViewer: viewerSource });
+    await choosePreset(target, alternatePreset.name);
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="paint-mask"]')!.click());
+    await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-done"]')).not.toBeNull());
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("tells the viewer whether the selected preset can retouch: yes while loading, no for one without a workflow, and again on a change", async () => {
@@ -686,6 +739,7 @@ describe("GeneratePanel Retouch mode", () => {
     setup([preset, alternatePreset]);
     const viewerSource = { kind: "image" as const, job_id: "viewer-job", index: 1 };
     const target = await renderPanel({ retouchFromViewer: viewerSource });
+    await answerEntry("paint");
     await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-done"]')).not.toBeNull());
     await chooseRetouchFile(target, new File(["replacement"], "replacement.png", { type: "image/png" }));
     await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="fake-mask-done"]')!.click());
@@ -708,6 +762,7 @@ describe("GeneratePanel Retouch mode", () => {
     setup([preset, alternatePreset]);
     const viewerSource = { kind: "image" as const, job_id: "viewer-job", index: 1 };
     const target = await renderPanel({ retouchFromViewer: viewerSource });
+    await answerEntry("paint");
     await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-cancel"]')).not.toBeNull());
     await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="fake-mask-cancel"]')!.click());
     expect(target.querySelector('[data-testid="fake-mask-cancel"]')).toBeNull();
@@ -747,6 +802,7 @@ describe("GeneratePanel Retouch mode", () => {
     expect(target.querySelector('[data-testid="fake-mask-done"]')).toBeNull();
 
     await act(async () => { finish([preset, alternatePreset]); });
+    await answerEntry("paint");
     await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-cancel"]')).not.toBeNull());
     expect(openCreateDrawer).toHaveBeenCalledTimes(1);
     expect(target.querySelector<HTMLInputElement>('[data-testid="mode-switch"] input[value="retouch"]')?.checked).toBe(true);
@@ -760,6 +816,7 @@ describe("GeneratePanel Retouch mode", () => {
     setup([preset, alternatePreset]);
     const viewerSource = { kind: "image" as const, job_id: "viewer-job", index: 1 };
     const target = await renderPanel({ retouchFromViewer: viewerSource });
+    await answerEntry("paint");
     await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-cancel"]')).not.toBeNull());
     await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="fake-mask-cancel"]')!.click());
 
@@ -873,6 +930,7 @@ describe("GeneratePanel Retouch mode", () => {
     await chooseRetouchFile(target, new File(["original"], "original.png", { type: "image/png" }));
     await extendCurrentSource(target);
     await rerenderPanel({ retouchFromViewer: { kind: "image", job_id: "source-job", index: 2 } });
+    await answerEntry("paint");
     await vi.waitFor(() => expect(target.querySelector('[data-testid="fake-mask-done"]')).not.toBeNull());
     await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="fake-mask-done"]')!.click());
     await submit(target, fetchMock);

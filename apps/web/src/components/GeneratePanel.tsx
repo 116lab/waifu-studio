@@ -223,6 +223,7 @@ export default function GeneratePanel({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const tagsDrawer = useLazyDrawer(reuse !== null);
   const [maskEditorLoaded, setMaskEditorLoaded] = useState(false);
+  const [retouchEntryAsk, setRetouchEntryAsk] = useState(false);
   const [tagTarget, setTagTarget] = useState<string>("shared");
   const [characterLayout, setCharacterLayout] = useState<"blend" | "side_by_side">("blend");
   const [negativePrompt, setNegativePrompt] = useState("");
@@ -696,8 +697,9 @@ export default function GeneratePanel({
     setRetouchMask(null);
     setRetouchDenoise(selectedPreset.inpaint.denoise.default);
     restoreMaskDetail(null, selectedPreset);
-    setMaskEditorLoaded(true);
-    setMaskEditorOpen(true);
+    // Paint a mask or extend: the form asks before either opens (owner D8).
+    preloadRetouchSurfaces();
+    setRetouchEntryAsk(true);
   }, [retouchFromViewer, presetsLoading, onRetouchFromViewerConsumed]);
 
   useEffect(() => {
@@ -899,6 +901,8 @@ export default function GeneratePanel({
                   setRetouchMask(null);
                 }}
                 onOpenEditor={openMaskEditor}
+                entryAsk={retouchEntryAsk}
+                onEntryDone={() => setRetouchEntryAsk(false)}
                 onDenoiseChange={setRetouchDenoise}
                 onExtend={({ file, mask, coverage }) => {
                   setExtendedRetouchSource({ kind: "upload", file });

@@ -94,7 +94,7 @@ afterEach(async () => {
 });
 
 describe("the phone viewer's Retouch", () => {
-  it("stands beside the collapsed sheet's handle and opens the mask editor for the image shown, as the details' Retouch did", async () => {
+  it("stands beside the collapsed sheet's handle and asks what to do with the image shown, then Paint mask opens the mask editor for it", async () => {
     stubPhoneWidth();
     const shown = makeJob({ id: "phone-job", images: [makeJobImage(0), makeJobImage(1, { url: "/jobs/phone-job/images/1" })] });
     const target = await renderApp([shown]);
@@ -112,6 +112,12 @@ describe("the phone viewer's Retouch", () => {
     expect(document.body.querySelector('[data-testid="fake-mask-editor"]')).toBeNull();
 
     await act(async () => { retouch.click(); });
+    await flush();
+    // Retouch asks first: paint a mask or extend. Nothing opens until it is answered.
+    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="retouch-entry"]')).not.toBeNull());
+    expect(document.body.querySelector('[data-testid="retouch-entry"]')?.textContent).toContain("Retouch this image");
+    expect(document.body.querySelector('[data-testid="fake-mask-editor"]')).toBeNull();
+    await act(async () => { document.body.querySelector<HTMLButtonElement>('[data-testid="retouch-entry-paint"]')!.click(); });
     await flush();
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="fake-mask-editor"]')).not.toBeNull());
     expect(document.body.querySelector('[data-testid="fake-mask-editor"]')?.textContent).toContain("/jobs/phone-job/images/1");

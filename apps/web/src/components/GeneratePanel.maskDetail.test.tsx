@@ -405,7 +405,7 @@ describe("GeneratePanel mask detail", () => {
     await vi.waitFor(() => expect(optionSwitch(target)?.checked).toBe(true));
     await rerenderPanel({ reuse: recorded, retouchFromViewer: { kind: "image", job_id: "other-job", index: 0 } });
     await vi.waitFor(() => expect(optionSwitch(target)?.checked).toBe(false));
-    await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="fake-mask-cancel"]')?.click());
+    await act(async () => document.body.querySelector<HTMLButtonElement>('[data-testid="retouch-entry-cancel"]')?.click());
     await turnOn(target);
     expect(slider(target, "Context").getAttribute("aria-valuenow")).toBe("3");
   });

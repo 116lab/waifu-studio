@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { Button, Group, Image, NumberInput, Slider, Stack, Switch, Text } from "@mantine/core";
 import type { Preset } from "../../api/client";
 import { useI18n, type MessageKey } from "../../i18n";
@@ -8,6 +8,7 @@ import { LazySurface, OpenAfterMount } from "../LazySurface";
 import { LazyExtendDialog, preloadExtendDialog } from "../lazySurfaces";
 import type { MaskDetailOptions, MaskDetailValue } from "./request";
 import { FieldHint } from "../generate/FieldHint";
+import { RetouchEntryDialog } from "./RetouchEntryDialog";
 import "./RetouchBlock.css";
 
 const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -82,6 +83,8 @@ export function RetouchBlock({
   maskDetailUnavailable = null,
   onMaskDetailOnChange,
   onMaskDetailChange,
+  entryAsk = false,
+  onEntryDone,
 }: {
   inpaint: Inpaint;
   source: SourceImageValue | null;
@@ -101,10 +104,17 @@ export function RetouchBlock({
   maskDetailUnavailable?: MessageKey | null;
   onMaskDetailOnChange?: (on: boolean) => void;
   onMaskDetailChange?: (value: MaskDetailValue) => void;
+  /** A viewer Retouch has just sent the source: ask whether to paint a mask or extend before opening either. */
+  entryAsk?: boolean;
+  /** The question is answered or dismissed. */
+  onEntryDone?: () => void;
 }) {
   const { t } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const extendOpener = useRef<HTMLElement | null>(null);
+  const paintButton = useRef<HTMLButtonElement>(null);
+  const extendButton = useRef<HTMLButtonElement>(null);
+  const focusPaintAfterAsk = useRef(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [extendOpen, setExtendOpen] = useState(false);
   const [extendLoaded, setExtendLoaded] = useState(false);
@@ -113,6 +123,19 @@ export function RetouchBlock({
   const max = inpaint.denoise.max ?? 1;
   const shownMaskDetail = maskDetail !== null && maskDetailValue !== null
     ? { options: maskDetail, value: maskDetailValue } : null;
+
+  // Dismissing the question leaves the user on the form, at the button that answers it.
+  useEffect(() => {
+    if (entryAsk || !focusPaintAfterAsk.current) return;
+    focusPaintAfterAsk.current = false;
+    paintButton.current?.focus();
+  }, [entryAsk]);
+
+  function openExtend(opener: HTMLElement) {
+    extendOpener.current = opener;
+    setExtendLoaded(true);
+    setExtendOpen(true);
+  }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
@@ -159,13 +182,10 @@ export function RetouchBlock({
                 variant="light"
                 disabled={source === null || sourcePreviewUrl === null}
                 data-testid="extend-image"
+                ref={extendButton}
                 onMouseEnter={preloadExtendDialog}
                 onFocus={preloadExtendDialog}
-                onClick={(event) => {
-                  extendOpener.current = event.currentTarget;
-                  setExtendLoaded(true);
-                  setExtendOpen(true);
-                }}
+                onClick={(event) => openExtend(event.currentTarget)}
               >
                 {t("retouch.extend")}
               </Button>
@@ -182,7 +202,7 @@ export function RetouchBlock({
           onSourceChange(null);
         }}>{t("retouch.removeSource")}</Button>}
         <Group gap="sm" align="center">
-          <Button type="button" disabled={source === null} onClick={(event) => onOpenEditor(event.currentTarget)} data-testid="paint-mask">
+          <Button type="button" ref={paintButton} disabled={source === null} onClick={(event) => onOpenEditor(event.currentTarget)} data-testid="paint-mask">
             {t("retouch.paintMask")}
           </Button>
           {maskPreviewUrl !== null && <Image src={maskPreviewUrl} alt={t("retouch.maskPreview")} w={64} h={64} fit="contain" />}
@@ -252,6 +272,23 @@ export function RetouchBlock({
           <Text size="xs" c="dimmed">{t("retouch.allowed", { min: String(min), max: String(max) })}</Text>
         </Stack>}
       </Stack>
+      <RetouchEntryDialog
+        opened={entryAsk}
+        onPaint={() => {
+          onEntryDone?.();
+          // The editor, like the extend dialog, returns focus to what had it when it opened.
+          paintButton.current?.focus({ preventScroll: true });
+          if (paintButton.current !== null) onOpenEditor(paintButton.current);
+        }}
+        onExtend={() => {
+          onEntryDone?.();
+          if (extendButton.current !== null) openExtend(extendButton.current);
+        }}
+        onClose={() => {
+          focusPaintAfterAsk.current = true;
+          onEntryDone?.();
+        }}
+      />
       {extendLoaded && <LazySurface onFailure={() => { setExtendOpen(false); setExtendLoaded(false); }}>
         <OpenAfterMount opened={extendOpen} opener={extendOpener.current}>{opened => (
           <LazyExtendDialog
