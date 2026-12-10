@@ -1013,6 +1013,42 @@ describe("App", () => {
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="queue-popover"]')).toBeNull());
   });
 
+  it("one read of the active list per tick with the form shut, open and closed again", async () => {
+    vi.stubGlobal("matchMedia", ((media: string) => ({
+      matches: media.includes("max-width: 63.999em"),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia);
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const queued = job("queued", { id: "queued-job", preset: "test-preset", inputs: { prompt: "a fox under the moon", seed: 817 } });
+    let activeReads = 0;
+    const target = await renderApp({
+      jobs: (input) => isActiveRead(input) ? [queued] : [],
+      onJobsRequest: (input) => { if (isActiveRead(input)) activeReads += 1; },
+    });
+    const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    // Each tick reads the list once, whether the form is shut, open or shut again, and the badge counts the job throughout.
+    const readsInOneTick = async () => {
+      const before = activeReads;
+      await tick();
+      return activeReads - before;
+    };
+    expect(await readsInOneTick()).toBe(1);
+    await act(async () => target.querySelector<HTMLButtonElement>('[data-testid="open-create-drawer"]')!.click());
+    await flushRequests();
+    expect(document.body.querySelector('[data-testid="create-drawer"] #prompt')).not.toBeNull();
+    expect(await readsInOneTick()).toBe(1);
+    await act(async () => document.body.querySelector<HTMLButtonElement>('[data-testid="create-drawer"] button[aria-label="Close"]')!.click());
+    await flushRequests();
+    expect(await readsInOneTick()).toBe(1);
+    expect(target.querySelector('[data-testid="queue-badge"]')?.getAttribute("aria-label")).toBe("Generation queue: 1 active job");
+  });
+
   it("routes a gallery source-image action to the panel and shows the no-preset notice", async () => {
     const sourceJob = job("succeeded", {
       id: "source-from-gallery",
