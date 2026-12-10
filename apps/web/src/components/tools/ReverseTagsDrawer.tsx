@@ -132,6 +132,8 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
   const [preview, setPreview] = useState<string | null>(null);
   // What the status says: that the tags were found, then what was copied.
   const [announced, setAnnounced] = useState<Notice | null>(null);
+  // A new key per Add press, so pressing the same Add again replaces the status text and is read again.
+  const [announcedPress, setAnnouncedPress] = useState(0);
   const [copyError, setCopyError] = useState<Notice | null>(null);
   const [dragging, setDragging] = useState(false);
   const latest = useRef(0);
@@ -245,6 +247,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
   function addTo(field: "prompt" | "negative", analyzed: TagAnalysis) {
     setCopyError(null);
     onAddTags?.({ field, tags: promptTags(analyzed) });
+    setAnnouncedPress((press) => press + 1);
     setAnnounced({ key: field === "prompt" ? "reverseTags.addedToPrompt" : "reverseTags.addedToNegative" });
   }
 
@@ -292,7 +295,7 @@ export default function ReverseTagsDrawer({ opened, onClose }: {
               <Text size="sm">{t(analysis.kind === "retrying" ? "reverseTags.retrying" : "reverseTags.analyzing")}</Text>
             </Group>
           )}
-          {analysis.kind !== "analyzing" && analysis.kind !== "retrying" && !retrying && announced !== null && <Text size="sm">{formatNotice(t, announced)}</Text>}
+          {analysis.kind !== "analyzing" && analysis.kind !== "retrying" && !retrying && announced !== null && <Text key={announcedPress} size="sm">{formatNotice(t, announced)}</Text>}
         </div>
         {copyError !== null && <Text size="sm" c="red" role="alert">{formatNotice(t, copyError)}</Text>}
 

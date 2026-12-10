@@ -283,7 +283,12 @@ describe("Reverse tags", () => {
     await act(async () => { buttonNamed("Add to Negative")?.click(); await flush(); });
     expect(sent).toHaveBeenLastCalledWith({ field: "negative", tags });
     expect(status()).toBe("Added the tags to Negative prompt");
-    expect(sent).toHaveBeenCalledTimes(2);
+    // The same Add again puts new text in the status, so a screen reader reads it again.
+    const said = drawer().querySelector('[role="status"] > *');
+    await act(async () => { buttonNamed("Add to Negative")?.click(); await flush(); });
+    expect(status()).toBe("Added the tags to Negative prompt");
+    expect(drawer().querySelector('[role="status"] > *')).not.toBe(said);
+    expect(sent).toHaveBeenCalledTimes(3);
     // The result and the drawer stay, so the tags can also be copied.
     expect(closed).not.toHaveBeenCalled();
     expect(drawer().querySelector('[data-testid="reverse-tags-result"]')).not.toBeNull();

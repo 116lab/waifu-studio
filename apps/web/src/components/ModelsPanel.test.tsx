@@ -636,6 +636,8 @@ describe("Models panel", () => {
     expect(buttonByName("Verify missing.safetensors", dialog()).disabled).toBe(true);
     expect(buttonByName("Download present.safetensors", dialog()).disabled).toBe(true);
     expect(buttonByName("Download unknown.safetensors", dialog()).disabled).toBe(true);
+    // Cancel shows only on the running row, so no row that is not running offers one.
+    expect([...dialog().querySelectorAll("button")].filter((button) => /^Cancel/.test(button.getAttribute("aria-label") ?? ""))).toEqual([]);
 
     await unmountPage();
     await mountPage(async () => jsonResponse(listing([

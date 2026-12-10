@@ -117,6 +117,7 @@ subject: apps/api/tests/test_models_engine.py
   A single background operation keeps writes and progress ownership unambiguous.
   - pytest: `apps/api/tests/test_models_engine.py::test_downloading_state_and_status_are_safe_during_a_held_stream`
   - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > renders verification and download progress with operation-specific cancellation`
+  - vitest: `apps/web/src/components/ModelsPanel.test.tsx > Models panel > enables Download and Verify by state and token length, and blocks both while busy`
 
 - `start_verify` requires a final file and raises `NotPresent` for a missing or part-only row.
   This is a coordinator call, not an owner decision.
