@@ -472,7 +472,7 @@ for (const size of desktop) {
         await expect(paintMask).toBeFocused();
       });
 
-      test("Retouch from the viewer opens the closed panel under the mask editor, and Escape from the editor leaves the panel open", async ({ page, baseURL }, testInfo) => {
+      test("Retouch from the viewer opens the closed panel under the question, Paint mask opens the mask editor, and Escape from the editor leaves the panel open with focus on Paint mask", async ({ page, baseURL }, testInfo) => {
         testInfo.setTimeout(60_000);
         await withCpuThrottle(page, 6, async () => {
           await openApp(page, baseURL, "unset", [MADE], async (target) => {
@@ -482,14 +482,15 @@ for (const size of desktop) {
           await tile.click();
           const viewer = page.getByRole("dialog", { name: language.viewer });
           await viewer.getByRole("button", { name: language.retouch }).click();
-          const editor = page.getByRole("dialog", { name: language.paintMask });
           await expect(panel(page)).toBeVisible();
+          await page.getByTestId("retouch-entry-paint").click();
+          const editor = page.getByRole("dialog", { name: language.paintMask });
           await expect(editor).toBeVisible();
           await expect.poll(() => editor.evaluate((element) => element.contains(document.activeElement))).toBe(true);
           await page.keyboard.press("Escape");
           await expect(editor).toBeHidden();
           await expect(panel(page)).toBeVisible();
-          await expect(tile).toBeFocused();
+          await expect(panel(page).getByTestId("paint-mask")).toBeFocused();
         });
       });
 

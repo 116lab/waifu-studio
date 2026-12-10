@@ -126,6 +126,11 @@ for (const viewport of [phone, tablet]) {
         const handle = viewer.getByRole("button", { name: "Details", exact: true });
         if (await handle.isVisible() && await handle.getAttribute("aria-expanded") === "false") await handle.click();
         await viewer.getByRole("button", { name: "Retouch image 1" }).click();
+        // The question Retouch asks first: its three buttons are as large as the other dialogs'.
+        const question = page.getByRole("dialog", { name: "Retouch this image" });
+        await expect(question).toBeVisible();
+        expect(await shortControls(question)).toEqual([]);
+        await question.getByRole("button", { name: "Paint mask", exact: true }).click();
         const editor = page.getByRole("dialog", { name: "Paint mask" });
         await expect(editor).toBeVisible();
         expect(await shortControls(editor)).toEqual([]);

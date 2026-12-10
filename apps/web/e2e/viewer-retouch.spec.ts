@@ -4,7 +4,7 @@ import { finishedJobs, mockApi, networkSettled, openAllJobs } from "./fixtures";
 
 type Schemas = components["schemas"];
 
-// A preset that retouches, so the viewer's Retouch opens the mask editor.
+// A preset that retouches, so the viewer's Retouch asks what to do and Paint mask opens the mask editor.
 const PRESET: Schemas["PresetResponse"] = {
   name: "anime",
   workflow: "anime",
@@ -84,6 +84,10 @@ test.describe("the phone viewer's Retouch by touch at 390x844", () => {
 
     await retouch.tap();
     await expect(viewer).toHaveCount(0);
+    const question = page.getByRole("dialog", { name: "Retouch this image" });
+    await expect(question).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
+    await question.getByRole("button", { name: "Paint mask", exact: true }).tap();
     const editor = page.getByRole("dialog", { name: "Paint mask" });
     await expect(editor).toBeVisible();
   });
@@ -99,6 +103,10 @@ test.describe("the viewer's Retouch with a mouse at 1440x900", () => {
     const details = viewer.getByLabel("Details", { exact: true });
     await details.getByRole("button", { name: "Retouch image 1" }).click();
     await expect(viewer).toHaveCount(0);
+    const question = page.getByRole("dialog", { name: "Retouch this image" });
+    await expect(question).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
+    await question.getByRole("button", { name: "Paint mask", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Paint mask" })).toBeVisible();
   });
 });
@@ -110,6 +118,7 @@ test.describe("the mask editor's Escape with strokes at 1440x900", () => {
     await page.getByRole("button", { name: OPEN, exact: true }).click();
     const viewer = page.getByRole("dialog", { name: "Image viewer" });
     await viewer.getByLabel("Details", { exact: true }).getByRole("button", { name: "Retouch image 1" }).click();
+    await page.getByRole("dialog", { name: "Retouch this image" }).getByRole("button", { name: "Paint mask", exact: true }).click();
     const editor = page.getByRole("dialog", { name: "Paint mask" });
     await expect(editor).toBeVisible();
     const canvas = editor.getByLabel("Mask canvas");

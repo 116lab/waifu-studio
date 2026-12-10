@@ -69,6 +69,7 @@ test.describe("the viewer's Retouch when the preset has no retouch workflow", ()
       await retouch.click({ force: true });
       await expect(viewer).toBeVisible();
       await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
+      await expect(page.getByRole("dialog", { name: "Retouch this image" })).toHaveCount(0);
     });
   });
 
@@ -98,6 +99,7 @@ test.describe("the viewer's Retouch when the preset has no retouch workflow", ()
       await retouch.tap({ force: true });
       await expect(viewer).toBeVisible();
       await expect(page.getByRole("dialog", { name: "Paint mask" })).toHaveCount(0);
+      await expect(page.getByRole("dialog", { name: "Retouch this image" })).toHaveCount(0);
 
       // Expanded, the reason is plain text in the sheet, inside the viewport.
       await handle.tap();
